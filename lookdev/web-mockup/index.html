@@ -1,0 +1,474 @@
+<title>Hyderabad Taxi Look-dev</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-bleed 3D street with a paper control card docked at the bottom; title tag top-left. */
+:root {
+  --paper: #f6efe1;
+  --ink: #2a2238;
+  --ink-soft: #5d5470;
+  --saffron: #e39a2d;
+  --teal: #1f7a7a;
+  --line: rgba(42, 34, 56, 0.16);
+  --chip: rgba(42, 34, 56, 0.06);
+  --display: "Baloo Bhai 2", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1f1b29; --ink: #f3ead8; --ink-soft: #b9afc8; --saffron: #f0ad4b; --teal: #4fb3b0;
+    --line: rgba(243, 234, 216, 0.16); --chip: rgba(243, 234, 216, 0.08); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1f1b29; --ink: #f3ead8; --ink-soft: #b9afc8; --saffron: #f0ad4b; --teal: #4fb3b0;
+  --line: rgba(243, 234, 216, 0.16); --chip: rgba(243, 234, 216, 0.08); color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: #2a2238; color: var(--ink); font-family: var(--body); overflow: hidden; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.tag { display: flex; flex-direction: column; gap: 2px; }
+.tag h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.15rem; line-height: 1.1; letter-spacing: .01em; }
+.tag p { margin: 0; font-size: .75rem; color: var(--ink-soft); }
+.fps { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--paper); color: var(--ink); border-radius: 999px; padding: 6px 10px; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.panel {
+  position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  pointer-events: none; display: flex; justify-content: flex-start;
+}
+.card {
+  pointer-events: auto; width: 100%; max-width: 560px; background: var(--paper); border-radius: 14px;
+  padding: 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: grid; gap: 10px;
+}
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.label { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); min-width: 44px; font-weight: 600; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button {
+  font: 500 .85rem var(--body); color: var(--ink); background: var(--chip); border: 1px solid var(--line);
+  border-radius: 999px; padding: 7px 12px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.seg button:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
+.rec { font-size: .65rem; font-weight: 600; color: var(--saffron); margin-left: 4px; }
+.seg button[aria-pressed="true"] .rec { color: var(--saffron); }
+#desc { margin: 0; font-size: .82rem; line-height: 1.45; color: var(--ink); }
+.hint { margin: 0; font-size: .72rem; color: var(--ink-soft); }
+#err { position: fixed; inset: 0; display: grid; place-items: center; color: #f6efe1; font-size: .9rem; padding: 24px; text-align: center; }
+@media (max-width: 480px) { .label { min-width: 100%; } .seg button { padding: 6px 10px; font-size: .8rem; } }
+</style>
+
+<canvas id="view" aria-label="3D Old City street with a taxi, an auto-rickshaw, a bus and the Charminar, rendered in the selected art style"></canvas>
+<div id="err" hidden></div>
+<div class="fps" id="fps">-- fps</div>
+<div class="panel"><div class="card">
+  <div class="tag"><h1>Hyderabad Taxi · look-dev</h1><p>Old City street toward Charminar · mockup scene</p></div>
+  <div class="row"><span class="label">Style</span>
+    <div class="seg" role="group" aria-label="Art style">
+      <button id="s0" aria-pressed="true" data-style="0">A · Ink &amp; watercolour<span class="rec">recommended</span></button>
+      <button id="s1" aria-pressed="false" data-style="1">B · Gouache painterly</button>
+      <button id="s2" aria-pressed="false" data-style="2">C · Clean cel</button>
+    </div>
+  </div>
+  <div class="row"><span class="label">Time</span>
+    <div class="seg" role="group" aria-label="Time of day">
+      <button id="t0" aria-pressed="true" data-time="0">Day</button>
+      <button id="t1" aria-pressed="false" data-time="1">Golden hour</button>
+      <button id="t2" aria-pressed="false" data-time="2">Night</button>
+    </div>
+  </div>
+  <p id="desc"></p>
+  <p class="hint">Drag to look around the taxi like the in-game camera. Pinch or scroll to zoom. The fps counter shows how this style runs on your device.</p>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+const errBox = document.getElementById('err');
+if (!window.THREE) { errBox.hidden = false; errBox.textContent = 'The 3D library could not load. Check your connection and reload.'; return; }
+
+const DESC = [
+  'Painted washes that bleed at the edges, wobbly ink outlines and paper grain. Distinctive and cheap to render, so it runs well on your laptop and the Nothing Phone (3a).',
+  'Thick brush strokes smeared like gouache or oil (a Kuwahara filter). Looks great in screenshots and trailers but is the heaviest; it would be a High-preset option on strong PCs.',
+  'Flat toon shading with crisp outlines, like a comic. The lightest on performance, but less unique than watercolour.'
+];
+
+// ---------- renderer ----------
+const canvas = document.getElementById('view');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
+catch (e) { errBox.hidden = false; errBox.textContent = 'WebGL is not available in this browser, so the 3D mockup cannot run.'; return; }
+const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+renderer.setPixelRatio(DPR);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 900);
+camera.position.set(-1.0, 4.4, 10.5);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.target.set(-2.2, 1.6, -10);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 5; controls.maxDistance = 40;
+controls.maxPolarAngle = Math.PI * 0.49; controls.enablePan = false;
+
+// ---------- seeded random ----------
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+// ---------- toon gradients per style ----------
+function gradTex(steps, linear) {
+  const data = new Uint8Array(steps * 4);
+  for (let i = 0; i < steps; i++) { const v = Math.round(70 + (185 * i) / (steps - 1)); data.set([v, v, v, 255], i * 4); }
+  const t = new THREE.DataTexture(data, steps, 1, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = linear ? THREE.LinearFilter : THREE.NearestFilter; t.needsUpdate = true; return t;
+}
+const GRADS = [gradTex(4, false), gradTex(16, true), gradTex(2, false)];
+const toonMats = [];
+function mat(color, opts) {
+  const m = new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: GRADS[0] }, opts || {}));
+  toonMats.push(m); return m;
+}
+
+// ---------- canvas textures ----------
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 2; return t;
+}
+// facade: shuttered windows with arches, white ground (tinted by material colour)
+const facadeTex = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#3b3346';
+  for (const x of [22, 78]) { g.beginPath(); g.moveTo(x, 100); g.lineTo(x, 50); g.arc(x + 14, 50, 14, Math.PI, 0); g.lineTo(x + 28, 100); g.closePath(); g.fill(); }
+  g.fillStyle = 'rgba(59,51,70,.35)'; g.fillRect(0, 118, w, 4);
+});
+const facadeGlow = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffcf7a';
+  for (const x of [22, 78]) { if (Math.random() < 0.6) { g.beginPath(); g.moveTo(x, 100); g.lineTo(x, 50); g.arc(x + 14, 50, 14, Math.PI, 0); g.lineTo(x + 28, 100); g.closePath(); g.fill(); } }
+});
+const awningTex = canvasTex(64, 16, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#dddddd'; g.fillRect(i * 8, 0, 8, h); } });
+const charminarTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#5a4630';
+  g.beginPath(); g.moveTo(70, 256); g.lineTo(70, 120); g.quadraticCurveTo(128, 20, 186, 120); g.lineTo(186, 256); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(90,70,48,.55)';
+  for (const x of [14, 214]) { g.beginPath(); g.moveTo(x, 200); g.lineTo(x, 150); g.quadraticCurveTo(x + 14, 125, x + 28, 150); g.lineTo(x + 28, 200); g.closePath(); g.fill(); }
+  g.fillRect(0, 26, w, 6);
+});
+const roadTex = canvasTex(64, 256, (g, w, h) => {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < 60; i++) g.fillRect(Math.random() * w, Math.random() * h, 3, 2);
+  g.fillStyle = '#f4f0e0'; g.fillRect(30, 20, 4, 90); g.fillRect(30, 148, 4, 90);
+});
+
+// ---------- palette ----------
+const PAL = { ochre: 0xd9b77e, saffron: 0xe39a2d, teal: 0x2f8f8a, pink: 0xe8a3a6, mint: 0xa9d6b9, cream: 0xf1e3c6, blue: 0x8fb3d9, lilac: 0xb9a3d1, brick: 0xc9775a };
+const FACADES = [PAL.pink, PAL.mint, PAL.cream, PAL.blue, PAL.lilac, PAL.ochre, 0xf2c57c, 0x9fc9c5];
+
+const add = (geo, m, x, y, z, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; scene.add(o); return o; };
+const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
+// ---------- sky dome ----------
+const skyU = { top: { value: new THREE.Color() }, bottom: { value: new THREE.Color() }, cloud: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, uniforms: skyU,
+  vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform vec3 top, bottom, cloud, sunDir, sunCol; varying vec3 vDir;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    float n(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y); }
+    float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*n(p); p*=2.1; a*=.5; } return v; }
+    void main(){ float y = clamp(vDir.y, 0., 1.); vec3 c = mix(bottom, top, pow(y, .6));
+      vec2 p = vDir.xz / (vDir.y + .25) * 1.6; float cl = smoothstep(.5, .78, fbm(p));
+      c = mix(c, cloud, cl * .8 * smoothstep(0., .25, y));
+      float s = max(dot(normalize(vDir), normalize(sunDir)), 0.); c += sunCol * (pow(s, 48.) * .9 + pow(s, 6.) * .18);
+      gl_FragColor = vec4(c, 1.); }`
+}));
+sky.castShadow = false; sky.receiveShadow = false; scene.add(sky);
+
+// ---------- ground and road ----------
+const roadMat = mat(0x8a8c99, { map: roadTex });
+roadTex.repeat.set(1, 16);
+add(B(10, 0.1, 140), roadMat, 0, 0, -45, false);
+const walkMat = mat(0xd8c9a8);
+add(B(3, 0.3, 140), walkMat, -6.5, 0.1, -45, false);
+add(B(3, 0.3, 140), walkMat, 6.5, 0.1, -45, false);
+add(B(80, 0.08, 60), mat(0xcdb894), 0, -0.02, -95, false); // Charminar plaza
+
+// ---------- buildings ----------
+const glowMats = [];
+function building(side, z, depth) {
+  const w = 3 + rnd() * 1.5, h = 6 + Math.floor(rnd() * 4) * 3, d = depth;
+  const col = FACADES[Math.floor(rnd() * FACADES.length)];
+  const ft = facadeTex.clone(); ft.needsUpdate = true; ft.repeat.set(Math.max(1, Math.round(d / 3.2)), h / 3);
+  const gt = facadeGlow.clone(); gt.needsUpdate = true; gt.repeat.copy(ft.repeat);
+  const sideM = mat(col, { map: ft, emissive: 0xffffff, emissiveMap: gt, emissiveIntensity: 0 });
+  glowMats.push(sideM);
+  const topM = mat(new THREE.Color(col).multiplyScalar(0.85));
+  const x = side * (8 + w / 2);
+  const m = new THREE.Mesh(B(w, h, d), [sideM, sideM, topM, topM, sideM, sideM]);
+  m.position.set(x, h / 2, z); m.castShadow = m.receiveShadow = true; scene.add(m);
+  // parapet and balcony
+  add(B(w + 0.3, 0.4, d + 0.3), mat(new THREE.Color(col).multiplyScalar(0.8)), x, h + 0.2, z);
+  if (rnd() > 0.3) add(B(0.8, 0.15, d * 0.7), mat(0xf6efe1), x - side * (w / 2 + 0.4), 4.2, z);
+  // shop awning and sign
+  const aw = add(B(1.6, 0.08, d * 0.9), mat([PAL.saffron, PAL.teal, 0xc4473e, 0x3a6fb0][Math.floor(rnd() * 4)], { map: awningTex }), x - side * (w / 2 + 0.75), 2.9, z);
+  aw.rotation.z = side * 0.25;
+  if (rnd() > 0.4) add(B(0.12, 0.7, d * 0.6), mat([0xc4473e, 0x2f8f8a, 0xe39a2d, 0x6b4fa0][Math.floor(rnd() * 4)]), x - side * (w / 2 + 0.06), 3.8, z);
+}
+for (const side of [-1, 1]) { let z = 8; while (z > -60) { const d = 4 + rnd() * 3; building(side, z - d / 2, d); z -= d + 0.05; } }
+
+// ---------- Charminar ----------
+const stone = mat(PAL.ochre, { map: charminarTex });
+const stonePlain = mat(PAL.ochre);
+const cz = -92;
+add(B(20, 16, 20), stone, 0, 8, cz);
+add(B(20.6, 1, 20.6), stonePlain, 0, 16.4, cz);
+add(B(14, 5, 14), mat(0xcfa96d), 0, 19.4, cz);
+add(B(14.6, 0.8, 14.6), stonePlain, 0, 22.2, cz);
+for (const [mx, mz] of [[-9.5, -9.5], [9.5, -9.5], [-9.5, 9.5], [9.5, 9.5]]) {
+  add(new THREE.CylinderGeometry(1.25, 1.5, 38, 12), stonePlain, mx, 19, cz + mz);
+  for (const y of [16.8, 24, 30.5]) add(new THREE.CylinderGeometry(1.9, 1.9, 0.6, 12), mat(0xc9a265), mx, y, cz + mz);
+  const dome = add(new THREE.SphereGeometry(1.6, 12, 10), stonePlain, mx, 39.2, cz + mz); dome.scale.set(1, 1.25, 1);
+  add(new THREE.ConeGeometry(0.35, 2.4, 8), mat(0xb8904f), mx, 41.6, cz + mz);
+}
+
+// ---------- vehicles ----------
+const dark = mat(0x23202b), glass = mat(0x4b5d78), chrome = mat(0xdedad0), lampM = mat(0xfff1c2, { emissive: 0xfff1c2, emissiveIntensity: 0.2 });
+glowMats.push(lampM);
+function wheel(g, x, y, z) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.28, 14), dark); w.rotation.z = Math.PI / 2; w.position.set(x, y, z); w.castShadow = true; g.add(w); }
+function part(g, geo, m, x, y, z) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
+
+// Taxi: classic Indian ambassador-style silhouette, fictional, black body with yellow top
+const taxi = new THREE.Group();
+const yellow = mat(0xf2c230), black = mat(0x26232e);
+part(taxi, B(1.8, 0.62, 4.5), black, 0, 0.62, 0);
+part(taxi, B(1.82, 0.12, 4.55), chrome, 0, 0.36, 0);
+const hood = part(taxi, B(1.7, 0.2, 1.3), black, 0, 0.98, -1.55); hood.rotation.x = -0.08;
+part(taxi, B(1.62, 0.66, 2.1), yellow, 0, 1.25, 0.25);
+part(taxi, B(1.64, 0.42, 1.7), glass, 0, 1.28, 0.25);
+part(taxi, B(1.5, 0.08, 2.0), yellow, 0, 1.6, 0.25);
+part(taxi, B(0.7, 0.22, 0.3), mat(0xfff7e0), 0, 1.74, 0.25);
+for (const sx of [-0.62, 0.62]) { const l = part(taxi, new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), lampM, sx, 0.72, -2.27); l.rotation.x = Math.PI / 2; }
+part(taxi, B(0.9, 0.22, 0.06), chrome, 0, 0.62, -2.27);
+for (const sx of [-0.62, 0.62]) part(taxi, B(0.3, 0.14, 0.05), mat(0xd43a3a, { emissive: 0xd43a3a, emissiveIntensity: 0.3 }), sx, 0.8, 2.27);
+wheel(taxi, -0.86, 0.36, -1.45); wheel(taxi, 0.86, 0.36, -1.45); wheel(taxi, -0.86, 0.36, 1.45); wheel(taxi, 0.86, 0.36, 1.45);
+taxi.position.set(-2.4, 0.05, 0); scene.add(taxi);
+
+// Auto-rickshaw: green and yellow, three wheels
+function autoRickshaw() {
+  const g = new THREE.Group();
+  part(g, B(1.3, 0.7, 2.2), mat(0x4f9d4a), 0, 0.75, 0);
+  part(g, B(1.35, 0.9, 1.6), mat(0x25222c), 0, 1.6, 0.25);
+  part(g, B(1.2, 0.9, 0.5), mat(0xf2c230), 0, 1.15, -1.05);
+  part(g, B(1.1, 0.5, 0.08), glass, 0, 1.75, -0.6);
+  wheel(g, 0, 0.32, -1.1); wheel(g, -0.62, 0.32, 0.8); wheel(g, 0.62, 0.32, 0.8);
+  return g;
+}
+const auto1 = autoRickshaw(); auto1.position.set(-2.2, 0.05, -14); scene.add(auto1);
+const auto2 = autoRickshaw(); auto2.position.set(2.6, 0.05, -30); auto2.rotation.y = Math.PI; scene.add(auto2);
+
+// City bus: fictional red and cream livery
+const bus = new THREE.Group();
+part(bus, B(2.5, 2.4, 11), mat(0xc4473e), 0, 1.6, 0);
+part(bus, B(2.52, 0.7, 10.6), mat(0xf1e3c6), 0, 2.15, 0);
+part(bus, B(2.54, 0.55, 9.8), glass, 0, 2.15, 0.2);
+part(bus, B(2.3, 0.15, 10.8), mat(0xe9dcc0), 0, 2.9, 0);
+part(bus, B(1.2, 0.3, 0.06), mat(0x1d1a24), 0, 2.6, 5.52);
+wheel(bus, -1.2, 0.45, -3.8); wheel(bus, 1.2, 0.45, -3.8); wheel(bus, -1.2, 0.45, 3.8); wheel(bus, 1.2, 0.45, 3.8);
+bus.position.set(2.5, 0.05, -40); bus.rotation.y = Math.PI; scene.add(bus);
+
+// Bike rider and pedestrians as simple capsules
+function person(x, z, col) { const g = new THREE.Group(); part(g, new THREE.CapsuleGeometry(0.25, 0.9, 4, 8), mat(col), 0, 0.9, 0); part(g, new THREE.SphereGeometry(0.2, 10, 8), mat(0x8a5a3c), 0, 1.75, 0); g.position.set(x, 0.25, z); scene.add(g); return g; }
+const people = [];
+for (let i = 0; i < 18; i++) { const side = rnd() > 0.5 ? 1 : -1; people.push(person(side * (5.6 + rnd() * 1.6), 4 - rnd() * 62, [0xe39a2d, 0x2f8f8a, 0xc4473e, 0xf1e3c6, 0x6b4fa0, 0x3a6fb0][i % 6])); }
+
+// Chai stall at the kerb
+const stall = new THREE.Group();
+part(stall, B(2.2, 1.1, 1.2), mat(0x8c5a34), 0, 0.85, 0);
+const sa = part(stall, B(2.6, 0.08, 1.8), mat(PAL.saffron, { map: awningTex }), 0, 2.3, -0.2); sa.rotation.x = 0.2;
+part(stall, B(0.08, 1.9, 0.08), dark, -1.2, 1.3, 0.55); part(stall, B(0.08, 1.9, 0.08), dark, 1.2, 1.3, 0.55);
+part(stall, new THREE.CylinderGeometry(0.22, 0.26, 0.35, 12), chrome, -0.5, 1.55, 0);
+stall.position.set(-6.4, 0.25, -6); stall.rotation.y = Math.PI / 2; scene.add(stall);
+
+// Street lamps
+const lampHeads = [];
+for (let i = 0; i < 6; i++) for (const side of [-1, 1]) {
+  const z = 4 - i * 12 - (side > 0 ? 6 : 0);
+  add(new THREE.CylinderGeometry(0.08, 0.1, 5.5, 8), dark, side * 5.3, 2.9, z);
+  add(B(1.2, 0.08, 0.1), dark, side * 4.8, 5.6, z);
+  lampHeads.push(add(B(0.45, 0.18, 0.3), lampM, side * 4.3, 5.5, z, false));
+}
+// Bunting strings across the street (festival flags)
+const flagCols = [0xe39a2d, 0x2f8f8a, 0xc4473e, 0xf2c230, 0x6b4fa0];
+for (const z of [-18, -36, -52]) for (let i = 0; i < 14; i++) {
+  const f = add(new THREE.ConeGeometry(0.22, 0.45, 3), mat(flagCols[i % 5]), -6.5 + i, 7.2 - Math.sin((i / 13) * Math.PI) * 1.2, z, false);
+  f.rotation.x = Math.PI;
+}
+
+// ---------- lights ----------
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a66, 0.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
+sun.shadow.bias = -0.0006; scene.add(sun); scene.add(sun.target); sun.target.position.set(0, 0, -30);
+const nightLights = [];
+for (let i = 0; i < 4; i++) { const p = new THREE.PointLight(0xffc77a, 0, 18, 2); p.position.set(i % 2 ? 4.3 : -4.3, 5, 4 - i * 12); scene.add(p); nightLights.push(p); }
+
+const TIMES = [
+  { sun: [30, 60, 20], sunCol: 0xfff3dc, sunI: 1.05, hemiSky: 0xdfe9f2, hemiGround: 0x9a8668, hemiI: 0.65, top: 0x6fa8d6, bottom: 0xf3e3c3, cloud: 0xfbf6ec, glow: 0xfff0c8, ink: 0x2a2238, emit: 0, lamp: 0, paper: [0.965, 0.94, 0.88] },
+  { sun: [-55, 18, -40], sunCol: 0xffb36b, sunI: 1.1, hemiSky: 0xf2b88a, hemiGround: 0x6d4e5e, hemiI: 0.55, top: 0x5d6fb0, bottom: 0xf6a66a, cloud: 0xf7c7a0, glow: 0xffb070, ink: 0x2b1b2e, emit: 0.25, lamp: 0.2, paper: [0.97, 0.9, 0.82] },
+  { sun: [-20, 40, 30], sunCol: 0x7f92d0, sunI: 0.12, hemiSky: 0x2c3870, hemiGround: 0x120f1e, hemiI: 0.16, top: 0x070b20, bottom: 0x2a2148, cloud: 0x1c1b3a, glow: 0x5060a0, ink: 0x07060d, emit: 1.0, lamp: 1.8, paper: [0.32, 0.33, 0.46] }
+];
+
+// ---------- render targets and post shader ----------
+function makeRT() {
+  const rt = new THREE.WebGLRenderTarget(2, 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  return rt;
+}
+const rtColor = makeRT(); rtColor.depthTexture = new THREE.DepthTexture(2, 2); rtColor.depthTexture.type = THREE.UnsignedIntType;
+const rtNormal = makeRT();
+const normalMat = new THREE.MeshNormalMaterial();
+
+const post = new THREE.ShaderMaterial({
+  uniforms: {
+    tColor: { value: rtColor.texture }, tDepth: { value: rtColor.depthTexture }, tNormal: { value: rtNormal.texture },
+    res: { value: new THREE.Vector2(2, 2) }, style: { value: 0 }, near: { value: camera.near }, far: { value: camera.far },
+    ink: { value: new THREE.Color() }, paperTint: { value: new THREE.Vector3(0.965, 0.94, 0.88) }, t: { value: 0 }
+  },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `
+    precision highp float;
+    uniform sampler2D tColor, tDepth, tNormal; uniform vec2 res; uniform int style; uniform float near, far, t;
+    uniform vec3 ink, paperTint; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    float n(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y); }
+    float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*n(p); p*=2.03; a*=.5; } return v; }
+    float lin(vec2 uv){ float z = texture2D(tDepth, uv).x * 2. - 1.; return (2.*near*far)/(far+near-z*(far-near)); }
+    float edge(vec2 uv, float px){
+      vec2 o = px / res; float d = lin(uv);
+      float dd = abs(lin(uv+vec2(o.x,0.)) + lin(uv-vec2(o.x,0.)) + lin(uv+vec2(0.,o.y)) + lin(uv-vec2(0.,o.y)) - 4.*d) / d;
+      vec3 nl = texture2D(tNormal, uv-vec2(o.x,0.)).rgb, nr = texture2D(tNormal, uv+vec2(o.x,0.)).rgb;
+      vec3 nu = texture2D(tNormal, uv+vec2(0.,o.y)).rgb, nd = texture2D(tNormal, uv-vec2(0.,o.y)).rgb;
+      float ne = length(nl-nr) + length(nu-nd);
+      float fade = 1. - smoothstep(120., 300., d);
+      return clamp(smoothstep(.06, .14, dd) + smoothstep(.35, .7, ne), 0., 1.) * fade;
+    }
+    vec3 kuwahara(vec2 uv){
+      vec2 px = 1. / res; vec3 m[4]; vec3 s[4];
+      for (int k=0;k<4;k++){ m[k]=vec3(0.); s[k]=vec3(0.); }
+      for (int j=-4;j<=0;j++) for (int i=-4;i<=0;i++){
+        vec3 c0 = texture2D(tColor, uv+vec2(float(i),float(j))*px*2.2).rgb; m[0]+=c0; s[0]+=c0*c0;
+        vec3 c1 = texture2D(tColor, uv+vec2(float(-i),float(j))*px*2.2).rgb; m[1]+=c1; s[1]+=c1*c1;
+        vec3 c2 = texture2D(tColor, uv+vec2(float(i),float(-j))*px*2.2).rgb; m[2]+=c2; s[2]+=c2*c2;
+        vec3 c3 = texture2D(tColor, uv+vec2(float(-i),float(-j))*px*2.2).rgb; m[3]+=c3; s[3]+=c3*c3;
+      }
+      float best = 1e9; vec3 outc = vec3(0.);
+      for (int k=0;k<4;k++){ vec3 mm = m[k]/25.; vec3 vv = abs(s[k]/25. - mm*mm); float sig = vv.r+vv.g+vv.b; if (sig < best){ best = sig; outc = mm; } }
+      return outc;
+    }
+    void main(){
+      vec2 uv = vUv; vec2 frag = uv * res;
+      float paper = fbm(frag / 5.) * .6 + fbm(frag / 40.) * .4;
+      vec3 col;
+      if (style == 0) {
+        // watercolour: wobble, bleed, pooling at colour borders, granulation, wobbly ink
+        vec2 w = (vec2(fbm(uv*7.), fbm(uv*7.+11.3)) - .5) * .006;
+        col = texture2D(tColor, uv + w).rgb;
+        vec2 o = 2.5 / res;
+        vec3 cl = texture2D(tColor, uv+w-vec2(o.x,0.)).rgb, cr = texture2D(tColor, uv+w+vec2(o.x,0.)).rgb;
+        vec3 cu = texture2D(tColor, uv+w+vec2(0.,o.y)).rgb, cd = texture2D(tColor, uv+w-vec2(0.,o.y)).rgb;
+        float g = length(cr-cl) + length(cu-cd);
+        col = mix(col, (cl+cr+cu+cd)*.25, .35);
+        col *= 1. - .28 * smoothstep(.04, .35, g);
+        col = mix(col, paperTint, .14);
+        col *= mix(.9, 1.07, fbm(uv*3.5 + 3.));
+        col *= .9 + .12 * paper;
+        vec2 ew = (vec2(n(frag/9.), n(frag/9.+7.)) - .5) * 2.2 / res;
+        float e = edge(uv + ew, 1.2);
+        col = mix(col, ink, e * .82 * (.75 + .25*n(frag/3.)));
+        float vig = smoothstep(.9, .35, length(uv - .5)); col = mix(paperTint*.92, col, .82 + .18*vig);
+      } else if (style == 1) {
+        col = kuwahara(uv);
+        col = pow(col, vec3(.95)) * 1.04;
+        float weave = .5 + .5 * sin(frag.x*1.4) * sin(frag.y*1.4);
+        col *= .93 + .07 * weave;
+        col *= .94 + .1 * paper;
+        float e = edge(uv, 1.0);
+        col = mix(col, ink, e * .35);
+      } else {
+        col = texture2D(tColor, uv).rgb;
+        float l = dot(col, vec3(.299,.587,.114)); col = mix(vec3(l), col, 1.18);
+        float e = edge(uv, 1.0);
+        col = mix(col, ink * .6, step(.35, e));
+      }
+      gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+    }`
+});
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+
+// ---------- state ----------
+let styleIdx = 0, timeIdx = 0;
+function applyStyle(i) {
+  styleIdx = i; post.uniforms.style.value = i;
+  for (const m of toonMats) { m.gradientMap = GRADS[i]; m.needsUpdate = true; }
+  document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.style) === i)));
+  document.getElementById('desc').textContent = DESC[i];
+}
+function applyTime(i) {
+  timeIdx = i; const T = TIMES[i];
+  sun.position.set(T.sun[0], T.sun[1], T.sun[2] - 30); sun.color.set(T.sunCol); sun.intensity = T.sunI;
+  hemi.color.set(T.hemiSky); hemi.groundColor.set(T.hemiGround); hemi.intensity = T.hemiI;
+  skyU.top.value.set(T.top); skyU.bottom.value.set(T.bottom); skyU.cloud.value.set(T.cloud); skyU.sunCol.value.set(T.glow);
+  skyU.sunDir.value.set(T.sun[0], T.sun[1], T.sun[2]).normalize();
+  post.uniforms.ink.value.set(T.ink); post.uniforms.paperTint.value.set(T.paper[0], T.paper[1], T.paper[2]);
+  for (const m of glowMats) m.emissiveIntensity = m === lampM ? 0.2 + T.lamp : T.emit;
+  for (const p of nightLights) p.intensity = T.lamp * 0.9;
+  document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.time) === i)));
+}
+document.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => applyStyle(Number(b.dataset.style))));
+document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => applyTime(Number(b.dataset.time))));
+const q = new URLSearchParams(location.search);
+applyStyle(Number(q.get('style') || 0)); applyTime(Number(q.get('time') || 0));
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  const pw = Math.floor(w * DPR), ph = Math.floor(h * DPR);
+  rtColor.setSize(pw, ph); rtNormal.setSize(pw, ph);
+  post.uniforms.res.value.set(pw, ph);
+  camera.aspect = w / h; camera.fov = w < h ? 68 : 55; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+
+// ---------- loop ----------
+const fpsEl = document.getElementById('fps');
+let last = performance.now(), frames = 0, acc = 0;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  if (!reduce) {
+    bus.position.z += dt * 6; if (bus.position.z > 20) bus.position.z = -70;
+    auto1.position.z -= dt * 4; if (auto1.position.z < -70) auto1.position.z = 6;
+    auto2.position.z += dt * 5; if (auto2.position.z > 20) auto2.position.z = -70;
+    people.forEach((p, i) => { p.position.y = 0.25 + Math.abs(Math.sin(now / 300 + i)) * 0.05; });
+  }
+  controls.update();
+  post.uniforms.t.value = now / 1000;
+  renderer.setRenderTarget(rtColor); renderer.render(scene, camera);
+  scene.overrideMaterial = normalMat; sky.visible = false;
+  renderer.setClearColor(0x8080ff, 1); renderer.setRenderTarget(rtNormal); renderer.render(scene, camera);
+  scene.overrideMaterial = null; sky.visible = true;
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  frames++; acc += dt; if (acc >= 0.5) { fpsEl.textContent = Math.round(frames / acc) + ' fps'; frames = 0; acc = 0; }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+window.__ready = true;
+})();
+</script>
