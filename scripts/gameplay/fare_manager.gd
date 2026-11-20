@@ -220,7 +220,7 @@ func _pick_destination(type: String, from: Vector3) -> Array:
 	else:
 		for d in city.districts:
 			if d.id in info.get("districts", []) or rng.randf() < 0.3:
-				var off := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)) * d.radius
+				var off: Vector3 = Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)) * d.radius
 				candidates.append([d.center + off, d.name])
 	candidates = candidates.filter(func(c): return c[0].distance_to(from) > 350.0 and c[0].distance_to(from) < 2400.0)
 	if candidates.is_empty():
@@ -263,9 +263,9 @@ func _on_crash(strength: float, _other: Node) -> void:
 func _arrive() -> void:
 	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
 	var per_km := float(DataDB.passengers.get("base_fare_per_km", 22))
-	var fare := float(DataDB.passengers.get("base_flag_fare", 40)) + state.distance / 1000.0 * per_km * float(info.get("pay", 1.0))
-	var on_time := state.time_left > 0.0
-	var tip := fare * float(info.get("tip", 0.1)) * state.comfort * (1.0 if on_time else 0.2)
+	var fare: float = float(DataDB.passengers.get("base_flag_fare", 40)) + state.distance / 1000.0 * per_km * float(info.get("pay", 1.0))
+	var on_time: bool = state.time_left > 0.0
+	var tip: float = fare * float(info.get("tip", 0.1)) * state.comfort * (1.0 if on_time else 0.2)
 	if info.get("wants", "") == "on_time" and not on_time:
 		fare *= 0.7
 	var total := int(round(fare + tip))

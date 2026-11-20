@@ -1,0 +1,93 @@
+extends Node
+## Headless checks: every script compiles, the data is consistent, the city
+## builds, the taxi drives, saves round-trip. Run:
+##   godot --headless --path . res://tests/run_tests.tscn
+## Exit code 0 = all good.
+
+var failures := 0
+
+
+func check(cond: bool, what: String) -> void:
+	if cond:
+		print("  ok   ", what)
+	else:
+		failures += 1
+		printerr("  FAIL ", what)
+
+
+func _ready() -> void:
+	print("== scripts compile")
+	for path in _files("res://scripts", ".gd"):
+		var s = load(path)
+		check(s != null and s.can_instantiate() if s is GDScript else s != null, path)
+	print("== data")
+	check(DataDB.districts.size() == 10, "10 districts")
+	check(DataDB.rivals.size() == 30, "30 rivals")
+	check(DataDB.crews.size() == 6, "6 crews")
+	check(DataDB.passengers.get("types", {}).size() == 10, "10 passenger types")
+	check(Story.scenes.size() >= 20, "story scenes parsed (%d)" % Story.scenes.size())
+	for t in DataDB.story.triggers:
+		for sid in t.scenes:
+			check(Story.scenes.has(sid), "trigger scene exists: " + sid)
+	for rv in DataDB.rivals:
+		check(DataDB.crews.any(func(c): return c.id == rv.crew), "rival %s has a crew" % rv.id)
+	print("== city")
+	var city := CityBuilder.new()
+	add_child(city)
+	var t0 := Time.get_ticks_msec()
+	city.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/city/hyderabad.json")), 300.0)
+	print("  city built in %d ms, %d road points" % [Time.get_ticks_msec() - t0, city.net.points.size()])
+	check(city.net.points.size() > 500, "road graph has points")
+	check(city.services.size() == 21, "21 services placed")
+	var a: Vector3 = city.districts[0].center
+	var b: Vector3 = city.districts[8].center
+	var route := city.net.route(a, b)
+	check(RoadNet.path_length(route) > 1500.0, "Old City to Financial District route (%.0f m)" % RoadNet.path_length(route))
+	print("== races")
+	GameState.reset_new_game("medium")
+	var rm := RaceManager.new()
+	rm.city = city
+	for rv in DataDB.rivals:
+		var r := rm.build_route(rv)
+		check(r.size() >= 2 and RoadNet.path_length(r) > 150.0, "route for %s %s (%.0f m)" % [rv.id, rv.type, RoadNet.path_length(r)])
+	rm.free()
+	print("== driving")
+	var car := Vehicle.new()
+	car.collision_layer = 2
+	car.collision_mask = 3
+	add_child(car)
+	car.setup("ambassador_classic", {}, false)
+	var home := city.nearest_service("home", Vector3.ZERO)
+	var start: Vector3 = home.pos
+	car.place(start + Vector3(0, 1.0, 0), home.facing)
+	car.throttle = 1.0
+	for i in 240:
+		await get_tree().physics_frame
+	var moved := car.global_position.distance_to(start)
+	print("  after 4 s: %.1f m, %.1f km/h, gear %d, y %.2f" % [moved, car.speed_kmh, car.gear, car.global_position.y])
+	check(moved > 10.0, "taxi accelerates")
+	check(car.global_position.y > -1.0 and car.global_position.y < 3.0, "taxi stays on the ground")
+	check(car.global_transform.basis.y.y > 0.8, "taxi stays upright")
+	print("== saving")
+	GameState.cash = 4321
+	check(SaveSystem.save(3), "save slot 3")
+	GameState.cash = 0
+	check(SaveSystem.load_slot(3) and GameState.cash == 4321, "load slot 3")
+	print("== audio")
+	for n in ["horn", "crash", "chime", "win", "amb_bazaar", "amb_lake", "amb_railway"]:
+		check(Audio.stream(n) != null, "sound " + n)
+	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _files(dir: String, ext: String) -> Array:
+	var out := []
+	var d := DirAccess.open(dir)
+	if d == null:
+		return out
+	for f in d.get_files():
+		if f.ends_with(ext):
+			out.append(dir + "/" + f)
+	for sub in d.get_directories():
+		out.append_array(_files(dir + "/" + sub, ext))
+	return out

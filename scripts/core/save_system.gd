@@ -77,6 +77,7 @@ func summary(slot: int) -> Dictionary:
 	return {
 		"cash": d.get("cash", 0), "day": d.get("day", 1), "rivals": d.get("rivals_beaten", []).size(),
 		"saved_at": d.get("saved_at", ""), "district": d.get("district", "old_city"),
+		"text": "Day %d · ₹%d · %d rivals · %s" % [int(d.get("day", 1)), int(d.get("cash", 0)), d.get("rivals_beaten", []).size(), String(d.get("saved_at", "")).replace("T", " ")],
 	}
 
 

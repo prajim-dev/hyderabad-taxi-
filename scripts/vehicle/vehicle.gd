@@ -43,6 +43,8 @@ var _prev_velocity := Vector3.ZERO
 var _flipped_time := 0.0
 var _crash_cooldown := 0.0
 var _drive_front := false
+var _pending_xf := Transform3D.IDENTITY
+var _has_pending := false
 
 
 func setup(id: String, parts := {}, player := false) -> void:
@@ -305,12 +307,23 @@ func upright() -> void:
 
 
 func place(pos: Vector3, facing: Vector3) -> void:
+	# Teleports go through _integrate_forces so the physics engine can't undo them.
 	var b := Basis.looking_at(facing, Vector3.UP)
-	global_transform = Transform3D(b, pos)
+	_pending_xf = Transform3D(b, pos)
+	_has_pending = true
+	global_transform = _pending_xf
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_prev_velocity = Vector3.ZERO
 	gear = 1
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if _has_pending:
+		_has_pending = false
+		state.transform = _pending_xf
+		state.linear_velocity = Vector3.ZERO
+		state.angular_velocity = Vector3.ZERO
 
 
 func _detect_impact(_delta: float) -> void:

@@ -19,6 +19,7 @@ var data := {
 	"subtitles": true,
 	"touch_steering": "buttons", # buttons | tilt
 	"language": "en",
+	"voice": true,              # speak story lines with the device voice
 }
 
 const PRESETS := {

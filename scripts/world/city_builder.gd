@@ -24,7 +24,7 @@ const LANDMARK_OFFSET := {
 	"charminar": [0, 0], "mecca_masjid": [-50, 40], "gulzar_houz": [60, -50], "laad_bazaar": [-70, -10],
 	"hussain_sagar": [0, 0], "buddha_statue": [0, 0], "birla_mandir": [-120, -60], "necklace_road": [0, 0],
 	"clock_tower": [40, 30], "railway_station": [-30, -60], "paradise_junction": [90, 70],
-	"kbr_park": [0, -90], "checkpost": [0, 0], "durgam_cheruvu": [0, 20], "cable_bridge": [0, 20],
+	"kbr_park": [0, -90], "checkpost": [0, 0], "durgam_cheruvu": [0, 110], "cable_bridge": [0, 110],
 	"cyber_towers": [80, -40], "mindspace": [-120, 20], "stadium": [60, -90], "fd_towers": [60, -60],
 	"golconda_fort": [0, 140], "qutb_shahi_tombs": [-60, 60],
 }
@@ -609,7 +609,7 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 			var h := rng.randf_range(float(hr[0]), float(hr[1]))
 			if style.shader == 2 and rng.randf() < 0.15:
 				h *= 1.6   # the odd tall tower
-			var centre := a + t * (s + width * 0.5) + left * side * (w * 0.5 + 2.0 + depth * 0.5)
+			var centre: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 2.0 + depth * 0.5)
 			var dist_c := Vector2(centre.x - d.center.x, centre.z - d.center.z).length()
 			if dist_c < d.radius and not _blocked(centre, minf(width, depth) * 0.5) and not in_lake(centre) and not _near_landmark(centre, 1.0):
 				# local -Z runs along the street, so width goes on Z and depth on X
@@ -617,7 +617,7 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 				var pos := Vector3(centre.x, h * 0.5, centre.z)
 				list.append([Transform3D(basis.scaled(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis])
 				if style.stalls and rng.randf() < 0.55:
-					var sp := a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.0)
+					var sp: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.0)
 					stalls.append([sp, basis, rng.randi()])
 			elif rng.randf() < float(style.trees):
 				trees.append(a + t * (s + width * 0.5) + left * side * (w * 0.5 + 4.0))

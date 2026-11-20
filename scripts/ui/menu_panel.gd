@@ -1,0 +1,83 @@
+class_name MenuPanel
+extends CanvasLayer
+## A modal painted card with a title, some text and a list of choices.
+## Used for service stops, rival challenges, the pause menu and settings.
+## open() replaces whatever was showing; each option is [label, Callable, enabled].
+
+signal closed
+
+var _card: PanelContainer
+var _title: Label
+var _body: Label
+var _list: VBoxContainer
+var _scroll: ScrollContainer
+var pauses := true
+
+
+func _ready() -> void:
+	layer = 40
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	_card = UIKit.panel(0.92)
+	UIKit.place(_card, Control.PRESET_CENTER, Vector2(-330, -300), Vector2(660, 600))
+	add_child(_card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	_card.add_child(v)
+	_title = UIKit.label("", 30, UIKit.SAFFRON)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_title)
+	_body = UIKit.label("", 18, UIKit.PAPER)
+	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.custom_minimum_size.x = 620
+	v.add_child(_body)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(_scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 8)
+	_scroll.add_child(_list)
+
+
+func open(title: String, body: String, options: Array) -> void:
+	_title.text = title
+	_body.text = body
+	for c in _list.get_children():
+		c.queue_free()
+	var first: Button = null
+	for o in options:
+		var b := UIKit.button(o[0], 20)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = o.size() > 2 and not o[2]
+		var cb: Callable = o[1]
+		b.pressed.connect(func(): cb.call())
+		_list.add_child(b)
+		if first == null and not b.disabled:
+			first = b
+	visible = true
+	if pauses:
+		get_tree().paused = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	if first:
+		first.call_deferred("grab_focus")
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	if pauses:
+		get_tree().paused = false
+	closed.emit()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if visible and e.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		close()

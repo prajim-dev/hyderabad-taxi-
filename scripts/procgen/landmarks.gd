@@ -116,7 +116,7 @@ static func _charminar(n: Node3D) -> void:
 		_arch_face(n, dir * (half + 0.05), ang, 9.0, 11.0, d)
 		# gallery windows above
 		for k in [-1, 0, 1]:
-			var off := Vector3(cos(ang), 0, -sin(ang)) * k * 5.0
+			var off: Vector3 = Vector3(cos(ang), 0, -sin(ang)) * float(k) * 5.0
 			Paint.part(n, Paint.box(Vector3(2.2, 3.0, 0.3)), d, dir * (half + 0.1) + off + Vector3(0, hh + 2.0, 0), Vector3(0, ang, 0))
 	# upper gallery storey and parapet
 	Paint.part(n, Paint.box(Vector3(side - 1.0, 6.0, side - 1.0)), s, Vector3(0, hh + 3.0, 0))
