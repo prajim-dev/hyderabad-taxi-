@@ -1,0 +1,301 @@
+class_name FareManager
+extends Node3D
+## Passengers: people wave from the kerb, hop in when you stop beside them,
+## chat on the way, and pay a fare plus a tip that depends on how you drove
+## for their kind of passenger. Story escorts (Rafiq to Golconda, Deepa's
+## shuttle) use the same flow with a named passenger.
+
+signal fare_changed(state: Dictionary)
+signal passenger_line(who: String, text: String)
+
+var city: CityBuilder
+var car: Vehicle
+var rng := RandomNumberGenerator.new()
+var enabled := true
+var hails: Array[Node3D] = []
+var state := {}          # empty when no passenger
+var _spawn_timer := 1.0
+var _chat_timer := 0.0
+var _stopped_time := 0.0
+var dest_marker: Node3D
+
+
+func setup(c: CityBuilder, player: Vehicle) -> void:
+	city = c
+	car = player
+	rng.randomize()
+	car.crashed.connect(_on_crash)
+	dest_marker = _beam(Color("#f2c230"), 30.0)
+	dest_marker.visible = false
+	add_child(dest_marker)
+
+
+func _beam(col: Color, h: float) -> Node3D:
+	var n := Node3D.new()
+	var m := Paint.part(n, Paint.cyl(1.6, 1.6, h, 12), Paint.glow(col, 1.2), Vector3(0, h * 0.5, 0))
+	m.transparency = 0.45
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Paint.part(n, Paint.cyl(7.0, 7.0, 0.05, 28), Paint.glow(col, 0.8), Vector3(0, 0.08, 0)).transparency = 0.3
+	return n
+
+
+func busy() -> bool:
+	return not state.is_empty()
+
+
+func _physics_process(delta: float) -> void:
+	if car == null:
+		return
+	if not state.is_empty():
+		_update_ride(delta)
+		return
+	if not enabled:
+		return
+	_spawn_timer -= delta
+	if _spawn_timer <= 0.0:
+		_spawn_timer = 4.0
+		_refresh_hails()
+	for h in hails:
+		if not is_instance_valid(h):
+			continue
+		var d := car.global_position.distance_to(h.global_position)
+		if d < 9.0 and absf(car.speed) < 2.5:
+			_stopped_time += delta
+			if _stopped_time > 0.6:
+				_stopped_time = 0.0
+				_board(h)
+				return
+		elif d < 9.0:
+			pass
+	if absf(car.speed) > 3.0:
+		_stopped_time = 0.0
+
+
+func _refresh_hails() -> void:
+	for h in hails.duplicate():
+		if not is_instance_valid(h) or h.global_position.distance_to(car.global_position) > 450.0:
+			if is_instance_valid(h):
+				h.queue_free()
+			hails.erase(h)
+	# story escorts first
+	for m in Story.active_missions():
+		if m.type != "escort":
+			continue
+		var exists := false
+		for h in hails:
+			if h.get_meta("mission", "") == m.id:
+				exists = true
+		if exists:
+			continue
+		var d := DataDB.district(m.from)
+		if d.is_empty():
+			continue
+		var c := Vector3(float(d.center[0]) * city.S, 0, float(d.center[1]) * city.S)
+		var id := city.net.nearest(c + Vector3(30, 0, 30), 300.0)
+		if id >= 0:
+			_make_hail(id, {"mission": m.id, "type": "elderly", "name": _escort_name(m.id), "to": m.to, "time": float(m.get("time", 240))})
+	var normal := 0
+	for h in hails:
+		if h.get_meta("mission", "") == "":
+			normal += 1
+	if normal >= 3:
+		return
+	var ang := rng.randf() * TAU
+	var spot := car.global_position + Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(80.0, 260.0)
+	var nid := city.net.nearest(spot, 120.0)
+	if nid < 0 or city.net.points[nid].y > 1.0:
+		return
+	var district := city.district_at(city.net.points[nid])
+	_make_hail(nid, {"type": _pick_type(district.get("id", ""))})
+
+
+func _escort_name(mission_id: String) -> String:
+	match mission_id:
+		"m_golconda_ride": return "Ustad Rafiq"
+		"m_deepa_shuttle": return "Deepa"
+		"m_garage_fire": return "Imran"
+		"m_naidu_ride": return "Inspector Naidu"
+	return "Passenger"
+
+
+func _pick_type(district_id: String) -> String:
+	var types: Dictionary = DataDB.passengers.get("types", {})
+	var pool := []
+	for k in types:
+		var w := 1.0
+		if district_id in types[k].get("districts", []):
+			w = 4.0
+		if k == "vip":
+			w *= 0.3 if GameState.chapter >= 3 else 0.0
+		for i in int(w * 2):
+			pool.append(k)
+	if pool.is_empty():
+		return "office_worker"
+	return pool[rng.randi() % pool.size()]
+
+
+func _make_hail(node_id: int, meta: Dictionary) -> void:
+	var p := city.net.points[node_id]
+	var nbs := city.net.neighbours(node_id)
+	var t := Vector3.FORWARD
+	if nbs.size() > 0:
+		t = city.net.points[nbs[0]] - p
+		t.y = 0
+		t = t.normalized()
+	var left := Vector3(t.z, 0, -t.x)
+	var pos := p + left * (city.net.widths[node_id] * 0.5 + 1.5)
+	var n := Node3D.new()
+	n.position = pos
+	var gold := meta.has("mission")
+	var col := Color("#f2c230") if gold else Color("#7fd0c8")
+	# a gouache-painted figure with a raised, waving arm
+	var cloth := Paint.gouache(Color.from_hsv(rng.randf(), 0.5, 0.75))
+	var skin := Paint.gouache(Color("#a87452"))
+	Paint.part(n, Paint.cyl(0.25, 0.3, 1.0, 8), cloth, Vector3(0, 0.9, 0))
+	Paint.part(n, Paint.cyl(0.12, 0.12, 0.8, 6), Paint.gouache(Color("#3a3240")), Vector3(0, 0.4, 0))
+	Paint.part(n, Paint.sphere(0.18), skin, Vector3(0, 1.6, 0))
+	var arm := Paint.part(n, Paint.cyl(0.06, 0.06, 0.6, 6), cloth, Vector3(0.3, 1.6, 0), Vector3(0, 0, -0.5))
+	arm.name = "Arm"
+	var beam := _beam(col, 8.0 if not gold else 22.0)
+	n.add_child(beam)
+	for k in meta:
+		n.set_meta(k, meta[k])
+	add_child(n)
+	hails.append(n)
+
+
+func _process(_delta: float) -> void:
+	for h in hails:
+		if is_instance_valid(h):
+			var arm := h.get_node_or_null("Arm")
+			if arm:
+				arm.rotation.z = -0.5 + sin(Time.get_ticks_msec() * 0.008) * 0.5
+
+
+func _board(h: Node3D) -> void:
+	var type: String = h.get_meta("type", "office_worker")
+	var info: Dictionary = DataDB.passengers.types.get(type, {})
+	var from := h.global_position
+	var dest := Vector3.ZERO
+	var dest_name := ""
+	var mission: String = h.get_meta("mission", "")
+	if mission != "":
+		var d := DataDB.district(h.get_meta("to"))
+		dest = Vector3(float(d.center[0]) * city.S, 0, float(d.center[1]) * city.S)
+		dest_name = d.name
+	else:
+		var r := _pick_destination(type, from)
+		dest = r[0]
+		dest_name = r[1]
+	var did := city.net.nearest(dest, 300.0)
+	if did >= 0:
+		dest = city.net.points[did]
+	var dist := RoadNet.path_length(city.net.route(from, dest))
+	var limit := maxf(60.0, dist / 9.0 * (1.0 + float(info.get("patience", 80)) / 300.0))
+	if mission != "":
+		limit = float(h.get_meta("time", 240.0))
+	var pname: String = h.get_meta("name", info.get("name", "Passenger"))
+	state = {"type": type, "name": pname, "dest": dest, "dest_name": dest_name, "distance": dist,
+		"time_left": limit, "time_total": limit, "comfort": 1.0, "mission": mission, "meter": float(DataDB.passengers.get("base_flag_fare", 40))}
+	hails.erase(h)
+	h.queue_free()
+	dest_marker.global_position = dest
+	dest_marker.visible = true
+	Audio.play("pickup")
+	_say("pickup")
+	_chat_timer = rng.randf_range(15.0, 25.0)
+	fare_changed.emit(state)
+
+
+func _pick_destination(type: String, from: Vector3) -> Array:
+	var info: Dictionary = DataDB.passengers.types.get(type, {})
+	var wants: String = info.get("wants", "")
+	var candidates := []
+	if wants == "landmarks":
+		for lm in city.landmarks:
+			candidates.append([city.landmarks[lm], lm.replace("_", " ").capitalize()])
+	elif wants == "food_spots":
+		for s in city.services_of("food"):
+			candidates.append([s.pos, s.name])
+	else:
+		for d in city.districts:
+			if d.id in info.get("districts", []) or rng.randf() < 0.3:
+				var off := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)) * d.radius
+				candidates.append([d.center + off, d.name])
+	candidates = candidates.filter(func(c): return c[0].distance_to(from) > 350.0 and c[0].distance_to(from) < 2400.0)
+	if candidates.is_empty():
+		var any: Dictionary = city.districts[rng.randi() % city.districts.size()]
+		return [any.center, any.name]
+	return candidates[rng.randi() % candidates.size()]
+
+
+func _update_ride(delta: float) -> void:
+	state.time_left -= delta
+	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
+	var comfort_k := float(info.get("comfort", 0.5))
+	# rough driving annoys sensitive passengers
+	var lat := car.angular_velocity.y * car.speed
+	if absf(lat) > 9.0:
+		state.comfort = maxf(0.0, state.comfort - delta * 0.08 * comfort_k)
+	if info.get("wants", "") in ["gentle", "smooth", "safe"] and car.speed_kmh > 75.0:
+		state.comfort = maxf(0.0, state.comfort - delta * 0.04)
+	var km := RoadNet.path_length(PackedVector3Array([state.dest, car.global_position])) / 1000.0
+	state["remaining_km"] = km
+	_chat_timer -= delta
+	if _chat_timer <= 0.0:
+		_chat_timer = rng.randf_range(20.0, 35.0)
+		_say("ride")
+	if car.global_position.distance_to(state.dest) < 12.0 and absf(car.speed) < 3.0:
+		_arrive()
+		return
+	fare_changed.emit(state)
+
+
+func _on_crash(strength: float, _other: Node) -> void:
+	if state.is_empty() or strength < 5.0:
+		return
+	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
+	state.comfort = maxf(0.0, state.comfort - strength * 0.02 * (0.5 + float(info.get("comfort", 0.5))))
+	if rng.randf() < 0.5:
+		passenger_line.emit(state.name, ["Arre! Careful!", "Bhai, slowly!", "My back!", "Are you trying to kill me?"][rng.randi() % 4])
+
+
+func _arrive() -> void:
+	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
+	var per_km := float(DataDB.passengers.get("base_fare_per_km", 22))
+	var fare := float(DataDB.passengers.get("base_flag_fare", 40)) + state.distance / 1000.0 * per_km * float(info.get("pay", 1.0))
+	var on_time := state.time_left > 0.0
+	var tip := fare * float(info.get("tip", 0.1)) * state.comfort * (1.0 if on_time else 0.2)
+	if info.get("wants", "") == "on_time" and not on_time:
+		fare *= 0.7
+	var total := int(round(fare + tip))
+	_say("drop")
+	Audio.play("cash")
+	GameState.add_cash(total, "Fare from %s%s" % [state.name, " + tip" if tip > 1.0 else ""])
+	GameState.fares_completed += 1
+	GameState.add_xp(int(30 + state.distance / 40.0))
+	GameState.add_reputation(1 if state.comfort > 0.6 else 0)
+	var mission: String = state.mission
+	state = {}
+	dest_marker.visible = false
+	fare_changed.emit(state)
+	Story.report("fare")
+	if mission != "":
+		Story.report("escort:" + mission)
+
+
+func cancel() -> void:
+	if state.is_empty():
+		return
+	passenger_line.emit(state.name, "Stop here, I'll walk!")
+	state = {}
+	dest_marker.visible = false
+	fare_changed.emit(state)
+
+
+func _say(kind: String) -> void:
+	var info: Dictionary = DataDB.passengers.types.get(state.get("type", ""), {})
+	var lines: Array = info.get("lines", {}).get(kind, [])
+	if lines.is_empty():
+		return
+	passenger_line.emit(state.get("name", "Passenger"), lines[rng.randi() % lines.size()])

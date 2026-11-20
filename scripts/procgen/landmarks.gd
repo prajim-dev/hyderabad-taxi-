@@ -264,8 +264,6 @@ static func _cable_bridge(n: Node3D) -> void:
 		var length := top.distance_to(bottom)
 		var cable := Paint.part(n, Paint.box(Vector3(0.25, length, 0.25)), Paint.glow(Color("#c8e0ff"), 0.8), mid)
 		cable.rotation.z = atan2(bottom.x - top.x, top.y - bottom.y)
-	for x2 in [-120, 120]:
-		Paint.part(n, Paint.box(Vector3(6, 8, 20)), deck, Vector3(x2, 4, 0))
 
 
 static func _cyber_towers(n: Node3D) -> void:

@@ -1,6 +1,7 @@
 // Asphalt with painted lane lines. UV.x runs across the road (0..1),
 // UV.y along it in metres. lanes: 0 = none, 1 = centre dashes, 2 = dashes + edges.
 shader_type spatial;
+render_mode cull_disabled;
 
 uniform vec3 asphalt : source_color = vec3(0.24, 0.23, 0.25);
 uniform int lanes = 2;

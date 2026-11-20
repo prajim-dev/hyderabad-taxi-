@@ -1,0 +1,747 @@
+class_name CityBuilder
+extends Node3D
+## Builds the whole condensed Hyderabad from data/city/hyderabad.json:
+## ground, arterial roads (with the elevated PVNR Expressway and the ORR),
+## a street lattice per district shaped by its style, buildings that line the
+## streets, landmarks, lakes, trees, lamps, bazaar stalls and service pads.
+## When data/city/osm/<district>.json exists, that district uses the real
+## OpenStreetMap streets and building footprints instead of the lattice.
+
+signal progress(step: String, fraction: float)
+
+const STYLE := {
+	"heritage": {"street": 9.0, "jitter": 0.2, "bw": [5.0, 10.0], "bd": [8.0, 14.0], "gap": [0.0, 1.2], "shader": 0, "ground": "#c9b48f", "trees": 0.05, "stalls": true, "bend": 0.0},
+	"colonial": {"street": 11.0, "jitter": 0.1, "bw": [10.0, 18.0], "bd": [10.0, 16.0], "gap": [2.0, 5.0], "shader": 1, "ground": "#bfae8c", "trees": 0.3, "stalls": false, "bend": 0.0},
+	"lakefront": {"street": 12.0, "jitter": 0.12, "bw": [10.0, 20.0], "bd": [10.0, 16.0], "gap": [3.0, 8.0], "shader": 1, "ground": "#b7b39a", "trees": 0.5, "stalls": false, "bend": 0.05},
+	"hills": {"street": 10.0, "jitter": 0.22, "bw": [12.0, 20.0], "bd": [12.0, 18.0], "gap": [8.0, 18.0], "shader": 3, "ground": "#9fae7f", "trees": 0.9, "stalls": false, "bend": 0.18},
+	"tech": {"street": 14.0, "jitter": 0.03, "bw": [18.0, 34.0], "bd": [16.0, 28.0], "gap": [6.0, 14.0], "shader": 2, "ground": "#9a9a96", "trees": 0.3, "stalls": false, "bend": 0.0},
+	"campus": {"street": 14.0, "jitter": 0.08, "bw": [20.0, 40.0], "bd": [15.0, 30.0], "gap": [15.0, 30.0], "shader": 2, "ground": "#a8b090", "trees": 0.8, "stalls": false, "bend": 0.08},
+	"fort": {"street": 9.0, "jitter": 0.2, "bw": [5.0, 9.0], "bd": [6.0, 10.0], "gap": [2.0, 8.0], "shader": 4, "ground": "#b8a07a", "trees": 0.4, "stalls": true, "bend": 0.1},
+}
+
+## Landmark positions as offsets from their district centre (unscaled map units).
+const LANDMARK_OFFSET := {
+	"charminar": [0, 0], "mecca_masjid": [-50, 40], "gulzar_houz": [60, -50], "laad_bazaar": [-70, -10],
+	"hussain_sagar": [0, 0], "buddha_statue": [0, 0], "birla_mandir": [-120, -60], "necklace_road": [0, 0],
+	"clock_tower": [40, 30], "railway_station": [-30, -60], "paradise_junction": [90, 70],
+	"kbr_park": [0, -90], "checkpost": [0, 0], "durgam_cheruvu": [0, 20], "cable_bridge": [0, 20],
+	"cyber_towers": [80, -40], "mindspace": [-120, 20], "stadium": [60, -90], "fd_towers": [60, -60],
+	"golconda_fort": [0, 140], "qutb_shahi_tombs": [-60, 60],
+}
+const ROUNDABOUTS := {"charminar": [32.0, 14.0], "checkpost": [24.0, 12.0], "gulzar_houz": [14.0, 10.0]}
+
+var city := {}
+var S := 2.0
+var net := RoadNet.new()
+var districts := []       # [{id, name, center: Vector3, radius, style, data}]
+var services := []        # [{type, name, district, pos: Vector3, facing: Vector3, food}]
+var lakes := []           # [{center: Vector3, radius}]
+var landmarks := {}       # id -> Vector3
+var arterials := []       # [{id, name, pts: PackedVector3Array, width, elevated}]
+var draw_distance := 300.0
+
+var _blockers := {}       # spatial hash for "can a building go here?"
+const BCELL := 64.0
+var _road_mat: ShaderMaterial
+var _street_mat: ShaderMaterial
+var _building_mat: ShaderMaterial
+var rng := RandomNumberGenerator.new()
+
+
+func build(city_data: Dictionary, quality_draw_distance := 300.0) -> void:
+	city = city_data
+	S = float(city.get("scale", 2.0))
+	draw_distance = quality_draw_distance
+	rng.seed = 1591   # Charminar was built in 1591
+	_road_mat = ShaderMaterial.new()
+	_road_mat.shader = load("res://shaders/road.gdshader")
+	_street_mat = ShaderMaterial.new()
+	_street_mat.shader = _road_mat.shader
+	_street_mat.set_shader_parameter("lanes", 1)
+	_street_mat.set_shader_parameter("asphalt", Color(0.3, 0.29, 0.29))
+	_building_mat = ShaderMaterial.new()
+	_building_mat.shader = load("res://shaders/building.gdshader")
+
+	for d in city.districts:
+		var c := Vector3(float(d.center[0]) * S, 0, float(d.center[1]) * S)
+		districts.append({"id": d.id, "name": d.name, "center": c, "radius": float(d.radius) * S, "style": d.style, "data": d})
+		for lm in d.get("landmarks", []):
+			var off: Array = LANDMARK_OFFSET.get(lm, [0, 0])
+			landmarks[lm] = c + Vector3(float(off[0]) * S, 0, float(off[1]) * S)
+	for lid in Landmarks.LAKES:
+		if landmarks.has(lid):
+			lakes.append({"id": lid, "center": landmarks[lid], "radius": float(Landmarks.LAKES[lid]) * S})
+
+	progress.emit("Laying the ground", 0.05)
+	_build_ground()
+	progress.emit("Building the arterial roads", 0.15)
+	_build_arterials()
+	_build_roundabouts()
+	progress.emit("Laying the streets", 0.3)
+	var lattices := {}
+	for d in districts:
+		lattices[d.id] = _build_streets(d)
+	net.weld(14.0)
+	_connect_arterials_to_streets()
+	progress.emit("Opening the shops and services", 0.45)
+	_place_services()
+	progress.emit("Raising the buildings", 0.55)
+	var i := 0
+	for d in districts:
+		_build_buildings(d, lattices[d.id])
+		i += 1
+		progress.emit("Raising %s" % d.name, 0.55 + 0.3 * i / districts.size())
+	progress.emit("Building the landmarks", 0.88)
+	_build_landmarks()
+	_build_lakes()
+	_build_lamps()
+	progress.emit("Ready", 1.0)
+
+
+# ------------------------------------------------------------------ queries
+
+func district_at(p: Vector3) -> Dictionary:
+	var best := {}
+	var bd := 1.8
+	for d in districts:
+		var r: float = Vector2(p.x - d.center.x, p.z - d.center.z).length() / d.radius
+		if r < bd:
+			bd = r
+			best = d
+	return best
+
+
+func in_lake(p: Vector3) -> bool:
+	for l in lakes:
+		if Vector2(p.x - l.center.x, p.z - l.center.z).length() < l.radius - 4.0:
+			return true
+	return false
+
+
+func services_of(type: String) -> Array:
+	return services.filter(func(s): return s.type == type)
+
+
+func nearest_service(type: String, p: Vector3) -> Dictionary:
+	var best := {}
+	var bd := INF
+	for s in services_of(type):
+		var d: float = s.pos.distance_to(p)
+		if d < bd:
+			bd = d
+			best = s
+	return best
+
+
+# ------------------------------------------------------------------ blockers
+
+func _bkey(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / BCELL), floori(z / BCELL))
+
+
+func _add_blocker(kind: String, a: Vector3, b: Vector3, r: float) -> void:
+	var item := {"k": kind, "a": a, "b": b, "r": r}
+	var minx := minf(a.x, b.x) - r
+	var maxx := maxf(a.x, b.x) + r
+	var minz := minf(a.z, b.z) - r
+	var maxz := maxf(a.z, b.z) + r
+	for x in range(floori(minx / BCELL), floori(maxx / BCELL) + 1):
+		for z in range(floori(minz / BCELL), floori(maxz / BCELL) + 1):
+			var key := Vector2i(x, z)
+			if not _blockers.has(key):
+				_blockers[key] = []
+			_blockers[key].append(item)
+
+
+func _blocked(p: Vector3, r: float) -> bool:
+	var key := _bkey(p.x, p.z)
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var k := Vector2i(key.x + dx, key.y + dz)
+			if not _blockers.has(k):
+				continue
+			for it in _blockers[k]:
+				var d: float = _dist_seg_xz(p, it.a, it.b)
+				if d < float(it.r) + r:
+					return true
+	return false
+
+
+static func _dist_seg_xz(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var ap := Vector2(p.x - a.x, p.z - a.z)
+	var ab := Vector2(b.x - a.x, b.z - a.z)
+	var l2 := ab.length_squared()
+	var t := 0.0 if l2 < 0.0001 else clampf(ap.dot(ab) / l2, 0.0, 1.0)
+	return (ap - ab * t).length()
+
+
+# ------------------------------------------------------------------ ground
+
+func _build_ground() -> void:
+	var ground := StaticBody3D.new()
+	ground.name = "Ground"
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	ground.add_child(cs)
+	add_child(ground)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(9000, 9000)
+	Paint.part(self, pm, Paint.world(Color("#a89a7c"), 1.0), Vector3(-800, 0, 0))
+	for d in districts:
+		var st: Dictionary = STYLE.get(d.style, STYLE.colonial)
+		var disc := _disc_mesh(d.radius * 1.05, 40)
+		var mi := Paint.part(self, disc, Paint.world(Color(st.ground), 1.0), d.center + Vector3(0, 0.012, 0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _disc_mesh(r: float, segs: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		for v in [Vector2.ZERO, Vector2(cos(a1), sin(a1)), Vector2(cos(a0), sin(a0))]:
+			st.set_uv(v * 0.5 + Vector2(0.5, 0.5))
+			st.add_vertex(Vector3(v.x * r, 0, v.y * r))
+	return st.commit()
+
+
+# ------------------------------------------------------------------ roads
+
+static func smooth(pts: PackedVector3Array, step: float, closed := false) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var n := pts.size()
+	if n < 2:
+		return pts
+	var segs := n if closed else n - 1
+	for i in segs:
+		var p0 := pts[(i - 1 + n) % n] if (closed or i > 0) else pts[i]
+		var p1 := pts[i]
+		var p2 := pts[(i + 1) % n]
+		var p3 := pts[(i + 2) % n] if (closed or i + 2 < n) else p2
+		var count := maxi(1, int(p1.distance_to(p2) / step))
+		for k in count:
+			var t := float(k) / count
+			var t2 := t * t
+			var t3 := t2 * t
+			out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3))
+	if not closed:
+		out.append(pts[n - 1])
+	return out
+
+
+## Adds a flat road ribbon to a SurfaceTool. UV.x across, UV.y in metres along.
+static func ribbon(st: SurfaceTool, pts: PackedVector3Array, width: float, y_off := 0.05, closed := false) -> void:
+	var n := pts.size()
+	if n < 2:
+		return
+	var along := 0.0
+	var prev_l := Vector3.ZERO
+	var prev_r := Vector3.ZERO
+	var prev_v := 0.0
+	for i in n + (1 if closed else 0):
+		var p := pts[i % n]
+		var a := pts[(i - 1 + n) % n] if (closed or i > 0) else p
+		var b := pts[(i + 1) % n] if (closed or i < n - 1) else p
+		var t := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var left := Vector3(t.z, 0, -t.x) * width * 0.5
+		var l := p + left + Vector3(0, y_off, 0)
+		var r := p - left + Vector3(0, y_off, 0)
+		if i > 0:
+			along += pts[i % n].distance_to(pts[(i - 1) % n])
+			st.set_normal(Vector3.UP)
+			for v in [[prev_l, 0.0, prev_v], [r, 1.0, along], [prev_r, 1.0, prev_v], [prev_l, 0.0, prev_v], [l, 0.0, along], [r, 1.0, along]]:
+				st.set_uv(Vector2(v[1], v[2]))
+				st.add_vertex(v[0])
+		prev_l = l
+		prev_r = r
+		prev_v = along
+
+
+static func wall(st: SurfaceTool, pts: PackedVector3Array, offset: float, height: float) -> void:
+	for i in pts.size() - 1:
+		var a := pts[i]
+		var b := pts[i + 1]
+		var t := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var side := Vector3(t.z, 0, -t.x) * offset
+		var a0 := a + side
+		var b0 := b + side
+		var up := Vector3(0, height, 0)
+		st.set_normal(side.normalized())
+		for v in [a0, b0, b0 + up, a0, b0 + up, a0 + up]:
+			st.set_uv(Vector2(0, 0))
+			st.add_vertex(v)
+
+
+func _build_arterials() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in city.roads:
+		var raw := PackedVector3Array()
+		for p in r.points:
+			raw.append(Vector3(float(p[0]) * S, 0, float(p[1]) * S))
+		var closed: bool = r.get("loop", false)
+		var pts := smooth(raw, 14.0, closed)
+		var width := float(r.width)
+		var elevated := float(r.get("elevated", 0.0))
+		if elevated > 0.0:
+			_build_elevated(pts, width, elevated)
+		else:
+			ribbon(st, pts, width, 0.06, closed)
+			for i in pts.size() - (0 if closed else 1):
+				_add_blocker("road", pts[i], pts[(i + 1) % pts.size()], width * 0.5 + 2.5)
+		var final := pts
+		if elevated > 0.0:
+			final = _elevate(pts, elevated)
+		arterials.append({"id": r.id, "name": r.name, "pts": final, "width": width, "elevated": elevated})
+		var ids := net.add_polyline(RoadNet.resample(final, 25.0), width, "", closed)
+		for id in ids:
+			net.widths[id] = width
+	var mi := MeshInstance3D.new()
+	mi.name = "Arterials"
+	mi.mesh = st.commit()
+	mi.material_override = _road_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _elevate(pts: PackedVector3Array, h: float) -> PackedVector3Array:
+	var total := RoadNet.path_length(pts)
+	var ramp := minf(160.0, total * 0.3)
+	var out := PackedVector3Array()
+	var s := 0.0
+	for i in pts.size():
+		if i > 0:
+			s += pts[i].distance_to(pts[i - 1])
+		var y := h * smoothstep(0.0, ramp, s) * smoothstep(0.0, ramp, total - s)
+		out.append(Vector3(pts[i].x, y, pts[i].z))
+	return out
+
+
+func _build_elevated(flat: PackedVector3Array, width: float, h: float) -> void:
+	var pts := _elevate(flat, h)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ribbon(st, pts, width, 0.06)
+	var deck := st.commit()
+	var mi := MeshInstance3D.new()
+	mi.name = "Elevated"
+	mi.mesh = deck
+	mi.material_override = _road_mat
+	add_child(mi)
+	var w := SurfaceTool.new()
+	w.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wall(w, pts, width * 0.5, 1.1)
+	wall(w, pts, -width * 0.5, 1.1)
+	var walls := w.commit()
+	Paint.part(self, walls, Paint.world(Color("#cfc8bb"), 0.9), Vector3.ZERO)
+	# collision: deck plus barriers
+	var body := StaticBody3D.new()
+	body.name = "ElevatedCollision"
+	for m in [deck, walls]:
+		var cs := CollisionShape3D.new()
+		var shape: ConcavePolygonShape3D = m.create_trimesh_shape()
+		shape.backface_collision = true
+		cs.shape = shape
+		body.add_child(cs)
+	add_child(body)
+	# deck underside and pillars
+	var pillar := Paint.box(Vector3(2.2, 1, 2.2))
+	var concrete := Paint.world(Color("#bdb6a8"), 0.95)
+	var s := 0.0
+	var next := 20.0
+	for i in pts.size() - 1:
+		s += pts[i].distance_to(pts[i + 1])
+		if s >= next and pts[i].y > 3.0:
+			next += 30.0
+			var p := pts[i]
+			var col := Paint.part(self, pillar, concrete, Vector3(p.x, p.y * 0.5, p.z), Vector3.ZERO, Vector3(1, p.y, 1))
+			col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var b := StaticBody3D.new()
+			var cs2 := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(2.2, p.y, 2.2)
+			cs2.shape = bs
+			b.position = Vector3(p.x, p.y * 0.5, p.z)
+			b.add_child(cs2)
+			add_child(b)
+
+
+func _build_roundabouts() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for lm in ROUNDABOUTS:
+		if not landmarks.has(lm):
+			continue
+		var c: Vector3 = landmarks[lm]
+		var r: float = ROUNDABOUTS[lm][0]
+		var w: float = ROUNDABOUTS[lm][1]
+		var ring := PackedVector3Array()
+		for i in 32:
+			var a := TAU * i / 32.0
+			ring.append(c + Vector3(cos(a) * r, 0, sin(a) * r))
+		ribbon(st, ring, w, 0.065, true)
+		var ids := net.add_polyline(ring, w, "", true)
+		# join the ring to nearby arterial points
+		for id in ids:
+			for other in net.near_ids(net.points[id], 40.0):
+				if not ids.has(other):
+					net.connect_points(id, other)
+	var mi := MeshInstance3D.new()
+	mi.name = "Roundabouts"
+	mi.mesh = st.commit()
+	mi.material_override = _street_mat
+	add_child(mi)
+
+
+func _osm_path(id: String) -> String:
+	return "res://data/city/osm/%s.json" % id
+
+
+## Builds the street lattice of a district and returns its edges for building placement.
+func _build_streets(d: Dictionary) -> Array:
+	var style: Dictionary = STYLE.get(d.style, STYLE.colonial)
+	var width: float = style.street
+	var edges := []
+	if FileAccess.file_exists(_osm_path(d.id)):
+		var osm = JSON.parse_string(FileAccess.get_file_as_string(_osm_path(d.id)))
+		if osm is Dictionary and osm.has("roads"):
+			for road in osm.roads:
+				var pts := PackedVector3Array()
+				for p in road.pts:
+					pts.append(Vector3(float(p[0]), 0, float(p[1])))
+				var w := float(road.get("w", width))
+				for i in pts.size() - 1:
+					edges.append({"a": pts[i], "b": pts[i + 1], "w": w, "pts": PackedVector3Array([pts[i], pts[i + 1]])})
+			d["osm"] = osm
+	if edges.is_empty():
+		edges = _lattice(d, style)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for e in edges:
+		ribbon(st, e.pts, e.w, 0.045)
+		var ids := net.add_polyline(e.pts, e.w, d.id)
+		e["ids"] = ids
+	var mi := MeshInstance3D.new()
+	mi.name = "Streets_" + d.id
+	mi.mesh = st.commit()
+	mi.material_override = _street_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = draw_distance + d.radius * 1.2
+	add_child(mi)
+	return edges
+
+
+func _lattice(d: Dictionary, style: Dictionary) -> Array:
+	var g: float = float(d.data.grid) * S
+	var R: float = d.radius
+	var n := int(R / g) + 1
+	var nodes := {}
+	for i in range(-n, n + 1):
+		for j in range(-n, n + 1):
+			var p: Vector3 = d.center + Vector3(i * g, 0, j * g)
+			p += Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * g * float(style.jitter)
+			if Vector2(p.x - d.center.x, p.z - d.center.z).length() > R * 0.96:
+				continue
+			if in_lake(p) or _near_landmark(p, 0.85):
+				continue
+			nodes[Vector2i(i, j)] = p
+	var edges := []
+	for key in nodes:
+		for nb in [Vector2i(key.x + 1, key.y), Vector2i(key.x, key.y + 1)]:
+			if not nodes.has(nb):
+				continue
+			var a: Vector3 = nodes[key]
+			var b: Vector3 = nodes[nb]
+			var mid := (a + b) * 0.5
+			if in_lake(mid) or _near_landmark(mid, 0.7):
+				continue
+			var pts := PackedVector3Array([a])
+			var bend: float = style.bend
+			if bend > 0.0:
+				var t := (b - a).normalized()
+				var side := Vector3(t.z, 0, -t.x)
+				var off := side * g * bend * (1.0 if rng.randf() < 0.5 else -1.0)
+				pts = smooth(PackedVector3Array([a, mid + off, b]), 6.0)
+			else:
+				pts.append(b)
+			edges.append({"a": a, "b": b, "w": float(style.street), "pts": pts})
+	return edges
+
+
+func _near_landmark(p: Vector3, factor: float) -> bool:
+	for lm in landmarks:
+		var fp: float = Landmarks.FOOTPRINT.get(lm, 0.0)
+		if fp > 0.0 and Vector2(p.x - landmarks[lm].x, p.z - landmarks[lm].z).length() < fp * factor:
+			return true
+	return false
+
+
+func _connect_arterials_to_streets() -> void:
+	for a in arterials:
+		if float(a.elevated) > 0.0:
+			# only the ramp ends touch the ground
+			var first := net.nearest(a.pts[0], 30.0)
+			var last := net.nearest(a.pts[a.pts.size() - 1], 30.0)
+			for id in [first, last]:
+				if id >= 0:
+					for other in net.near_ids(net.points[id], 45.0):
+						if absf(net.points[other].y - net.points[id].y) < 2.0:
+							net.connect_points(id, other)
+			continue
+	for id in net.points.size():
+		if net.district_of[id] == "":
+			continue
+		var p := net.points[id]
+		for other in net.near_ids(p, 28.0):
+			if net.district_of[other] == "" and net.points[other].y < 1.0:
+				net.connect_points(id, other)
+
+
+# ------------------------------------------------------------------ services
+
+func _place_services() -> void:
+	for s in city.services:
+		var d := _district_by_id(s.district)
+		if d.is_empty():
+			continue
+		var raw: Vector3 = d.center + Vector3(float(s.offset[0]) * S, 0, float(s.offset[1]) * S)
+		var id := net.nearest(raw, 300.0)
+		var pos := raw
+		var facing := Vector3.FORWARD
+		if id >= 0:
+			var p := net.points[id]
+			var nbs := net.neighbours(id)
+			var t := Vector3.FORWARD
+			if nbs.size() > 0:
+				t = (net.points[nbs[0]] - p)
+				t.y = 0
+				t = t.normalized()
+			var left := Vector3(t.z, 0, -t.x)
+			# Hyderabad drives on the left: pads sit on the left kerb
+			pos = p + left * (net.widths[id] * 0.5 + 7.0)
+			pos.y = 0
+			facing = t
+		var entry := {"type": s.type, "name": s.name, "district": s.district, "pos": pos, "facing": facing, "food": s.get("food", "")}
+		services.append(entry)
+		_add_blocker("service", pos, pos, 13.0)
+
+
+func _district_by_id(id: String) -> Dictionary:
+	for d in districts:
+		if d.id == id:
+			return d
+	return {}
+
+
+# ------------------------------------------------------------------ buildings
+
+func _build_buildings(d: Dictionary, edges: Array) -> void:
+	var style: Dictionary = STYLE.get(d.style, STYLE.colonial)
+	var palette: Array = d.data.get("palette", ["#e0d6c4"])
+	var hr: Array = d.data.get("heights", [6, 15])
+	var list := []   # [Transform3D, Color, size]
+	var trees := []
+	var stalls := []
+	if d.has("osm") and d.osm.has("buildings"):
+		for b in d.osm.buildings:
+			var size := Vector3(float(b.size[0]), float(b.get("h", rng.randf_range(hr[0], hr[1]))), float(b.size[1]))
+			var pos := Vector3(float(b.c[0]), size.y * 0.5, float(b.c[1]))
+			if _blocked(pos, minf(size.x, size.z) * 0.4):
+				continue
+			var basis := Basis(Vector3.UP, float(b.get("rot", 0.0)))
+			list.append([Transform3D(basis.scaled(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis])
+	else:
+		for e in edges:
+			_line_street(e, d, style, palette, hr, list, trees, stalls)
+	if list.is_empty():
+		return
+	# MultiMesh of unit boxes, painted by the building shader
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = Paint.box(Vector3.ONE)
+	mm.instance_count = list.size()
+	var body := StaticBody3D.new()
+	body.name = "Buildings_" + d.id
+	for i in list.size():
+		var item: Array = list[i]
+		mm.set_instance_transform(i, item[0])
+		var c: Color = item[1]
+		mm.set_instance_color(i, c.darkened(rng.randf_range(0.0, 0.12)))
+		mm.set_instance_custom_data(i, Color(float(style.shader), rng.randf(), 0, 0))
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = item[2]
+		cs.shape = bs
+		cs.transform = Transform3D(item[3], item[0].origin)
+		body.add_child(cs)
+	add_child(body)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "BuildingMesh_" + d.id
+	mmi.multimesh = mm
+	mmi.material_override = _building_mat
+	mmi.visibility_range_end = draw_distance + d.radius * 1.3
+	add_child(mmi)
+	_build_trees(trees, d)
+	_build_stalls(stalls, d)
+
+
+func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Array, hr: Array, list: Array, trees: Array, stalls: Array) -> void:
+	var a: Vector3 = e.a
+	var b: Vector3 = e.b
+	var length := a.distance_to(b)
+	var t := (b - a).normalized()
+	var left := Vector3(t.z, 0, -t.x)
+	var basis := Basis.looking_at(t, Vector3.UP)
+	var w: float = e.w
+	var bw: Array = style.bw
+	var bd: Array = style.bd
+	var gap: Array = style.gap
+	var setback := w * 0.5 + float(bd[1]) * 0.6
+	for side in [-1.0, 1.0]:
+		var s := setback
+		while s < length - setback:
+			var width := rng.randf_range(bw[0], bw[1])
+			var depth := rng.randf_range(bd[0], bd[1])
+			var h := rng.randf_range(float(hr[0]), float(hr[1]))
+			if style.shader == 2 and rng.randf() < 0.15:
+				h *= 1.6   # the odd tall tower
+			var centre := a + t * (s + width * 0.5) + left * side * (w * 0.5 + 2.0 + depth * 0.5)
+			var dist_c := Vector2(centre.x - d.center.x, centre.z - d.center.z).length()
+			if dist_c < d.radius and not _blocked(centre, minf(width, depth) * 0.5) and not in_lake(centre) and not _near_landmark(centre, 1.0):
+				# local -Z runs along the street, so width goes on Z and depth on X
+				var size := Vector3(depth, h, width)
+				var pos := Vector3(centre.x, h * 0.5, centre.z)
+				list.append([Transform3D(basis.scaled(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis])
+				if style.stalls and rng.randf() < 0.55:
+					var sp := a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.0)
+					stalls.append([sp, basis, rng.randi()])
+			elif rng.randf() < float(style.trees):
+				trees.append(a + t * (s + width * 0.5) + left * side * (w * 0.5 + 4.0))
+			if rng.randf() < float(style.trees) * 0.4:
+				trees.append(a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.2))
+			s += width + rng.randf_range(gap[0], gap[1])
+
+
+func _build_trees(trees: Array, d: Dictionary) -> void:
+	if trees.is_empty():
+		return
+	var trunk_mm := MultiMesh.new()
+	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
+	trunk_mm.mesh = Paint.cyl(0.22, 0.32, 1.0, 6)
+	trunk_mm.instance_count = trees.size()
+	var crown_mm := MultiMesh.new()
+	crown_mm.transform_format = MultiMesh.TRANSFORM_3D
+	crown_mm.use_colors = true
+	crown_mm.mesh = Paint.sphere(1.0, 1.4, 8)
+	crown_mm.instance_count = trees.size()
+	for i in trees.size():
+		var p: Vector3 = trees[i]
+		var h := rng.randf_range(5.0, 11.0)
+		trunk_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(1, h * 0.55, 1)), p + Vector3(0, h * 0.275, 0)))
+		var cr := h * rng.randf_range(0.28, 0.4)
+		crown_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(cr, cr, cr)), p + Vector3(0, h * 0.7, 0)))
+		crown_mm.set_instance_color(i, Color.from_hsv(rng.randf_range(0.2, 0.3), rng.randf_range(0.35, 0.6), rng.randf_range(0.3, 0.5)))
+	for pair in [[trunk_mm, Paint.world(Color("#5a4636"))], [crown_mm, Paint.vertex_colored(1.0)]]:
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = pair[0]
+		mmi.material_override = pair[1]
+		mmi.visibility_range_end = draw_distance + d.radius
+		add_child(mmi)
+
+
+func _build_stalls(stalls: Array, d: Dictionary) -> void:
+	# Bazaar awnings and stalls: bangles, fruit, chai, cloth. Bright and cheerful.
+	if stalls.is_empty():
+		return
+	var colors := [Color("#e8513a"), Color("#f2c230"), Color("#2f8f8a"), Color("#c9408f"), Color("#4f9d4a"), Color("#3e6fc4")]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = Paint.box(Vector3(1, 1, 1))
+	mm.instance_count = stalls.size() * 2
+	for i in stalls.size():
+		var s: Array = stalls[i]
+		var p: Vector3 = s[0]
+		var basis: Basis = s[1]
+		var c: Color = colors[int(s[2]) % colors.size()]
+		mm.set_instance_transform(i * 2, Transform3D(basis.scaled(Vector3(2.2, 0.12, 3.2)), p + Vector3(0, 2.6, 0)))
+		mm.set_instance_color(i * 2, c)
+		mm.set_instance_transform(i * 2 + 1, Transform3D(basis.scaled(Vector3(1.0, 0.9, 2.6)), p + Vector3(0, 0.45, 0)))
+		mm.set_instance_color(i * 2 + 1, c.lerp(Color("#8a6a4a"), 0.6))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = Paint.vertex_colored(0.8)
+	mmi.visibility_range_end = draw_distance * 0.7 + d.radius
+	add_child(mmi)
+
+
+# ------------------------------------------------------------------ landmarks, lakes, lamps
+
+func _build_landmarks() -> void:
+	for lm in landmarks:
+		if lm in ["hussain_sagar", "durgam_cheruvu", "necklace_road", "laad_bazaar"]:
+			continue
+		var node := Landmarks.build(lm)
+		node.position = landmarks[lm]
+		if lm == "cable_bridge":
+			node.position.y = -8.3   # deck top sits 0.3 m above the ground, so cars drive straight on
+		add_child(node)
+
+
+func _build_lakes() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/water.gdshader")
+	for l in lakes:
+		var mi := Paint.part(self, _disc_mesh(l.radius, 48), mat, l.center + Vector3(0, 0.03, 0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# a low stone bund around the shore
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ring := PackedVector3Array()
+		for i in 48:
+			var a := TAU * i / 48.0
+			ring.append(l.center + Vector3(cos(a), 0, sin(a)) * (l.radius + 3.0))
+		ribbon(st, ring, 6.0, 0.04, true)
+		Paint.part(self, st.commit(), Paint.world(Color("#b9ac94"), 1.0), Vector3.ZERO)
+
+
+func _build_lamps() -> void:
+	var poles := []
+	for a in arterials:
+		var pts := RoadNet.resample(a.pts, 45.0)
+		var w: float = a.width
+		for i in pts.size() - 1:
+			var t := (pts[i + 1] - pts[i])
+			t.y = 0
+			t = t.normalized()
+			var left := Vector3(t.z, 0, -t.x)
+			var side := 1.0 if i % 2 == 0 else -1.0
+			poles.append([pts[i] + left * side * (w * 0.5 + 1.0), -left * side])
+	var pole_mm := MultiMesh.new()
+	pole_mm.transform_format = MultiMesh.TRANSFORM_3D
+	pole_mm.mesh = Paint.box(Vector3(0.18, 8.0, 0.18))
+	pole_mm.instance_count = poles.size()
+	var head_mm := MultiMesh.new()
+	head_mm.transform_format = MultiMesh.TRANSFORM_3D
+	head_mm.mesh = Paint.box(Vector3(0.5, 0.18, 1.2))
+	head_mm.instance_count = poles.size()
+	for i in poles.size():
+		var p: Vector3 = poles[i][0]
+		var out: Vector3 = poles[i][1]
+		pole_mm.set_instance_transform(i, Transform3D(Basis(), p + Vector3(0, 4.0, 0)))
+		head_mm.set_instance_transform(i, Transform3D(Basis.looking_at(out, Vector3.UP), p + Vector3(0, 8.0, 0) + out * 0.6))
+	var pmi := MultiMeshInstance3D.new()
+	pmi.multimesh = pole_mm
+	pmi.material_override = Paint.world(Color("#5d5a58"), 0.6, 0.5)
+	pmi.visibility_range_end = draw_distance
+	add_child(pmi)
+	var hmi := MultiMeshInstance3D.new()
+	hmi.name = "LampHeads"
+	hmi.multimesh = head_mm
+	hmi.material_override = Paint.glow(Color(1.0, 0.82, 0.5), 2.5)
+	hmi.visibility_range_end = draw_distance * 1.5
+	add_child(hmi)
