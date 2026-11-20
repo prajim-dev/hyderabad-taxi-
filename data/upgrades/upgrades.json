@@ -1,0 +1,49 @@
+{
+  "_note": "Each part multiplies or adds to vehicle stats. 'mul' multiplies, 'add' adds. One part per segment.",
+  "engine": [
+    {"id": "engine_stock", "name": "Stock engine", "price": 0, "mul": {}},
+    {"id": "engine_intake", "name": "Cold air intake", "price": 18000, "mul": {"engine_force": 1.06}},
+    {"id": "engine_ecu", "name": "ECU remap", "price": 35000, "mul": {"engine_force": 1.12, "fuel_burn": 1.05}},
+    {"id": "engine_turbo", "name": "Street turbo", "price": 90000, "mul": {"engine_force": 1.3, "max_speed_kmh": 1.08, "fuel_burn": 1.2, "grip": 0.97}}
+  ],
+  "transmission": [
+    {"id": "trans_stock", "name": "Stock gearbox", "price": 0, "mul": {}},
+    {"id": "trans_short", "name": "Short-ratio gears", "price": 26000, "mul": {"final_drive": 1.12, "max_speed_kmh": 0.96}},
+    {"id": "trans_race", "name": "Race clutch and gearbox", "price": 70000, "mul": {"final_drive": 1.08, "engine_force": 1.05}}
+  ],
+  "suspension": [
+    {"id": "susp_stock", "name": "Stock suspension", "price": 0, "mul": {}},
+    {"id": "susp_sport", "name": "Sport springs and dampers", "price": 30000, "mul": {"suspension_stiffness": 1.25, "suspension_damping": 1.2, "grip": 1.05}},
+    {"id": "susp_coilover", "name": "Adjustable coilovers", "price": 75000, "mul": {"suspension_stiffness": 1.45, "suspension_damping": 1.35, "grip": 1.09}, "add": {"suspension_rest": -0.05}}
+  ],
+  "tyres": [
+    {"id": "tyre_street", "name": "Street tyres", "price": 0, "mul": {}},
+    {"id": "tyre_sport", "name": "Sport tyres", "price": 22000, "mul": {"grip": 1.1, "drift_grip": 1.05}},
+    {"id": "tyre_race", "name": "Semi-slick racing tyres", "price": 60000, "mul": {"grip": 1.2, "drift_grip": 1.1, "engine_force": 0.98}}
+  ],
+  "brakes": [
+    {"id": "brake_stock", "name": "Stock brakes", "price": 0, "mul": {}},
+    {"id": "brake_sport", "name": "Sport pads and discs", "price": 20000, "mul": {"brake_force": 1.2}},
+    {"id": "brake_race", "name": "Big brake kit", "price": 55000, "mul": {"brake_force": 1.4}}
+  ],
+  "exhaust": [
+    {"id": "exhaust_stock", "name": "Stock exhaust", "price": 0, "mul": {}},
+    {"id": "exhaust_perf", "name": "Performance exhaust", "price": 16000, "mul": {"engine_force": 1.04}, "sound": "loud"}
+  ],
+  "body": [
+    {"id": "body_stock", "name": "Stock body", "price": 0, "mul": {}},
+    {"id": "body_light", "name": "Lightweight panels", "price": 45000, "mul": {"mass": 0.9, "toughness": 0.9}}
+  ],
+  "aero": [
+    {"id": "aero_none", "name": "No aero", "price": 0, "mul": {}},
+    {"id": "aero_spoiler", "name": "Rear spoiler and splitter", "price": 28000, "mul": {"grip": 1.03, "max_speed_kmh": 0.99}}
+  ],
+  "protection": [
+    {"id": "prot_none", "name": "Standard panels", "price": 0, "mul": {}},
+    {"id": "prot_reinforced", "name": "Reinforced bumpers", "price": 24000, "mul": {"toughness": 1.35, "mass": 1.05}}
+  ],
+  "electronics": [
+    {"id": "elec_none", "name": "No assists", "price": 0, "mul": {}},
+    {"id": "elec_abs_tc", "name": "ABS and traction control", "price": 32000, "mul": {"brake_force": 1.05}, "flags": ["abs", "tc"]}
+  ]
+}

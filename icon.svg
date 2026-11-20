@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="48" fill="#1b1830"/>
+  <circle cx="128" cy="118" r="86" fill="#f2c230"/>
+  <path d="M60 150 L78 104 Q84 92 98 92 L158 92 Q172 92 178 104 L196 150 Z" fill="#1b1830"/>
+  <rect x="48" y="146" width="160" height="40" rx="12" fill="#1b1830"/>
+  <rect x="104" y="72" width="48" height="16" rx="4" fill="#1b1830"/>
+  <circle cx="84" cy="190" r="16" fill="#f2c230" stroke="#1b1830" stroke-width="8"/>
+  <circle cx="172" cy="190" r="16" fill="#f2c230" stroke="#1b1830" stroke-width="8"/>
+  <text x="128" y="238" font-family="sans-serif" font-size="30" font-weight="bold" fill="#f2c230" text-anchor="middle">HYD TAXI</text>
+</svg>

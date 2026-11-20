@@ -1,0 +1,166 @@
+class_name TrafficCar
+extends RigidBody3D
+## A city car, auto-rickshaw, bus or truck that drives the road graph on the
+## left, honks, brakes for obstacles, and bounces off when bumped. After a hit
+## it shakes it off and carries on, so the streets stay lively and forgiving.
+
+var net: RoadNet
+var kind := "hatch"
+var weight_factor := 1.0
+var cruise := 11.0
+var _from := -1
+var _to := -1
+var _stun := 0.0
+var _honk_cd := 0.0
+var _wheels: Array = []
+var _spin := 0.0
+var _blocked_time := 0.0
+var lane_offset := 2.2
+
+const KINDS := {
+	"auto": {"body": "auto", "mass": 380.0, "speed": 9.0, "weight": 0.45, "colors": {"body": "#3d8b3d", "top": "#f2c230", "trim": "#1d1a24"}, "r": 0.24},
+	"hatch": {"body": "hatch", "mass": 950.0, "speed": 12.0, "weight": 0.9, "colors": {}, "r": 0.3},
+	"sedan": {"body": "sedan", "mass": 1200.0, "speed": 13.0, "weight": 1.0, "colors": {}, "r": 0.33},
+	"bus": {"body": "bus", "mass": 9000.0, "speed": 9.5, "weight": 2.2, "colors": {"body": "#c4473e", "top": "#f1e3c6", "trim": "#dedad0"}, "r": 0.5},
+	"truck": {"body": "truck", "mass": 7000.0, "speed": 8.5, "weight": 2.0, "colors": {"body": "#e07a2e", "top": "#2f6fa0", "trim": "#dedad0"}, "r": 0.5},
+}
+const CAR_COLORS := ["#f4f1ea", "#9aa3ad", "#26232e", "#8a2f2f", "#2f4f7a", "#c9c2b0", "#5a6b4a", "#b3542f"]
+
+
+func setup(road_net: RoadNet, k: String, start_id: int, rng: RandomNumberGenerator) -> void:
+	net = road_net
+	kind = k
+	var info: Dictionary = KINDS[k]
+	var colors: Dictionary = info.colors.duplicate()
+	if colors.is_empty():
+		var c: String = CAR_COLORS[rng.randi() % CAR_COLORS.size()]
+		colors = {"body": c, "top": c, "trim": "#cfcfcf"}
+	mass = info.mass
+	weight_factor = info.weight
+	cruise = float(info.speed) * rng.randf_range(0.85, 1.15)
+	lane_offset = 3.2 if k == "bus" or k == "truck" else 2.2
+	var vis := CarBuilder.build(info.body, colors, info.r, 2.5, 1.5)
+	add_child(vis)
+	_wheels = vis.get_meta("wheels")
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	match k:
+		"bus": box.size = Vector3(2.5, 2.8, 10.6)
+		"truck": box.size = Vector3(2.4, 2.6, 7.0)
+		"auto": box.size = Vector3(1.3, 1.6, 2.5)
+		_: box.size = Vector3(1.7, 1.2, 3.8)
+	cs.shape = box
+	cs.position = Vector3(0, box.size.y * 0.5 + 0.2, 0)
+	add_child(cs)
+	contact_monitor = true
+	max_contacts_reported = 2
+	angular_damp = 2.0
+	linear_damp = 0.3
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0, 0.3, 0)
+	physics_material_override = PhysicsMaterial.new()
+	physics_material_override.bounce = 0.3
+	physics_material_override.friction = 0.5
+	body_entered.connect(_on_hit)
+	_from = start_id
+	_pick_next(rng)
+	var p := _lane_point()
+	var dir := _dir()
+	global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP), p + Vector3(0, 0.25, 0))
+
+
+func _dir() -> Vector3:
+	if _to < 0:
+		return Vector3.FORWARD
+	var d := net.points[_to] - net.points[_from]
+	d.y = 0
+	return d.normalized() if d.length() > 0.01 else Vector3.FORWARD
+
+
+func _lane_point() -> Vector3:
+	var d := _dir()
+	var left := Vector3(d.z, 0, -d.x)
+	return net.points[_from] + left * lane_offset
+
+
+func _pick_next(rng: RandomNumberGenerator = null) -> void:
+	var nbs := net.neighbours(_from)
+	if nbs.is_empty():
+		_to = -1
+		return
+	var choices := []
+	for nb in nbs:
+		if int(nb) != _to:
+			choices.append(int(nb))
+	var prev := _to
+	if choices.is_empty():
+		_to = int(nbs[0])
+	else:
+		_to = choices[(rng.randi() if rng else randi()) % choices.size()]
+	if prev == _to:
+		pass
+
+
+func _physics_process(delta: float) -> void:
+	_honk_cd = maxf(0.0, _honk_cd - delta)
+	if _stun > 0.0:
+		_stun -= delta
+		return
+	if _to < 0:
+		return
+	var target := net.points[_to]
+	var d := _dir()
+	var left := Vector3(d.z, 0, -d.x)
+	var aim := target + left * lane_offset
+	var to_aim := aim - global_position
+	to_aim.y = 0
+	if to_aim.length() < 6.0:
+		_from = _to
+		_pick_next()
+		return
+	var want := cruise
+	# look ahead for anything in the way
+	var fwd := -global_transform.basis.z
+	var space := get_world_3d().direct_space_state
+	var origin := global_position + Vector3(0, 0.9, 0) + fwd * 3.0
+	var q := PhysicsRayQueryParameters3D.create(origin, origin + fwd * 14.0)
+	q.exclude = [get_rid()]
+	q.collision_mask = 2
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty():
+		var dist: float = origin.distance_to(hit.position)
+		want = cruise * clampf((dist - 3.0) / 11.0, 0.0, 1.0)
+		if dist < 9.0 and _honk_cd <= 0.0 and hit.collider is Vehicle:
+			_honk_cd = randf_range(2.5, 6.0)
+			Audio.play_at("horn_bus" if kind == "bus" else ("horn_auto" if kind == "auto" else "horn"), self, -4.0, randf_range(0.9, 1.1))
+		_blocked_time += delta
+	else:
+		_blocked_time = 0.0
+	if _blocked_time > 8.0:
+		# give up and turn around so nothing stays stuck forever
+		_blocked_time = 0.0
+		var tmp := _from
+		_from = _to
+		_to = tmp
+	var dir := to_aim.normalized()
+	var v := linear_velocity
+	var horizontal := Vector3(v.x, 0, v.z)
+	var desired := dir * want
+	var change := (desired - horizontal) * minf(1.0, delta * 2.0)
+	linear_velocity = Vector3(horizontal.x + change.x, v.y, horizontal.z + change.z)
+	# turn to face the direction of travel
+	var cur := -global_transform.basis.z
+	cur.y = 0
+	var yaw_err := cur.normalized().signed_angle_to(dir, Vector3.UP)
+	angular_velocity = Vector3(angular_velocity.x * 0.5, yaw_err * 3.0, angular_velocity.z * 0.5)
+	_spin += horizontal.length() * delta / 0.3
+	for w in _wheels:
+		w.get_node("Spin").rotation.x = -_spin
+
+
+func _on_hit(body: Node) -> void:
+	if body is Vehicle:
+		_stun = 2.5
+		if _honk_cd <= 0.0:
+			_honk_cd = 2.0
+			Audio.play_at("horn_auto" if kind == "auto" else "horn", self, -2.0, 0.95)

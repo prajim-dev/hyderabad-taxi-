@@ -1,0 +1,267 @@
+extends Node
+## Audio director: buses, cached synthesised sounds, music cues and district ambience.
+## Drop a CC0 .ogg/.wav named like a sound (e.g. horn.ogg, amb_bazaar.ogg) into
+## res://assets/audio/ and it replaces the synthesised version automatically.
+
+const OVERRIDE_DIR := "res://assets/audio/"
+
+var _cache := {}
+var _mutex := Mutex.new()
+var _warm_task := -1
+var _stop_warm := false
+var _amb_wanted := ""            # ambience asked for while its loop is still being made
+var _music_wanted := ""          # same for music
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _music: AudioStreamPlayer
+var _amb_a: AudioStreamPlayer
+var _amb_b: AudioStreamPlayer
+var _amb_kind := ""
+var _music_cue := ""
+var _oneshot_timer := 3.0
+var ambience_enabled := false
+var listener_pos := Vector3.ZERO
+
+## Random one-shots per ambience: [sound, min gap s, max gap s, volume dB]
+const ONESHOTS := {
+	"bazaar": [["horn_auto", 2.0, 6.0, -8.0], ["horn_far", 3.0, 8.0, -12.0], ["vendor", 4.0, 10.0, -10.0], ["pigeons", 8.0, 20.0, -10.0], ["bell", 25.0, 50.0, -18.0]],
+	"lake": [["bird", 3.0, 9.0, -14.0], ["horn_far", 6.0, 14.0, -16.0], ["vendor", 10.0, 25.0, -16.0]],
+	"railway": [["train_horn", 18.0, 40.0, -10.0], ["rail_clack", 2.0, 5.0, -16.0], ["horn_bus", 8.0, 16.0, -12.0], ["horn_far", 3.0, 7.0, -12.0]],
+	"upscale": [["bird", 2.0, 6.0, -12.0], ["horn_far", 10.0, 20.0, -18.0]],
+	"tech": [["horn_far", 3.0, 8.0, -12.0], ["horn_bus", 10.0, 20.0, -14.0], ["whoosh", 4.0, 9.0, -16.0]],
+	"open_roads": [["whoosh", 3.0, 8.0, -12.0], ["bird", 6.0, 14.0, -16.0]],
+	"fort": [["drum", 6.0, 16.0, -12.0], ["bird", 3.0, 8.0, -12.0], ["bell", 20.0, 40.0, -20.0]],
+	"night": [["horn_far", 8.0, 18.0, -18.0]],
+}
+
+const MUSIC := {
+	"theme": ["drone", 130.81], "theme_soft": ["drone", 130.81], "memory": ["drone", 110.0],
+	"garage": ["drone", 146.83], "cafe": ["drone", 146.83], "fort": ["drone", 98.0],
+	"tense": ["drone", 103.83], "race_tension": ["race", 112.0], "race": ["race", 128.0],
+	"tech_pulse": ["race", 120.0], "upscale": ["drone", 164.81], "outlaws": ["race", 136.0],
+	"circuit": ["race", 124.0], "legend": ["drone", 123.47], "legend_rise": ["drone", 130.81],
+	"final": ["race", 140.0], "ending": ["drone", 130.81], "victory_soft": ["drone", 155.56],
+}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for bus in ["Music", "SFX", "Ambience"]:
+		if AudioServer.get_bus_index(bus) == -1:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, bus)
+			AudioServer.set_bus_send(i, "Master")
+	for i in 10:
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_sfx_players.append(p)
+	_music = _player("Music")
+	_amb_a = _player("Ambience")
+	_amb_b = _player("Ambience")
+	apply_volumes()
+	Settings.changed.connect(apply_volumes)
+	# Long loops (ambience, music) take a noticeable moment to synthesise in
+	# GDScript, so make them on a worker thread at boot instead of hitching
+	# the game the first time a district or story scene asks for one.
+	_warm_task = WorkerThreadPool.add_task(_warm_up, true, "audio warm-up")
+
+
+func heavy_names() -> Array:
+	# most urgent first: the title theme, then district ambience, then the
+	# remaining music, then the short district one-shots
+	var names := [_music_key("theme")]
+	for k in ONESHOTS:
+		names.append("amb_" + k)
+	names.append("amb_open_roads")
+	for cue in MUSIC:
+		names.append(_music_key(cue))
+	for k in ONESHOTS:
+		for o in ONESHOTS[k]:
+			names.append(o[0])
+	var out := []
+	for n in names:
+		if not n in out:
+			out.append(n)
+	return out
+
+
+func _music_key(cue: String) -> String:
+	var m: Array = MUSIC[cue]
+	return "%s_%s" % [m[0], str(m[1])]
+
+
+func _warm_up() -> void:
+	for n in heavy_names():
+		if _stop_warm:
+			return
+		_mutex.lock()
+		var have: bool = _cache.has(n)
+		_mutex.unlock()
+		if have:
+			continue
+		var s := _make(n)
+		_mutex.lock()
+		if not _cache.has(n):
+			_cache[n] = s
+		_mutex.unlock()
+
+
+func _exit_tree() -> void:
+	# the game is quitting: let the worker finish its current sound and stop
+	if _warm_task != -1:
+		_stop_warm = true
+		WorkerThreadPool.wait_for_task_completion(_warm_task)
+		_warm_task = -1
+
+
+## True once every long loop has been made (tests wait on this).
+func warmed_up() -> bool:
+	return _warm_task == -1 or WorkerThreadPool.is_task_completed(_warm_task)
+
+
+func is_cached(name: String) -> bool:
+	_mutex.lock()
+	var have: bool = _cache.has(name)
+	_mutex.unlock()
+	return have
+
+
+func _player(bus: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = bus
+	add_child(p)
+	return p
+
+
+func apply_volumes() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(Settings.data.master_volume, 0.001)))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(maxf(Settings.data.music_volume, 0.001)))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), linear_to_db(maxf(Settings.data.sfx_volume, 0.001)))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), linear_to_db(maxf(Settings.data.sfx_volume * 0.8, 0.001)))
+
+
+func stream(name: String) -> AudioStream:
+	_mutex.lock()
+	var cached: AudioStream = _cache.get(name)
+	_mutex.unlock()
+	if cached != null:
+		return cached
+	var s := _make(name)
+	_mutex.lock()
+	_cache[name] = s
+	_mutex.unlock()
+	return s
+
+
+func _make(name: String) -> AudioStream:
+	var s: AudioStream = null
+	for ext in [".ogg", ".wav"]:
+		if ResourceLoader.exists(OVERRIDE_DIR + name + ext):
+			s = load(OVERRIDE_DIR + name + ext)
+			break
+	if s == null:
+		if name.begins_with("amb_"):
+			s = Synth.ambience_loop(name.substr(4))
+		elif name.begins_with("drone_"):
+			s = Synth.drone(float(name.substr(6)))
+		elif name.begins_with("race_"):
+			s = Synth.race_loop(float(name.substr(5)))
+		else:
+			s = Synth.make(name)
+	return s
+
+
+func play(name: String, volume_db := 0.0, pitch := 1.0) -> void:
+	for p in _sfx_players:
+		if not p.playing:
+			p.stream = stream(name)
+			p.volume_db = volume_db
+			p.pitch_scale = pitch
+			p.play()
+			return
+
+
+## 3D sound at a world position, attached to `parent`.
+func play_at(name: String, parent: Node3D, volume_db := 0.0, pitch := 1.0) -> void:
+	if parent == null or not parent.is_inside_tree():
+		play(name, volume_db, pitch)
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.bus = "SFX"
+	p.stream = stream(name)
+	p.volume_db = volume_db
+	p.pitch_scale = pitch
+	p.unit_size = 12.0
+	parent.add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+
+
+func music(cue: String) -> void:
+	if cue == _music_cue:
+		return
+	if cue == "" or not MUSIC.has(cue):
+		_music_wanted = ""
+	_music_cue = cue
+	if cue == "" or not MUSIC.has(cue):
+		var tw := create_tween()
+		tw.tween_property(_music, "volume_db", -40.0, 1.0)
+		tw.tween_callback(_music.stop)
+		return
+	var key := _music_key(cue)
+	if not warmed_up() and not is_cached(key):
+		_music_wanted = cue     # starts in _process once it is ready
+		_music_cue = ""
+		return
+	_music_wanted = ""
+	var tw2 := create_tween()
+	if _music.playing:
+		tw2.tween_property(_music, "volume_db", -40.0, 0.6)
+	tw2.tween_callback(func():
+		_music.stream = stream(key)
+		_music.volume_db = -40.0
+		_music.play())
+	tw2.tween_property(_music, "volume_db", -6.0, 1.2)
+
+
+func ambience(kind: String) -> void:
+	if kind == _amb_kind:
+		_amb_wanted = ""
+		return
+	if kind != "" and not warmed_up() and not is_cached("amb_" + kind):
+		_amb_wanted = kind      # picked up in _process once the loop is ready
+		return
+	_amb_wanted = ""
+	_amb_kind = kind
+	# crossfade a -> b
+	var old := _amb_a
+	_amb_a = _amb_b
+	_amb_b = old
+	if kind != "":
+		_amb_a.stream = stream("amb_" + kind)
+		_amb_a.volume_db = -40.0
+		_amb_a.play()
+	var tw := create_tween().set_parallel()
+	tw.tween_property(_amb_a, "volume_db", -6.0, 2.0)
+	tw.tween_property(_amb_b, "volume_db", -40.0, 2.0)
+	tw.chain().tween_callback(_amb_b.stop)
+
+
+func _process(delta: float) -> void:
+	if _amb_wanted != "" and is_cached("amb_" + _amb_wanted):
+		ambience(_amb_wanted)
+	if _music_wanted != "" and is_cached(_music_key(_music_wanted)):
+		music(_music_wanted)
+	if not ambience_enabled or _amb_kind == "" or not ONESHOTS.has(_amb_kind):
+		return
+	_oneshot_timer -= delta
+	if _oneshot_timer > 0.0:
+		return
+	var list: Array = ONESHOTS[_amb_kind]
+	var pick: Array = list[randi() % list.size()]
+	if not warmed_up() and not is_cached(pick[0]):
+		_oneshot_timer = 1.0
+		return
+	play(pick[0], float(pick[3]) + randf_range(-3.0, 1.0), randf_range(0.9, 1.1))
+	_oneshot_timer = randf_range(float(pick[1]), float(pick[2])) * 0.6

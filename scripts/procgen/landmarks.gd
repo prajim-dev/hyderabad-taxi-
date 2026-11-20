@@ -1,0 +1,359 @@
+class_name Landmarks
+## Procedural, simplified models of Hyderabad's landmarks. Sizes are close to the
+## real ones in metres. Each returns a Node3D whose origin sits on the ground.
+## Better hand-made Blender models can replace any of these later: if
+## res://assets/models/<id>.glb exists the city builder loads that instead.
+
+const STONE := Color("#e2cfaa")
+const STONE_DARK := Color("#b49a72")
+const MARBLE := Color("#f3efe6")
+const GRANITE := Color("#d8d4cc")
+const FORT := Color("#c2a47a")
+
+## How much room to keep clear of generated buildings, in metres.
+const FOOTPRINT := {
+	"charminar": 46.0, "mecca_masjid": 50.0, "gulzar_houz": 22.0, "laad_bazaar": 0.0,
+	"hussain_sagar": 0.0, "buddha_statue": 0.0, "birla_mandir": 40.0, "necklace_road": 0.0,
+	"clock_tower": 26.0, "railway_station": 70.0, "paradise_junction": 30.0,
+	"kbr_park": 90.0, "checkpost": 28.0, "durgam_cheruvu": 0.0, "cable_bridge": 0.0,
+	"cyber_towers": 60.0, "mindspace": 70.0, "stadium": 95.0, "fd_towers": 70.0,
+	"golconda_fort": 120.0, "qutb_shahi_tombs": 70.0,
+}
+
+## Lakes: landmark id -> radius in metres (before city scale).
+const LAKES := {"hussain_sagar": 120.0, "durgam_cheruvu": 55.0}
+
+
+static func build(id: String) -> Node3D:
+	var path := "res://assets/models/%s.glb" % id
+	if ResourceLoader.exists(path):
+		var scene: PackedScene = load(path)
+		return scene.instantiate()
+	var n := Node3D.new()
+	n.name = id
+	match id:
+		"charminar": _charminar(n)
+		"mecca_masjid": _masjid(n)
+		"gulzar_houz": _fountain(n)
+		"buddha_statue": _buddha(n)
+		"birla_mandir": _temple(n)
+		"clock_tower": _clock_tower(n)
+		"railway_station": _station(n)
+		"paradise_junction": _paradise(n)
+		"kbr_park": _park(n)
+		"checkpost": _checkpost(n)
+		"cable_bridge": _cable_bridge(n)
+		"cyber_towers": _cyber_towers(n)
+		"mindspace": _tower_cluster(n, 5, 70.0)
+		"stadium": _stadium(n)
+		"fd_towers": _tower_cluster(n, 6, 110.0)
+		"golconda_fort": _golconda(n)
+		"qutb_shahi_tombs": _tombs(n)
+	return n
+
+
+static func _static_box(n: Node3D, size: Vector3, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	body.position = pos
+	body.add_child(cs)
+	n.add_child(body)
+
+
+static func _static_cyl(n: Node3D, r: float, h: float, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = r
+	sh.height = h
+	cs.shape = sh
+	body.position = pos
+	body.add_child(cs)
+	n.add_child(body)
+
+
+static func _minaret(n: Node3D, pos: Vector3, height: float, r: float, mat: Material, dome: Material) -> void:
+	var stages := 4
+	var h := height / stages
+	for i in stages:
+		var rr := r * (1.0 - i * 0.08)
+		Paint.part(n, Paint.cyl(rr, rr, h * 0.9, 12), mat, pos + Vector3(0, h * i + h * 0.45, 0))
+		Paint.part(n, Paint.cyl(rr * 1.35, rr * 1.35, 0.5, 12), mat, pos + Vector3(0, h * (i + 1) - 0.3, 0))
+	Paint.part(n, Paint.sphere(r * 0.9, r * 1.6, 12), dome, pos + Vector3(0, height + r * 0.5, 0))
+	Paint.part(n, Paint.cyl(0.05, 0.2, 1.6, 6), dome, pos + Vector3(0, height + r * 1.5, 0))
+
+
+static func _arch_face(n: Node3D, centre: Vector3, rot_y: float, width: float, height: float, mat: Material) -> void:
+	var holder := Node3D.new()
+	holder.position = centre
+	holder.rotation.y = rot_y
+	n.add_child(holder)
+	Paint.part(holder, Paint.box(Vector3(width, height, 0.6)), mat, Vector3(0, height * 0.5, 0))
+	Paint.part(holder, Paint.sphere(width * 0.5, width * 0.5, 16), mat, Vector3(0, height, 0), Vector3.ZERO, Vector3(1, 1.6, 0.15))
+
+
+static func _charminar(n: Node3D) -> void:
+	# Four grand arches on a 20 m square, a gallery storey, a parapet, and four 56 m minarets.
+	var s := Paint.world(STONE, 0.9)
+	var d := Paint.world(Color("#4a3c33"), 1.0)
+	var trim := Paint.world(Color("#f1e3c6"), 0.8)
+	var side := 20.0
+	var hh := 22.0
+	var half := side * 0.5
+	# four corner piers
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			Paint.part(n, Paint.box(Vector3(5.0, hh, 5.0)), s, Vector3(x * (half - 2.5), hh * 0.5, z * (half - 2.5)))
+			_static_box(n, Vector3(5.0, hh, 5.0), Vector3(x * (half - 2.5), hh * 0.5, z * (half - 2.5)))
+	# lintels over the arches
+	Paint.part(n, Paint.box(Vector3(side, 6.0, side)), s, Vector3(0, hh - 3.0, 0))
+	for f in 4:
+		var ang := f * PI * 0.5
+		var dir := Vector3(sin(ang), 0, cos(ang))
+		_arch_face(n, dir * (half + 0.05), ang, 9.0, 11.0, d)
+		# gallery windows above
+		for k in [-1, 0, 1]:
+			var off: Vector3 = Vector3(cos(ang), 0, -sin(ang)) * float(k) * 5.0
+			Paint.part(n, Paint.box(Vector3(2.2, 3.0, 0.3)), d, dir * (half + 0.1) + off + Vector3(0, hh + 2.0, 0), Vector3(0, ang, 0))
+	# upper gallery storey and parapet
+	Paint.part(n, Paint.box(Vector3(side - 1.0, 6.0, side - 1.0)), s, Vector3(0, hh + 3.0, 0))
+	Paint.part(n, Paint.box(Vector3(side + 1.0, 0.8, side + 1.0)), trim, Vector3(0, hh + 0.2, 0))
+	Paint.part(n, Paint.box(Vector3(side + 0.6, 0.8, side + 0.6)), trim, Vector3(0, hh + 6.2, 0))
+	# small mosque dome on the roof (west side)
+	Paint.part(n, Paint.sphere(2.2, 3.0), trim, Vector3(0, hh + 7.5, -half + 4.0))
+	# minarets
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			_minaret(n, Vector3(x * half, hh + 6.0, z * half), 26.0, 1.6, s, trim)
+			Paint.part(n, Paint.cyl(2.2, 2.4, hh + 6.0, 14), s, Vector3(x * half, (hh + 6.0) * 0.5, z * half))
+	# clock faces on the upper storey
+	for f in 4:
+		var ang2 := f * PI * 0.5
+		var dir2 := Vector3(sin(ang2), 0, cos(ang2))
+		Paint.part(n, Paint.cyl(1.4, 1.4, 0.2, 18), trim, dir2 * (half + 0.2) + Vector3(0, hh - 3.0, 0), Vector3(PI / 2, ang2, 0))
+
+
+static func _masjid(n: Node3D) -> void:
+	var s := Paint.world(Color("#9f8f78"), 0.95)
+	var d := Paint.world(Color("#3d342e"), 1.0)
+	Paint.part(n, Paint.box(Vector3(60, 22, 18)), s, Vector3(0, 11, 0))
+	_static_box(n, Vector3(60, 22, 18), Vector3(0, 11, 0))
+	for i in 5:
+		_arch_face(n, Vector3(-20 + i * 10, 0, 9.05), 0.0, 6.0, 12.0, d)
+	for x in [-1, 1]:
+		Paint.part(n, Paint.cyl(2.0, 2.4, 30, 12), s, Vector3(x * 31, 15, 7))
+		Paint.part(n, Paint.sphere(2.2, 3.0), s, Vector3(x * 31, 31, 7))
+	# courtyard
+	Paint.part(n, Paint.box(Vector3(70, 0.3, 40)), Paint.world(Color("#cdbb9c")), Vector3(0, 0.15, 28))
+
+
+static func _fountain(n: Node3D) -> void:
+	var s := Paint.world(Color("#e9d5b7"))
+	Paint.part(n, Paint.cyl(8, 8, 1.0, 8), s, Vector3(0, 0.5, 0))
+	Paint.part(n, Paint.cyl(7, 7, 0.2, 8), Paint.world(Color("#5c8fa0"), 0.1), Vector3(0, 1.0, 0))
+	Paint.part(n, Paint.cyl(1.2, 1.6, 4.0, 8), s, Vector3(0, 2.5, 0))
+	_static_cyl(n, 8, 1.2, Vector3(0, 0.6, 0))
+
+
+static func _buddha(n: Node3D) -> void:
+	# The monolith on the Gibraltar rock in the middle of the lake.
+	var g := Paint.world(GRANITE, 0.7)
+	var rock := Paint.world(Color("#7d746a"), 1.0)
+	Paint.part(n, Paint.cyl(14, 18, 4, 10), rock, Vector3(0, 0, 0))
+	Paint.part(n, Paint.box(Vector3(9, 3, 9)), g, Vector3(0, 3.5, 0))
+	Paint.part(n, Paint.cyl(2.2, 3.4, 10, 14), g, Vector3(0, 10, 0))
+	Paint.part(n, Paint.sphere(2.6, 4.5), g, Vector3(0, 15.5, 0))
+	Paint.part(n, Paint.sphere(1.6), g, Vector3(0, 18.6, 0))
+	Paint.part(n, Paint.sphere(0.7), g, Vector3(0, 20.2, 0))
+	_static_cyl(n, 16, 6, Vector3(0, 1, 0))
+
+
+static func _temple(n: Node3D) -> void:
+	# White marble temple on a hillock, with a tall shikhara.
+	var m := Paint.world(MARBLE, 0.4)
+	var hill := Paint.world(Color("#8e8a6a"), 1.0)
+	Paint.part(n, Paint.cyl(22, 36, 12, 12), hill, Vector3(0, 6, 0))
+	_static_cyl(n, 30, 12, Vector3(0, 6, 0))
+	Paint.part(n, Paint.box(Vector3(22, 6, 26)), m, Vector3(0, 15, 0))
+	for i in 5:
+		var r := 7.0 - i * 1.2
+		Paint.part(n, Paint.cyl(r * 0.8, r, 3.5, 8), m, Vector3(0, 19.5 + i * 3.2, -4))
+	Paint.part(n, Paint.sphere(1.0), Paint.world(Color("#d9a441"), 0.3, 0.8), Vector3(0, 36, -4))
+	Paint.part(n, Paint.cyl(0.08, 0.08, 4, 4), m, Vector3(0, 38, -4))
+
+
+static func _clock_tower(n: Node3D) -> void:
+	var s := Paint.world(Color("#d8c7a0"), 0.9)
+	var w := Paint.world(Color("#f7f1e3"), 0.6)
+	Paint.part(n, Paint.box(Vector3(7, 4, 7)), s, Vector3(0, 2, 0))
+	Paint.part(n, Paint.box(Vector3(5, 26, 5)), s, Vector3(0, 15, 0))
+	_static_box(n, Vector3(7, 30, 7), Vector3(0, 15, 0))
+	for f in 4:
+		var ang := f * PI * 0.5
+		Paint.part(n, Paint.cyl(1.6, 1.6, 0.2, 20), w, Vector3(sin(ang), 0, cos(ang)) * 2.6 + Vector3(0, 24, 0), Vector3(PI / 2, ang, 0))
+	Paint.part(n, Paint.prism(Vector3(6, 5, 6)), Paint.world(Color("#8a4a3a")), Vector3(0, 30.5, 0))
+	# park around it
+	Paint.part(n, Paint.cyl(18, 18, 0.2, 16), Paint.world(Color("#6f9a5a")), Vector3(0, 0.1, 0))
+
+
+static func _station(n: Node3D) -> void:
+	var s := Paint.world(Color("#c97f5e"), 0.9)
+	var w := Paint.world(Color("#efe2c8"), 0.8)
+	Paint.part(n, Paint.box(Vector3(110, 14, 22)), s, Vector3(0, 7, 0))
+	_static_box(n, Vector3(110, 14, 22), Vector3(0, 7, 0))
+	for i in 9:
+		_arch_face(n, Vector3(-48 + i * 12, 0, 11.05), 0.0, 5.0, 7.0, w)
+	for x in [-1, 0, 1]:
+		Paint.part(n, Paint.box(Vector3(10, 22, 10)), s, Vector3(x * 45, 11, 0))
+		Paint.part(n, Paint.sphere(4.0, 5.0), w, Vector3(x * 45, 23.5, 0))
+
+
+static func _paradise(n: Node3D) -> void:
+	var s := Paint.world(Color("#f1e3c6"))
+	Paint.part(n, Paint.cyl(14, 14, 12, 18), s, Vector3(0, 6, 0))
+	_static_cyl(n, 14, 12, Vector3(0, 6, 0))
+	Paint.part(n, Paint.cyl(15, 15, 1.2, 18), Paint.world(Color("#2f8f8a")), Vector3(0, 12.6, 0))
+	Paint.part(n, Paint.box(Vector3(10, 2.5, 0.4)), Paint.glow(Color("#f2c230"), 1.0), Vector3(0, 10, 14.3))
+
+
+static func _park(n: Node3D) -> void:
+	var g := Paint.world(Color("#5d8a4a"))
+	Paint.part(n, Paint.cyl(85, 85, 0.3, 24), g, Vector3(0, 0.15, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 60:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(10, 80)
+		_tree(n, Vector3(cos(a) * r, 0, sin(a) * r), rng.randf_range(6, 12), rng)
+
+
+static func _tree(n: Node3D, pos: Vector3, h: float, rng: RandomNumberGenerator) -> void:
+	var trunk := Paint.world(Color("#5a4636"))
+	var leaf := Paint.world(Color.from_hsv(rng.randf_range(0.22, 0.3), 0.5, rng.randf_range(0.35, 0.5)))
+	Paint.part(n, Paint.cyl(0.25, 0.35, h * 0.5, 6), trunk, pos + Vector3(0, h * 0.25, 0))
+	Paint.part(n, Paint.sphere(h * 0.32, h * 0.5, 8), leaf, pos + Vector3(0, h * 0.62, 0))
+
+
+static func _checkpost(n: Node3D) -> void:
+	var s := Paint.world(Color("#d9cbb4"))
+	Paint.part(n, Paint.cyl(16, 16, 0.6, 20), Paint.world(Color("#6f9a5a")), Vector3(0, 0.3, 0))
+	_static_cyl(n, 16, 0.8, Vector3(0, 0.4, 0))
+	Paint.part(n, Paint.cyl(1.5, 2.0, 12, 8), s, Vector3(0, 6, 0))
+	Paint.part(n, Paint.sphere(2.0), Paint.world(Color("#d9a441"), 0.3, 0.6), Vector3(0, 13, 0))
+
+
+static func _cable_bridge(n: Node3D) -> void:
+	# Deck runs along local X, 240 m long; a single tall pylon with fanned cables.
+	var deck := Paint.world(Color("#9aa3ad"), 0.6)
+	var white := Paint.world(Color("#f4f4f4"), 0.4)
+	Paint.part(n, Paint.box(Vector3(240, 1.2, 20)), deck, Vector3(0, 8, 0))
+	_static_box(n, Vector3(240, 1.2, 20), Vector3(0, 8, 0))
+	for z in [-9.6, 9.6]:
+		Paint.part(n, Paint.box(Vector3(240, 1.0, 0.3)), white, Vector3(0, 9.0, z))
+	Paint.part(n, Paint.box(Vector3(4, 80, 4)), white, Vector3(0, 40, 0))
+	for i in 10:
+		var x := -110.0 + i * 24.0
+		if absf(x) < 8.0:
+			continue
+		var top := Vector3(0, 76 - absf(x) * 0.1, 0)
+		var bottom := Vector3(x, 8.6, 0)
+		var mid := (top + bottom) * 0.5
+		var length := top.distance_to(bottom)
+		var cable := Paint.part(n, Paint.box(Vector3(0.25, length, 0.25)), Paint.glow(Color("#c8e0ff"), 0.8), mid)
+		cable.rotation.z = atan2(bottom.x - top.x, top.y - bottom.y)
+
+
+static func _cyber_towers(n: Node3D) -> void:
+	var g := Paint.glass(Color(0.35, 0.5, 0.62))
+	var s := Paint.world(Color("#dfe7ee"), 0.5)
+	var c := Paint.cyl(40, 40, 50, 24)
+	Paint.part(n, c, g, Vector3(0, 25, 0), Vector3.ZERO, Vector3(1, 1, 0.45))
+	_static_box(n, Vector3(80, 50, 36), Vector3(0, 25, 0))
+	for k in 8:
+		Paint.part(n, Paint.cyl(40.5, 40.5, 0.6, 24), s, Vector3(0, k * 6.2 + 3, 0), Vector3.ZERO, Vector3(1, 1, 0.46))
+
+
+static func _tower_cluster(n: Node3D, count: int, max_h: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = count * 31 + int(max_h)
+	for i in count:
+		var a := TAU * i / count
+		var pos := Vector3(cos(a), 0, sin(a)) * 34.0
+		var h := rng.randf_range(max_h * 0.55, max_h)
+		var w := rng.randf_range(16, 24)
+		Paint.part(n, Paint.box(Vector3(w, h, w)), Paint.glass(Color.from_hsv(rng.randf_range(0.53, 0.6), 0.35, rng.randf_range(0.45, 0.65))), pos + Vector3(0, h * 0.5, 0))
+		Paint.part(n, Paint.box(Vector3(w + 0.6, 1.2, w + 0.6)), Paint.world(Color("#e7ecef")), pos + Vector3(0, h, 0))
+		_static_box(n, Vector3(w, h, w), pos + Vector3(0, h * 0.5, 0))
+
+
+static func _stadium(n: Node3D) -> void:
+	var s := Paint.world(Color("#d6dde3"), 0.7)
+	var seats := Paint.world(Color("#4c6fa0"), 0.9)
+	Paint.part(n, Paint.cyl(60, 60, 0.3, 32), Paint.world(Color("#5d9a4a")), Vector3(0, 0.15, 0), Vector3.ZERO, Vector3(1, 1, 0.7))
+	for i in 28:
+		var a := TAU * i / 28
+		var p := Vector3(cos(a) * 78, 0, sin(a) * 56)
+		var seg := Paint.part(n, Paint.box(Vector3(20, 14, 10)), seats if i % 2 == 0 else s, p + Vector3(0, 7, 0))
+		seg.rotation.y = -a + PI / 2
+		_static_box(n, Vector3(18, 14, 10), p + Vector3(0, 7, 0))
+	for i in 4:
+		var a2 := TAU * i / 4 + PI / 4
+		Paint.part(n, Paint.box(Vector3(1.5, 40, 1.5)), s, Vector3(cos(a2) * 90, 20, sin(a2) * 66))
+		Paint.part(n, Paint.box(Vector3(6, 3, 1)), Paint.glow(Color(1, 1, 0.9), 2.0), Vector3(cos(a2) * 90, 40, sin(a2) * 66))
+
+
+static func _golconda(n: Node3D) -> void:
+	# A granite hill with the citadel on top, ringed by crenellated walls and a gate.
+	var rock := Paint.world(Color("#8f7c62"), 1.0)
+	var wall := Paint.world(FORT, 0.95)
+	Paint.part(n, Paint.cyl(18, 60, 34, 14), rock, Vector3(0, 17, 0))
+	_static_cyl(n, 44, 34, Vector3(0, 17, 0))
+	Paint.part(n, Paint.box(Vector3(22, 12, 16)), wall, Vector3(0, 40, 0))
+	Paint.part(n, Paint.cyl(4, 4, 16, 10), wall, Vector3(10, 42, 7))
+	Paint.part(n, Paint.cyl(4, 4, 16, 10), wall, Vector3(-10, 42, 7))
+	# outer walls with bastions
+	var seg := 22
+	for i in seg:
+		var a := TAU * i / seg
+		var a2 := TAU * (i + 1) / seg
+		if i == 0:
+			continue   # the gate opening faces +x
+		var p1 := Vector3(cos(a), 0, sin(a)) * 105.0
+		var p2 := Vector3(cos(a2), 0, sin(a2)) * 105.0
+		var mid := (p1 + p2) * 0.5
+		var length := p1.distance_to(p2)
+		var w := Paint.part(n, Paint.box(Vector3(length, 9, 3)), wall, mid + Vector3(0, 4.5, 0))
+		w.rotation.y = -atan2(p2.z - p1.z, p2.x - p1.x)
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(length, 9, 3)
+		cs.shape = sh
+		body.add_child(cs)
+		body.position = mid + Vector3(0, 4.5, 0)
+		body.rotation.y = w.rotation.y
+		n.add_child(body)
+		Paint.part(n, Paint.cyl(5, 5.5, 12, 10), wall, p1 + Vector3(0, 6, 0))
+	# the Fateh Darwaza gate
+	for z in [-9, 9]:
+		Paint.part(n, Paint.box(Vector3(6, 14, 6)), wall, Vector3(105, 7, z))
+	Paint.part(n, Paint.box(Vector3(6, 4, 24)), wall, Vector3(105, 13, 0))
+
+
+static func _tombs(n: Node3D) -> void:
+	var s := Paint.world(Color("#b9a184"), 0.95)
+	var d := Paint.world(Color("#6d5f50"), 1.0)
+	for i in 4:
+		var p := Vector3((i % 2) * 60 - 30, 0, int(i / 2) * 60 - 30)
+		var size := 18.0 + i * 2.0
+		Paint.part(n, Paint.box(Vector3(size + 8, 3, size + 8)), s, p + Vector3(0, 1.5, 0))
+		Paint.part(n, Paint.box(Vector3(size, size * 0.7, size)), s, p + Vector3(0, 3 + size * 0.35, 0))
+		_static_box(n, Vector3(size + 8, 3 + size * 0.7, size + 8), p + Vector3(0, (3 + size * 0.7) * 0.5, 0))
+		for f in 4:
+			var ang := f * PI * 0.5
+			_arch_face(n, p + Vector3(sin(ang), 0, cos(ang)) * (size * 0.5 + 0.05) + Vector3(0, 3, 0), ang, size * 0.3, size * 0.4, d)
+		Paint.part(n, Paint.cyl(size * 0.32, size * 0.36, 2, 16), s, p + Vector3(0, 4 + size * 0.7, 0))
+		Paint.part(n, Paint.sphere(size * 0.34, size * 0.6, 16), s, p + Vector3(0, 5 + size * 0.7 + size * 0.15, 0))
