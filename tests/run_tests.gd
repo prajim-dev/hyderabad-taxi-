@@ -350,6 +350,15 @@ func _ready() -> void:
 		sk.lay(Vector3(i * 0.5, 0, 0), Vector3(i * 0.5 + 0.5, 0, 0), 0.6)
 	check(sk.marks_laid == 500 and sk.multimesh.instance_count == SkidMarks.COUNT, "skid marks recycle a fixed ring")
 	sk.queue_free()
+	print("== area music")
+	var tunes := {}
+	for dd in DataDB.districts:
+		var kind := String(dd.get("music", ""))
+		check(Synth.STREET.has(kind), "%s has a street tune (%s)" % [dd.id, kind])
+		tunes[kind] = true
+	var tune := Synth.street_loop("qawwali")
+	check(tune.loop_mode == AudioStreamWAV.LOOP_FORWARD and tune.data.size() > Synth.RATE * 2 * 6, "street tune is a loop of 6+ s")
+	check(Audio.MUSIC.has("street_qawwali") and tunes.size() >= 6, "%d different street tunes" % tunes.size())
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")

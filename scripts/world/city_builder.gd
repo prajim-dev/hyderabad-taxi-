@@ -50,7 +50,10 @@ var _building_mat: ShaderMaterial
 var rng := RandomNumberGenerator.new()
 
 
-func build(city_data: Dictionary, quality_draw_distance := 300.0) -> void:
+## Builds the whole city. With `stepped` the work is spread over frames, one
+## step per frame, so the loading screen can show each step; without it the
+## build runs straight through (tests, tools).
+func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := false) -> void:
 	city = city_data
 	S = float(city.get("scale", 2.0))
 	draw_distance = quality_draw_distance
@@ -75,29 +78,45 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0) -> void:
 			lakes.append({"id": lid, "center": landmarks[lid], "radius": float(Landmarks.LAKES[lid]) * S})
 
 	progress.emit("Laying the ground", 0.05)
+	if stepped:
+		await get_tree().process_frame
 	_build_ground()
 	progress.emit("Building the arterial roads", 0.15)
+	if stepped:
+		await get_tree().process_frame
 	_build_arterials()
 	_build_roundabouts()
 	progress.emit("Laying the streets", 0.3)
+	if stepped:
+		await get_tree().process_frame
 	var lattices := {}
 	for d in districts:
 		lattices[d.id] = _build_streets(d)
 	net.weld(14.0)
 	_connect_arterials_to_streets()
 	progress.emit("Opening the shops and services", 0.45)
+	if stepped:
+		await get_tree().process_frame
 	_place_services()
 	progress.emit("Raising the buildings", 0.55)
+	if stepped:
+		await get_tree().process_frame
 	var i := 0
 	for d in districts:
 		_build_buildings(d, lattices[d.id])
 		i += 1
 		progress.emit("Raising %s" % d.name, 0.55 + 0.3 * i / districts.size())
+		if stepped:
+			await get_tree().process_frame
 	progress.emit("Building the landmarks", 0.88)
+	if stepped:
+		await get_tree().process_frame
 	_build_landmarks()
 	_build_lakes()
 	_build_lamps()
 	progress.emit("Digging the potholes", 0.95)
+	if stepped:
+		await get_tree().process_frame
 	hazards = RoadHazards.new()
 	hazards.name = "RoadHazards"
 	add_child(hazards)

@@ -19,10 +19,14 @@ Done
 - City map legend. First-drive tips (13) shown once per save, with a Settings switch; road GPS arrows can be switched off too.
 - Street life: about 1,900 knockable props (fruit crates and matkas by stalls, drums, dustbins, cones, yellow police barricades) that fly off as physics bodies and come back later; knocking a barricade draws police attention, and passengers mind it.
 - Skid marks from handbrake turns, drifts and hard braking, with tyre smoke. Rooftop water tanks, hoardings, stepped tower crowns and bright shop signboards.
+- Street music per area, made procedurally from ragas and tabla thekas: qawwali harmonium in the Old City, sitar by Tank Bund, a brass band in Secunderabad, ghazal santoor in the hills, Indo-electronic in HITEC City, shehnai at Golconda. Quieter while a passenger rides; Settings switch.
+- Loading screen shows each build step with a progress bar (the city builds one step per frame).
+- Perf check now waits for the sound warm-up, as the intro and menu do in the real game (about 6 s on the cloud VM).
 - Fix: the painted-world filter now draws first in the transparent pass, so beams, particles and glows are no longer painted over.
 
 Next
-- Visual pass (lighting, varied buildings and decor, skid marks, knockable props), music per area, loading steps, stronger difficulty effects.
+- Prajim tests the Phase 1 build against the Phase 1 checklist in docs/TESTING.md.
+- Later polish: richer car and building models, CC0 recordings to replace synth sounds where they help.
 
 ## Phase 0: foundation (branch `phase0/foundation`, 2026-11-20)
 Done

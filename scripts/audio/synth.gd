@@ -512,3 +512,133 @@ static func _glass(rng: RandomNumberGenerator) -> AudioStreamWAV:
 			var t := float(i - s0) / RATE
 			a[i] += sin(TAU * f * t) * _env(t, 0.001, 0.05) * 0.4
 	return _wav(_normalise(a, 0.6))
+
+
+# ------------------------------------------------------------------ area music
+
+## Raga scales as semitones above Sa.
+const RAGAS := {
+	"bhairav": [0, 1, 4, 5, 7, 8, 11], "yaman": [0, 2, 4, 6, 7, 9, 11], "bilawal": [0, 2, 4, 5, 7, 9, 11],
+	"kafi": [0, 2, 3, 5, 7, 9, 10], "bhupali": [0, 2, 4, 7, 9], "marwa": [0, 1, 4, 6, 7, 9, 11],
+}
+## Tabla thekas: strokes per beat. dha = both drums, ge = bass, na/ta/tin = treble, "" = rest.
+const THEKAS := {
+	"keherwa": ["dha", "ge", "na", "tin", "na", "ka", "dhi", "na"],
+	"dadra": ["dha", "dhi", "na", "dha", "tin", "na"],
+}
+## Each place in Hyderabad gets its own street tune.
+const STREET := {
+	"qawwali": {"raga": "bhairav", "root": 146.83, "bpm": 100.0, "taal": "keherwa", "lead": "harmonium", "claps": true},
+	"lake": {"raga": "yaman", "root": 130.81, "bpm": 84.0, "taal": "keherwa", "lead": "sitar"},
+	"band": {"raga": "bilawal", "root": 174.61, "bpm": 112.0, "taal": "keherwa", "lead": "brass", "snare": true},
+	"ghazal": {"raga": "kafi", "root": 138.59, "bpm": 76.0, "taal": "dadra", "lead": "santoor"},
+	"electro": {"raga": "bhupali", "root": 110.0, "bpm": 118.0, "taal": "keherwa", "lead": "sitar", "pulse": true},
+	"campus": {"raga": "bhupali", "root": 123.47, "bpm": 104.0, "taal": "keherwa", "lead": "santoor", "pulse": true},
+	"shehnai": {"raga": "marwa", "root": 130.81, "bpm": 70.0, "taal": "dadra", "lead": "shehnai", "nagara": true},
+}
+
+
+## A short looping street tune: tanpura drone, a tabla theka and a raga
+## melody on a lead voice that suits the place (qawwali harmonium in the Old
+## City, sitar by the lake, a wedding brass band in Secunderabad, ghazal
+## santoor in the hills, Indo-electronic in HITEC City, shehnai at the fort).
+static func street_loop(kind: String) -> AudioStreamWAV:
+	var cfg: Dictionary = STREET.get(kind, STREET.lake)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind)
+	var beat := 60.0 / float(cfg.bpm)
+	var theka: Array = THEKAS[cfg.taal]
+	var beats := theka.size() * (2 if theka.size() == 8 else 3)
+	var a := _buf(beat * beats + 0.3)
+	var root := float(cfg.root)
+	var scale: Array = RAGAS[cfg.raga]
+	# drone: Sa and Pa, soft and slowly breathing
+	for i in a.size():
+		var t := float(i) / RATE
+		a[i] += (sin(TAU * root * 0.5 * t) + 0.6 * sin(TAU * root * 0.75 * t) + 0.3 * sin(TAU * root * t)) * 0.05 * (0.8 + 0.2 * sin(TAU * t / (beat * 4.0)))
+	# tabla
+	for b in beats:
+		var stroke: String = theka[b % theka.size()]
+		var at := int(b * beat * RATE)
+		if stroke in ["dha", "ge", "dhi"]:
+			_hit(a, at, 0.35, func(t): return sin(TAU * (70.0 + 40.0 * exp(-t * 18.0)) * t) * exp(-t * 7.0) * 0.55)
+		if stroke in ["dha", "na", "tin", "dhi", "ka"]:
+			var f := root * 2.0 if stroke != "ka" else root * 3.0
+			var amp := 0.32 if stroke != "ka" else 0.18
+			_hit(a, at, 0.3, func(t): return (sin(TAU * f * t) + 0.4 * sin(TAU * f * 2.01 * t)) * exp(-t * 14.0) * amp)
+		if cfg.get("claps", false) and b % 4 == 2:
+			_noise_hit(a, at, rng, 0.08, 0.35)
+		if cfg.get("snare", false) and b % 2 == 1:
+			_noise_hit(a, at, rng, 0.12, 0.25)
+		if cfg.get("nagara", false) and b % theka.size() == 0:
+			_hit(a, at, 0.8, func(t): return sin(TAU * (55.0 + 25.0 * exp(-t * 10.0)) * t) * exp(-t * 3.5) * 0.7)
+		if cfg.get("pulse", false):
+			for half in 2:
+				var at2 := at + int(half * beat * 0.5 * RATE)
+				_hit(a, at2, beat * 0.45, func(t): return sin(TAU * root * 0.5 * t) * exp(-t * 9.0) * 0.28)
+	# melody: a wandering phrase in the raga, ending back on Sa
+	var deg := 0
+	var t_beat := 0.0
+	var lead: String = cfg.lead
+	while t_beat < beats - 1:
+		var dur: float = [0.5, 0.5, 1.0, 1.0, 1.5, 2.0][rng.randi() % 6] if lead in ["shehnai", "harmonium", "brass"] else [0.5, 0.5, 0.5, 1.0][rng.randi() % 4]
+		deg = clampi(deg + [-2, -1, -1, 1, 1, 2, 0][rng.randi() % 7], -2, scale.size() + 2)
+		if t_beat + dur >= beats - 1:
+			deg = 0
+		var oct := floori(float(deg) / scale.size())
+		var semis: int = int(scale[posmod(deg, scale.size())]) + 12 * oct
+		var f := root * 2.0 * pow(2.0, semis / 12.0)
+		if rng.randf() > 0.12:
+			_note(a, int(t_beat * beat * RATE), dur * beat, f, lead)
+		t_beat += dur
+	return _wav(_normalise(_seam(a, 0.3), 0.5), true)
+
+
+static func _hit(a: PackedFloat32Array, at: int, dur: float, f: Callable) -> void:
+	var n := mini(int(dur * RATE), a.size() - at)
+	for i in n:
+		a[at + i] += f.call(float(i) / RATE)
+
+
+static func _noise_hit(a: PackedFloat32Array, at: int, rng: RandomNumberGenerator, dur: float, amp: float) -> void:
+	var n := mini(int(dur * RATE), a.size() - at)
+	var prev := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var w := rng.randf_range(-1.0, 1.0)
+		var hp := w - prev      # crude high-pass: claps and snares are bright
+		prev = w
+		a[at + i] += hp * exp(-t * 30.0) * amp
+
+
+## One melody note on a lead voice.
+static func _note(a: PackedFloat32Array, at: int, dur: float, f: float, voice: String) -> void:
+	var len := dur + (0.6 if voice in ["sitar", "santoor"] else 0.08)
+	var n := mini(int(len * RATE), a.size() - at)
+	for i in n:
+		var t := float(i) / RATE
+		var v := 0.0
+		match voice:
+			"sitar":
+				# bright pluck with a slight upward meend and the buzzing jawari
+				var ff := f * (1.0 + 0.012 * (1.0 - exp(-t * 6.0)))
+				var s := sin(TAU * ff * t)
+				v = (s + 0.5 * sin(TAU * ff * 2.0 * t) + 0.3 * signf(s) * 0.4) * exp(-t * 3.0) * 0.22
+			"santoor":
+				v = (sin(TAU * f * t) + 0.35 * sin(TAU * f * 3.0 * t)) * exp(-t * 6.0) * 0.22
+				if t > 0.09:
+					var t2 := t - 0.09
+					v += sin(TAU * f * t2) * exp(-t2 * 6.0) * 0.12
+			"harmonium":
+				var g := clampf(t / 0.03, 0.0, 1.0) * clampf((dur - t) / 0.06, 0.0, 1.0)
+				v = (sin(TAU * f * t) + 0.5 * sin(TAU * f * 2.0 * t) + 0.33 * sin(TAU * f * 3.0 * t) + 0.25 * sin(TAU * f * 1.003 * t)) * g * 0.14
+			"brass":
+				var g2 := clampf(t / 0.02, 0.0, 1.0) * clampf((dur * 0.8 - t) / 0.05, 0.0, 1.0)
+				var ph := fmod(f * t, 1.0)
+				v = ((ph * 2.0 - 1.0) * 0.6 + sin(TAU * f * t) * 0.4) * g2 * 0.16
+			"shehnai":
+				var vib := 1.0 + 0.006 * sin(TAU * 5.5 * t)
+				var g3 := clampf(t / 0.06, 0.0, 1.0) * clampf((dur - t) / 0.08, 0.0, 1.0)
+				var x := TAU * f * vib * t
+				v = (sin(x) + 0.6 * sin(3.0 * x) + 0.35 * sin(5.0 * x) + 0.2 * sin(7.0 * x)) * g3 * 0.12
+		a[at + i] += v

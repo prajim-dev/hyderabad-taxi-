@@ -35,6 +35,8 @@ var _save_timer := 0.0
 var _last_impact := 0.0
 var _out_of_fuel := false
 var _loading: CanvasLayer
+var _load_step: Label
+var _load_bar: ProgressBar
 var ready_to_play := false
 var _limit_t := 0.0
 
@@ -50,7 +52,8 @@ func _ready() -> void:
 	city.name = "City"
 	add_child(city)
 	var t0 := Time.get_ticks_msec()
-	city.build({"scale": 2.0, "districts": [], "roads": [], "services": []} if DataDB.districts.is_empty() else _city_data(), float(Settings.preset.get("draw_distance", 300.0)))
+	city.progress.connect(_on_build_progress)
+	await city.build({"scale": 2.0, "districts": [], "roads": [], "services": []} if DataDB.districts.is_empty() else _city_data(), float(Settings.preset.get("draw_distance", 300.0)), true)
 	print("City built in %d ms: %d road points, %d services" % [Time.get_ticks_msec() - t0, city.net.points.size(), city.services.size()])
 	_spawn_player()
 	_spawn_services()
@@ -160,12 +163,26 @@ func _show_loading() -> void:
 	UIKit.place(l, Control.PRESET_CENTER, Vector2(-300, -20), Vector2(600, 50))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading.add_child(l)
+	_load_step = UIKit.label("", 18, Color("#f6e7c3"))
+	UIKit.place(_load_step, Control.PRESET_CENTER, Vector2(-300, 34), Vector2(600, 28))
+	_load_step.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading.add_child(_load_step)
+	_load_bar = UIKit.bar(UIKit.SAFFRON, 420)
+	UIKit.place(_load_bar, Control.PRESET_CENTER, Vector2(-210, 70), Vector2(420, 12))
+	_loading.add_child(_load_bar)
 	var tip := UIKit.label(_tip(), 18, Color("#f6e7c3"))
 	UIKit.place(tip, Control.PRESET_CENTER_BOTTOM, Vector2(-450, -90), Vector2(900, 60))
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_loading.add_child(tip)
 	add_child(_loading)
+
+
+func _on_build_progress(step: String, fraction: float) -> void:
+	if _load_step:
+		_load_step.text = step
+	if _load_bar:
+		_load_bar.value = fraction * 100.0
 
 
 func _tip() -> String:
@@ -293,6 +310,7 @@ func _process(delta: float) -> void:
 		_update_district(false)
 		_low_resource_hints()
 		_check_hotspots()
+		_update_area_music()
 	_limit_t -= delta
 	if _limit_t <= 0.0:
 		_limit_t = 0.25
@@ -378,6 +396,22 @@ func _on_prop_knocked(kind: String, kmh: float, _at: Vector3) -> void:
 	if kind == "barricade" and not races.active:
 		police.add_heat(0.35, "Knocked over a police barricade")
 	cam.shake(0.15)
+
+
+## Each part of the city has its own street tune while you drive around:
+## qawwali in the Old City, sitar by the lake, a brass band in Secunderabad.
+## Races and story scenes bring their own music.
+func _update_area_music() -> void:
+	if races.active or Story.is_busy() or dialogue.visible or menu.visible:
+		return
+	var cue := ""
+	if bool(Settings.data.get("drive_music", true)):
+		var d := city.district_at(car.global_position)
+		var kind: String = d.get("data", {}).get("music", "")
+		if kind != "":
+			cue = "street_" + kind
+	if cue != Audio.music_cue():
+		Audio.music(cue, -14.0 if fares.busy() else -11.0)
 
 
 ## Tell the player when a new hotspot opens up (rush hour, dinner time).
@@ -1081,6 +1115,7 @@ func _menu_settings() -> void:
 		["Spoken story lines: %s" % ("on" if d.get("voice", true) else "off"), func(): _toggle_setting("voice")],
 		["Road GPS arrows: %s" % ("on" if d.get("gps_line", true) else "off"), func(): _toggle_setting("gps_line")],
 		["Driving tips: %s" % ("on" if d.get("hints", true) else "off"), func(): _toggle_setting("hints")],
+		["Street music while driving: %s" % ("on" if d.get("drive_music", true) else "off"), func(): _toggle_setting("drive_music")],
 		["Show FPS: %s" % ("on" if d.show_fps else "off"), func(): _toggle_setting("show_fps")],
 		["Back", func(): _open_pause()],
 	])

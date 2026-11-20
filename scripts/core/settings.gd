@@ -18,6 +18,7 @@ var data := {
 	"show_fps": false,
 	"gps_line": true,           # chevrons painted on the road along the GPS route
 	"hints": true,              # first-drive tips
+	"drive_music": true,        # each area's street tune while driving
 	"subtitles": true,
 	"touch_steering": "buttons", # buttons | tilt
 	"language": "en",

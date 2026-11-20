@@ -35,7 +35,8 @@
    "ambience": "bazaar",
    "crew": "old_city_runners",
    "unlocked": true,
-   "blurb": "Narrow lanes, bazaars, Irani cafés and the Charminar at the heart of it all."
+   "blurb": "Narrow lanes, bazaars, Irani cafés and the Charminar at the heart of it all.",
+   "music": "qawwali"
   },
   {
    "id": "tank_bund",
@@ -66,7 +67,8 @@
    "ambience": "lake",
    "crew": null,
    "unlocked": true,
-   "blurb": "The lakefront boulevard. Sunset sprints past the Buddha statue."
+   "blurb": "The lakefront boulevard. Sunset sprints past the Buddha statue.",
+   "music": "lake"
   },
   {
    "id": "secunderabad",
@@ -96,7 +98,8 @@
    "ambience": "railway",
    "crew": null,
    "unlocked": true,
-   "blurb": "Clock Tower, the railway station and the busiest fares in the twin cities."
+   "blurb": "Clock Tower, the railway station and the busiest fares in the twin cities.",
+   "music": "band"
   },
   {
    "id": "banjara_hills",
@@ -124,7 +127,8 @@
    "ambience": "upscale",
    "crew": "banjara_elite",
    "unlocked": false,
-   "blurb": "Winding roads, upscale cafés and collectors' supercars."
+   "blurb": "Winding roads, upscale cafés and collectors' supercars.",
+   "music": "ghazal"
   },
   {
    "id": "jubilee_hills",
@@ -152,7 +156,8 @@
    "ambience": "upscale",
    "crew": "jubilee_outlaws",
    "unlocked": false,
-   "blurb": "Underground garages and high-stakes night races in the hills."
+   "blurb": "Underground garages and high-stakes night races in the hills.",
+   "music": "ghazal"
   },
   {
    "id": "madhapur",
@@ -181,7 +186,8 @@
    "ambience": "tech",
    "crew": "madhapur_syndicate",
    "unlocked": false,
-   "blurb": "Tech crowds, the cable bridge over Durgam Cheruvu and precision racers."
+   "blurb": "Tech crowds, the cable bridge over Durgam Cheruvu and precision racers.",
+   "music": "electro"
   },
   {
    "id": "hitec_city",
@@ -210,7 +216,8 @@
    "ambience": "tech",
    "crew": null,
    "unlocked": false,
-   "blurb": "Glass towers, wide roads and corporate rivals."
+   "blurb": "Glass towers, wide roads and corporate rivals.",
+   "music": "electro"
   },
   {
    "id": "gachibowli",
@@ -237,7 +244,8 @@
    "ambience": "open_roads",
    "crew": "gachibowli_circuit",
    "unlocked": false,
-   "blurb": "Open roads, the stadium and professional-style racing."
+   "blurb": "Open roads, the stadium and professional-style racing.",
+   "music": "campus"
   },
   {
    "id": "financial_district",
@@ -264,7 +272,8 @@
    "ambience": "tech",
    "crew": "hyderabad_legends",
    "unlocked": false,
-   "blurb": "Elite racing among the city's tallest towers."
+   "blurb": "Elite racing among the city's tallest towers.",
+   "music": "electro"
   },
   {
    "id": "golconda",
@@ -292,7 +301,8 @@
    "ambience": "fort",
    "crew": null,
    "unlocked": true,
-   "blurb": "Fort walls, ancient tombs and hill-climb story missions."
+   "blurb": "Fort walls, ancient tombs and hill-climb story missions.",
+   "music": "shehnai"
   }
  ],
  "roads": [

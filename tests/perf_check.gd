@@ -14,6 +14,12 @@ const SECONDS := 20.0
 func _ready() -> void:
 	Engine.max_fps = 0
 	OS.low_processor_usage_mode = false
+	# in the real game the sound warm-up finishes behind the intro and menu,
+	# so let it finish here too before timing the city
+	var tw := Time.get_ticks_msec()
+	while not Audio.warmed_up() and Time.get_ticks_msec() - tw < 60000:
+		await get_tree().process_frame
+	print("  sound warm-up took %d ms" % (Time.get_ticks_msec() - tw))
 	var t0 := Time.get_ticks_msec()
 	var world: Node = load("res://scenes/city/world.tscn").instantiate()
 	add_child(world)
