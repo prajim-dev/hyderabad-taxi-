@@ -5,6 +5,8 @@ A small 3D Old City street (taxi, auto-rickshaw, city bus, chai stall, Charminar
 - **A. Ink and watercolour** (recommended): toon lighting, wobbly ink outlines from depth and normal edges, colour bleed, pigment pooling at colour borders, paper grain.
 - **B. Gouache painterly**: Kuwahara filter over smooth lighting, canvas weave, soft lines.
 - **C. Clean cel**: two-band toon lighting with crisp outlines.
+- **D. Semi-realistic**: PBR materials (glossy paint, metal, glass), sky-based reflections, screen-space ambient occlusion, ACES tone mapping and vignette.
+- **E. Painted realism**: the same PBR lighting finished with a light Kuwahara brush pass, brush-stroke texture and faint silhouette lines.
 
 Day, golden hour and night lighting are included. Open `index.html` in a browser (it loads three.js 0.147 from jsDelivr), drag to orbit the camera, and watch the fps counter.
 
