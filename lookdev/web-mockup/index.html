@@ -69,6 +69,8 @@ body { background: #2a2238; color: var(--ink); font-family: var(--body); overflo
       <button id="s0" aria-pressed="true" data-style="0">A · Ink &amp; watercolour<span class="rec">recommended</span></button>
       <button id="s1" aria-pressed="false" data-style="1">B · Gouache painterly</button>
       <button id="s2" aria-pressed="false" data-style="2">C · Clean cel</button>
+      <button id="s3" aria-pressed="false" data-style="3">D · Semi-realistic</button>
+      <button id="s4" aria-pressed="false" data-style="4">E · Painted realism<span class="rec">new pick</span></button>
     </div>
   </div>
   <div class="row"><span class="label">Time</span>
@@ -93,7 +95,9 @@ if (!window.THREE) { errBox.hidden = false; errBox.textContent = 'The 3D library
 const DESC = [
   'Painted washes that bleed at the edges, wobbly ink outlines and paper grain. Distinctive and cheap to render, so it runs well on your laptop and the Nothing Phone (3a).',
   'Thick brush strokes smeared like gouache or oil (a Kuwahara filter). Looks great in screenshots and trailers but is the heaviest; it would be a High-preset option on strong PCs.',
-  'Flat toon shading with crisp outlines, like a comic. The lightest on performance, but less unique than watercolour.'
+  'Flat toon shading with crisp outlines, like a comic. The lightest on performance, but less unique than watercolour.',
+  'Real-world lighting and materials: glossy car paint, sky reflections, soft shadows, ambient occlusion and film-style tone mapping. The look of most modern mobile open-world driving games. Medium preset on the phone; Low on your laptop.',
+  'Realistic light, materials and proportions with a hand-painted finish, like a 3D animated film. More grounded than watercolour, more memorable than plain semi-realistic, and still forgiving on simple models and small textures.'
 ];
 
 // ---------- renderer ----------
@@ -128,9 +132,13 @@ function gradTex(steps, linear) {
 }
 const GRADS = [gradTex(4, false), gradTex(16, true), gradTex(2, false)];
 const toonMats = [];
-function mat(color, opts) {
-  const m = new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: GRADS[0] }, opts || {}));
-  toonMats.push(m); return m;
+const pbrOf = new Map();
+function mat(color, opts, pbr) {
+  const o = Object.assign({ color }, opts || {});
+  const m = new THREE.MeshToonMaterial(Object.assign({ gradientMap: GRADS[0] }, o));
+  const p = pbr || { r: 0.85, m: 0 };
+  const sm = new THREE.MeshStandardMaterial(Object.assign({ roughness: p.r, metalness: p.m, envMapIntensity: 0.45 }, o));
+  pbrOf.set(m, sm); toonMats.push(m); return m;
 }
 
 // ---------- canvas textures ----------
@@ -188,9 +196,12 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.Shad
       gl_FragColor = vec4(c, 1.); }`
 }));
 sky.castShadow = false; sky.receiveShadow = false; scene.add(sky);
+const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(40, 32, 16), sky.material));
+const pmrem = new THREE.PMREMGenerator(renderer); let envRT = null;
+function rebuildEnv() { if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene, 0.03); scene.environment = envRT.texture; }
 
 // ---------- ground and road ----------
-const roadMat = mat(0x8a8c99, { map: roadTex });
+const roadMat = mat(0x8a8c99, { map: roadTex }, { r: 0.92, m: 0 });
 roadTex.repeat.set(1, 16);
 add(B(10, 0.1, 140), roadMat, 0, 0, -45, false);
 const walkMat = mat(0xd8c9a8);
@@ -237,14 +248,14 @@ for (const [mx, mz] of [[-9.5, -9.5], [9.5, -9.5], [-9.5, 9.5], [9.5, 9.5]]) {
 }
 
 // ---------- vehicles ----------
-const dark = mat(0x23202b), glass = mat(0x4b5d78), chrome = mat(0xdedad0), lampM = mat(0xfff1c2, { emissive: 0xfff1c2, emissiveIntensity: 0.2 });
+const dark = mat(0x23202b, null, { r: 0.6, m: 0 }), glass = mat(0x3d4d66, null, { r: 0.05, m: 0.7 }), chrome = mat(0xdedad0, null, { r: 0.18, m: 1 }), lampM = mat(0xfff1c2, { emissive: 0xfff1c2, emissiveIntensity: 0.2 });
 glowMats.push(lampM);
 function wheel(g, x, y, z) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.28, 14), dark); w.rotation.z = Math.PI / 2; w.position.set(x, y, z); w.castShadow = true; g.add(w); }
 function part(g, geo, m, x, y, z) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
 
 // Taxi: classic Indian ambassador-style silhouette, fictional, black body with yellow top
 const taxi = new THREE.Group();
-const yellow = mat(0xf2c230), black = mat(0x26232e);
+const PAINT = { r: 0.28, m: 0.15 }; const yellow = mat(0xf2c230, null, PAINT), black = mat(0x26232e, null, PAINT);
 part(taxi, B(1.8, 0.62, 4.5), black, 0, 0.62, 0);
 part(taxi, B(1.82, 0.12, 4.55), chrome, 0, 0.36, 0);
 const hood = part(taxi, B(1.7, 0.2, 1.3), black, 0, 0.98, -1.55); hood.rotation.x = -0.08;
@@ -261,7 +272,7 @@ taxi.position.set(-2.4, 0.05, 0); scene.add(taxi);
 // Auto-rickshaw: green and yellow, three wheels
 function autoRickshaw() {
   const g = new THREE.Group();
-  part(g, B(1.3, 0.7, 2.2), mat(0x4f9d4a), 0, 0.75, 0);
+  part(g, B(1.3, 0.7, 2.2), mat(0x4f9d4a, null, PAINT), 0, 0.75, 0);
   part(g, B(1.35, 0.9, 1.6), mat(0x25222c), 0, 1.6, 0.25);
   part(g, B(1.2, 0.9, 0.5), mat(0xf2c230), 0, 1.15, -1.05);
   part(g, B(1.1, 0.5, 0.08), glass, 0, 1.75, -0.6);
@@ -273,7 +284,7 @@ const auto2 = autoRickshaw(); auto2.position.set(2.6, 0.05, -30); auto2.rotation
 
 // City bus: fictional red and cream livery
 const bus = new THREE.Group();
-part(bus, B(2.5, 2.4, 11), mat(0xc4473e), 0, 1.6, 0);
+part(bus, B(2.5, 2.4, 11), mat(0xc4473e, null, PAINT), 0, 1.6, 0);
 part(bus, B(2.52, 0.7, 10.6), mat(0xf1e3c6), 0, 2.15, 0);
 part(bus, B(2.54, 0.55, 9.8), glass, 0, 2.15, 0.2);
 part(bus, B(2.3, 0.15, 10.8), mat(0xe9dcc0), 0, 2.9, 0);
@@ -337,17 +348,19 @@ const post = new THREE.ShaderMaterial({
   uniforms: {
     tColor: { value: rtColor.texture }, tDepth: { value: rtColor.depthTexture }, tNormal: { value: rtNormal.texture },
     res: { value: new THREE.Vector2(2, 2) }, style: { value: 0 }, near: { value: camera.near }, far: { value: camera.far },
-    ink: { value: new THREE.Color() }, paperTint: { value: new THREE.Vector3(0.965, 0.94, 0.88) }, t: { value: 0 }
+    kr: { value: 2.2 }, ink: { value: new THREE.Color() }, paperTint: { value: new THREE.Vector3(0.965, 0.94, 0.88) }, t: { value: 0 }
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
     precision highp float;
     uniform sampler2D tColor, tDepth, tNormal; uniform vec2 res; uniform int style; uniform float near, far, t;
-    uniform vec3 ink, paperTint; varying vec2 vUv;
+    uniform vec3 ink, paperTint; uniform float kr; varying vec2 vUv;
+    vec3 aces(vec3 x){ x *= 1.05; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
     float n(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y); }
     float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*n(p); p*=2.03; a*=.5; } return v; }
     float lin(vec2 uv){ float z = texture2D(tDepth, uv).x * 2. - 1.; return (2.*near*far)/(far+near-z*(far-near)); }
+    float ao(vec2 uv){ float d = lin(uv); float o = 0.; for (int k=0;k<8;k++){ float a = float(k)*.785; vec2 off = vec2(cos(a), sin(a)) * (7. + 5.*mod(float(k),2.)) / res; float dn = lin(uv+off); o += smoothstep(.015, .25, (d-dn)/d) * (1. - smoothstep(.25, .6, (d-dn)/d)); } return clamp(1. - o*.11, .45, 1.); }
     float edge(vec2 uv, float px){
       vec2 o = px / res; float d = lin(uv);
       float dd = abs(lin(uv+vec2(o.x,0.)) + lin(uv-vec2(o.x,0.)) + lin(uv+vec2(0.,o.y)) + lin(uv-vec2(0.,o.y)) - 4.*d) / d;
@@ -361,10 +374,10 @@ const post = new THREE.ShaderMaterial({
       vec2 px = 1. / res; vec3 m[4]; vec3 s[4];
       for (int k=0;k<4;k++){ m[k]=vec3(0.); s[k]=vec3(0.); }
       for (int j=-4;j<=0;j++) for (int i=-4;i<=0;i++){
-        vec3 c0 = texture2D(tColor, uv+vec2(float(i),float(j))*px*2.2).rgb; m[0]+=c0; s[0]+=c0*c0;
-        vec3 c1 = texture2D(tColor, uv+vec2(float(-i),float(j))*px*2.2).rgb; m[1]+=c1; s[1]+=c1*c1;
-        vec3 c2 = texture2D(tColor, uv+vec2(float(i),float(-j))*px*2.2).rgb; m[2]+=c2; s[2]+=c2*c2;
-        vec3 c3 = texture2D(tColor, uv+vec2(float(-i),float(-j))*px*2.2).rgb; m[3]+=c3; s[3]+=c3*c3;
+        vec3 c0 = texture2D(tColor, uv+vec2(float(i),float(j))*px*kr).rgb; m[0]+=c0; s[0]+=c0*c0;
+        vec3 c1 = texture2D(tColor, uv+vec2(float(-i),float(j))*px*kr).rgb; m[1]+=c1; s[1]+=c1*c1;
+        vec3 c2 = texture2D(tColor, uv+vec2(float(i),float(-j))*px*kr).rgb; m[2]+=c2; s[2]+=c2*c2;
+        vec3 c3 = texture2D(tColor, uv+vec2(float(-i),float(-j))*px*kr).rgb; m[3]+=c3; s[3]+=c3*c3;
       }
       float best = 1e9; vec3 outc = vec3(0.);
       for (int k=0;k<4;k++){ vec3 mm = m[k]/25.; vec3 vv = abs(s[k]/25. - mm*mm); float sig = vv.r+vv.g+vv.b; if (sig < best){ best = sig; outc = mm; } }
@@ -399,6 +412,22 @@ const post = new THREE.ShaderMaterial({
         col *= .94 + .1 * paper;
         float e = edge(uv, 1.0);
         col = mix(col, ink, e * .35);
+      } else if (style == 3) {
+        col = texture2D(tColor, uv).rgb * ao(uv);
+        col = aces(col * .62);
+        col = pow(col, vec3(1.05));
+        float vig = smoothstep(1.0, .3, length(uv - .5)); col *= .82 + .18*vig;
+        col += (h(frag + t) - .5) * .015;
+      } else if (style == 4) {
+        col = kuwahara(uv) * ao(uv);
+        col = aces(col * .6);
+        col = pow(col, vec3(1.02));
+        float stroke = fbm(vec2(frag.x*.06 + frag.y*.02, frag.y*.18));
+        col *= .94 + .1 * stroke;
+        col *= .96 + .06 * paper;
+        float e = edge(uv, 1.0);
+        col = mix(col, ink, e * .22);
+        float vig = smoothstep(1.0, .3, length(uv - .5)); col *= .85 + .15*vig;
       } else {
         col = texture2D(tColor, uv).rgb;
         float l = dot(col, vec3(.299,.587,.114)); col = mix(vec3(l), col, 1.18);
@@ -416,7 +445,15 @@ postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
 let styleIdx = 0, timeIdx = 0;
 function applyStyle(i) {
   styleIdx = i; post.uniforms.style.value = i;
-  for (const m of toonMats) { m.gradientMap = GRADS[i]; m.needsUpdate = true; }
+  const real = i >= 3;
+  if (i < 3) for (const m of toonMats) { m.gradientMap = GRADS[i]; m.needsUpdate = true; }
+  post.uniforms.kr.value = i === 4 ? 1.3 : 2.2;
+  scene.traverse(o => {
+    if (!o.isMesh || o === sky) return;
+    if (!o.userData.toon) o.userData.toon = o.material;
+    const t = o.userData.toon;
+    o.material = !real ? t : Array.isArray(t) ? t.map(m => pbrOf.get(m) || m) : (pbrOf.get(t) || t);
+  });
   document.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.style) === i)));
   document.getElementById('desc').textContent = DESC[i];
 }
@@ -427,7 +464,8 @@ function applyTime(i) {
   skyU.top.value.set(T.top); skyU.bottom.value.set(T.bottom); skyU.cloud.value.set(T.cloud); skyU.sunCol.value.set(T.glow);
   skyU.sunDir.value.set(T.sun[0], T.sun[1], T.sun[2]).normalize();
   post.uniforms.ink.value.set(T.ink); post.uniforms.paperTint.value.set(T.paper[0], T.paper[1], T.paper[2]);
-  for (const m of glowMats) m.emissiveIntensity = m === lampM ? 0.2 + T.lamp : T.emit;
+  for (const m of glowMats) { const v = m === lampM ? 0.2 + T.lamp : T.emit; m.emissiveIntensity = v; const sm = pbrOf.get(m); if (sm) sm.emissiveIntensity = v * 1.2; }
+  rebuildEnv();
   for (const p of nightLights) p.intensity = T.lamp * 0.9;
   document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.time) === i)));
 }
