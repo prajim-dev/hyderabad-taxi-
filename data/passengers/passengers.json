@@ -1,33 +1,351 @@
 {
-  "_note": "Passenger types. 'pay' multiplies the base fare, 'patience' is seconds before they get annoyed, 'comfort' is how much rough driving bothers them (0 none, 1 a lot), 'tip' is the max tip as a share of the fare. 'lines' are spoken on pickup, during the ride and on arrival.",
-  "base_fare_per_km": 22,
-  "base_flag_fare": 40,
-  "types": {
-    "office_worker": {"name": "Office worker", "pay": 1.0, "patience": 70, "comfort": 0.5, "tip": 0.15, "wants": "on_time", "districts": ["hitec_city", "madhapur", "financial_district", "gachibowli"],
-      "lines": {"pickup": ["Cyber Towers, boss. Stand-up is in fifteen minutes.", "Mindspace please, and take the fast route."], "ride": ["My manager will kill me if I'm late again.", "Can you go a little faster? Just a little."], "drop": ["Made it. You're a lifesaver.", "Keep the change, anna."]}},
-    "tourist": {"name": "Tourist", "pay": 1.3, "patience": 120, "comfort": 0.7, "tip": 0.3, "wants": "landmarks", "districts": ["old_city", "golconda", "tank_bund"],
-      "lines": {"pickup": ["Is it far to the Charminar? I want to see it at sunset.", "Golconda Fort please. Is it true about the clapping echo?"], "ride": ["What is that smell? It's amazing.", "Can we pass the Buddha statue on the way?"], "drop": ["Thank you! Best ride of my trip.", "Shukriya! Did I say it right?"]}},
-    "student": {"name": "College student", "pay": 0.75, "patience": 60, "comfort": 0.2, "tip": 0.05, "wants": "cheap", "districts": ["gachibowli", "secunderabad", "old_city", "madhapur"],
-      "lines": {"pickup": ["Bro, Gachibowli campus. Student discount na?", "Quick, the exam starts at ten!"], "ride": ["Put on some music, bhai.", "This is better than the bus."], "drop": ["Thanks bro, I'll review you five stars.", "Bas, bas, right here."]}},
-    "business": {"name": "Business executive", "pay": 1.6, "patience": 50, "comfort": 0.9, "tip": 0.35, "wants": "smooth", "districts": ["financial_district", "banjara_hills", "jubilee_hills", "hitec_city"],
-      "lines": {"pickup": ["Financial District. Drive smoothly, I'm on a call.", "Banjara Hills, Road No. 12. Don't bounce my coffee."], "ride": ["Yes, yes, the board will approve it.", "Careful. These are new shoes."], "drop": ["Adequate. Here.", "You drive better than my chauffeur."]}},
-    "elderly": {"name": "Elderly passenger", "pay": 1.0, "patience": 150, "comfort": 1.0, "tip": 0.25, "wants": "gentle", "districts": ["old_city", "secunderabad", "tank_bund"],
-      "lines": {"pickup": ["Beta, Mecca Masjid. Slowly, slowly.", "Take me to the station, my grandson arrives today."], "ride": ["In my time this was all fields.", "Your father also drove a taxi? Which car?"], "drop": ["Jeete raho, beta. God bless you.", "Here, have some sweets for your sister."]}},
-    "family": {"name": "Family", "pay": 1.2, "patience": 100, "comfort": 0.8, "tip": 0.2, "wants": "safe", "districts": ["old_city", "tank_bund", "banjara_hills", "secunderabad"],
-      "lines": {"pickup": ["Paradise for biryani, all of us! The kids are hungry.", "Tank Bund please, we want to see the lake lights."], "ride": ["Kids, sit properly!", "Are we there yet? Are we there yet?"], "drop": ["Say thank you to uncle.", "Very safe driving, thank you."]}},
-    "musician": {"name": "Street musician", "pay": 0.9, "patience": 90, "comfort": 0.3, "tip": 0.1, "wants": "music", "districts": ["old_city", "tank_bund", "madhapur"],
-      "lines": {"pickup": ["Necklace Road, I have a gig at the lakefront.", "Careful with the tabla case, it's older than you."], "ride": ["Listen to this qawwali line... beautiful, no?", "The city has a rhythm. Can you hear it?"], "drop": ["Come to the show tonight, I'll get you in free.", "Thank you, ustad."]}},
-    "food_vlogger": {"name": "Food vlogger", "pay": 1.1, "patience": 80, "comfort": 0.4, "tip": 0.25, "wants": "food_spots", "districts": ["old_city", "secunderabad", "banjara_hills"],
-      "lines": {"pickup": ["Hey guys, we're in a real Hyderabadi taxi! Take us to the best biryani.", "Irani chai spot, the famous one. Go go go!"], "ride": ["Say hi to my followers!", "Rate this city's food out of ten, bhai."], "drop": ["Smash that like button for our driver!", "I'm tagging you in the video."]}},
-    "lost_traveler": {"name": "Lost traveler", "pay": 1.0, "patience": 200, "comfort": 0.5, "tip": 0.4, "wants": "guidance", "districts": ["secunderabad", "hitec_city", "tank_bund"],
-      "lines": {"pickup": ["Sorry, I don't know where I'm going. The address is on this paper.", "My phone died. Is this the way to the station?"], "ride": ["Everything looks the same in the dark.", "You're very kind to help me."], "drop": ["I would have been lost all night. Thank you.", "Please, take a little extra."]}},
-    "vip": {"name": "Mysterious VIP", "pay": 2.5, "patience": 45, "comfort": 0.6, "tip": 0.5, "wants": "discreet", "districts": ["jubilee_hills", "banjara_hills", "financial_district"],
-      "lines": {"pickup": ["Drive. Don't look in the mirror.", "Jubilee Hills. If anyone follows us, lose them."], "ride": ["You've driven for Vikram Rao before?", "Turn left. Now."], "drop": ["You never saw me.", "Rafiq trained you well."]}}
+ "_note": "Passenger types. 'pay' multiplies the base fare, 'patience' is seconds before they get annoyed, 'comfort' is how much rough driving bothers them (0 none, 1 a lot), 'tip' is the max tip as a share of the fare. 'lines' are spoken on pickup, during the ride and on arrival.",
+ "base_fare_per_km": 22,
+ "base_flag_fare": 40,
+ "types": {
+  "office_worker": {
+   "name": "Office worker",
+   "pay": 1.0,
+   "patience": 70,
+   "comfort": 0.5,
+   "tip": 0.15,
+   "wants": "on_time",
+   "districts": [
+    "hitec_city",
+    "madhapur",
+    "financial_district",
+    "gachibowli"
+   ],
+   "lines": {
+    "pickup": [
+     "Cyber Towers, boss. Stand-up is in fifteen minutes.",
+     "Mindspace please, and take the fast route."
+    ],
+    "ride": [
+     "My manager will kill me if I'm late again.",
+     "Can you go a little faster? Just a little."
+    ],
+    "drop": [
+     "Made it. You're a lifesaver.",
+     "Keep the change, anna."
+    ]
+   }
   },
-  "regulars": [
-    {"id": "nawab_saab", "name": "Nawab Saab", "type": "elderly", "home": "old_city", "story": "A retired poet who knew Sameer's father. Each ride he shares a verse and a memory of 1998."},
-    {"id": "deepa", "name": "Deepa", "type": "office_worker", "home": "hitec_city", "story": "A programmer who keeps missing the shuttle. Later she helps Sameer find Vikram Rao's records."},
-    {"id": "chef_yusuf", "name": "Chef Yusuf", "type": "food_vlogger", "home": "secunderabad", "story": "Runs a biryani channel. Pays in fame: his videos boost Sameer's street cred."},
-    {"id": "inspector_naidu", "name": "Inspector Naidu", "type": "business", "home": "banjara_hills", "story": "Off duty, he rides in silence. He knows the 1998 crash was never investigated."}
+  "tourist": {
+   "name": "Tourist",
+   "pay": 1.3,
+   "patience": 120,
+   "comfort": 0.7,
+   "tip": 0.3,
+   "wants": "landmarks",
+   "districts": [
+    "old_city",
+    "golconda",
+    "tank_bund"
+   ],
+   "lines": {
+    "pickup": [
+     "Is it far to the Charminar? I want to see it at sunset.",
+     "Golconda Fort please. Is it true about the clapping echo?"
+    ],
+    "ride": [
+     "What is that smell? It's amazing.",
+     "Can we pass the Buddha statue on the way?"
+    ],
+    "drop": [
+     "Thank you! Best ride of my trip.",
+     "Shukriya! Did I say it right?"
+    ]
+   }
+  },
+  "student": {
+   "name": "College student",
+   "pay": 0.75,
+   "patience": 60,
+   "comfort": 0.2,
+   "tip": 0.05,
+   "wants": "cheap",
+   "districts": [
+    "gachibowli",
+    "secunderabad",
+    "old_city",
+    "madhapur"
+   ],
+   "lines": {
+    "pickup": [
+     "Bro, Gachibowli campus. Student discount na?",
+     "Quick, the exam starts at ten!"
+    ],
+    "ride": [
+     "Put on some music, bhai.",
+     "This is better than the bus."
+    ],
+    "drop": [
+     "Thanks bro, I'll review you five stars.",
+     "Bas, bas, right here."
+    ]
+   }
+  },
+  "business": {
+   "name": "Business executive",
+   "pay": 1.6,
+   "patience": 50,
+   "comfort": 0.9,
+   "tip": 0.35,
+   "wants": "smooth",
+   "districts": [
+    "financial_district",
+    "banjara_hills",
+    "jubilee_hills",
+    "hitec_city"
+   ],
+   "lines": {
+    "pickup": [
+     "Financial District. Drive smoothly, I'm on a call.",
+     "Banjara Hills, Road No. 12. Don't bounce my coffee."
+    ],
+    "ride": [
+     "Yes, yes, the board will approve it.",
+     "Careful. These are new shoes."
+    ],
+    "drop": [
+     "Adequate. Here.",
+     "You drive better than my chauffeur."
+    ]
+   }
+  },
+  "elderly": {
+   "name": "Elderly passenger",
+   "pay": 1.0,
+   "patience": 150,
+   "comfort": 1.0,
+   "tip": 0.25,
+   "wants": "gentle",
+   "districts": [
+    "old_city",
+    "secunderabad",
+    "tank_bund"
+   ],
+   "lines": {
+    "pickup": [
+     "Beta, Mecca Masjid. Slowly, slowly.",
+     "Take me to the station, my grandson arrives today."
+    ],
+    "ride": [
+     "In my time this was all fields.",
+     "Your father also drove a taxi? Which car?"
+    ],
+    "drop": [
+     "Jeete raho, beta. God bless you.",
+     "Here, have some sweets for your sister."
+    ]
+   }
+  },
+  "family": {
+   "name": "Family",
+   "pay": 1.2,
+   "patience": 100,
+   "comfort": 0.8,
+   "tip": 0.2,
+   "wants": "safe",
+   "districts": [
+    "old_city",
+    "tank_bund",
+    "banjara_hills",
+    "secunderabad"
+   ],
+   "lines": {
+    "pickup": [
+     "Paradise for biryani, all of us! The kids are hungry.",
+     "Tank Bund please, we want to see the lake lights."
+    ],
+    "ride": [
+     "Kids, sit properly!",
+     "Are we there yet? Are we there yet?"
+    ],
+    "drop": [
+     "Say thank you to uncle.",
+     "Very safe driving, thank you."
+    ]
+   }
+  },
+  "musician": {
+   "name": "Street musician",
+   "pay": 0.9,
+   "patience": 90,
+   "comfort": 0.3,
+   "tip": 0.1,
+   "wants": "music",
+   "districts": [
+    "old_city",
+    "tank_bund",
+    "madhapur"
+   ],
+   "lines": {
+    "pickup": [
+     "Necklace Road, I have a gig at the lakefront.",
+     "Careful with the tabla case, it's older than you."
+    ],
+    "ride": [
+     "Listen to this qawwali line... beautiful, no?",
+     "The city has a rhythm. Can you hear it?"
+    ],
+    "drop": [
+     "Come to the show tonight, I'll get you in free.",
+     "Thank you, ustad."
+    ]
+   }
+  },
+  "food_vlogger": {
+   "name": "Food vlogger",
+   "pay": 1.1,
+   "patience": 80,
+   "comfort": 0.4,
+   "tip": 0.25,
+   "wants": "food_spots",
+   "districts": [
+    "old_city",
+    "secunderabad",
+    "banjara_hills"
+   ],
+   "lines": {
+    "pickup": [
+     "Hey guys, we're in a real Hyderabadi taxi! Take us to the best biryani.",
+     "Irani chai spot, the famous one. Go go go!"
+    ],
+    "ride": [
+     "Say hi to my followers!",
+     "Rate this city's food out of ten, bhai."
+    ],
+    "drop": [
+     "Smash that like button for our driver!",
+     "I'm tagging you in the video."
+    ]
+   }
+  },
+  "lost_traveler": {
+   "name": "Lost traveler",
+   "pay": 1.0,
+   "patience": 200,
+   "comfort": 0.5,
+   "tip": 0.4,
+   "wants": "guidance",
+   "districts": [
+    "secunderabad",
+    "hitec_city",
+    "tank_bund"
+   ],
+   "lines": {
+    "pickup": [
+     "Sorry, I don't know where I'm going. The address is on this paper.",
+     "My phone died. Is this the way to the station?"
+    ],
+    "ride": [
+     "Everything looks the same in the dark.",
+     "You're very kind to help me."
+    ],
+    "drop": [
+     "I would have been lost all night. Thank you.",
+     "Please, take a little extra."
+    ]
+   }
+  },
+  "vip": {
+   "name": "Mysterious VIP",
+   "pay": 2.5,
+   "patience": 45,
+   "comfort": 0.6,
+   "tip": 0.5,
+   "wants": "discreet",
+   "districts": [
+    "jubilee_hills",
+    "banjara_hills",
+    "financial_district"
+   ],
+   "lines": {
+    "pickup": [
+     "Drive. Don't look in the mirror.",
+     "Jubilee Hills. If anyone follows us, lose them."
+    ],
+    "ride": [
+     "You've driven for Vikram Rao before?",
+     "Turn left. Now."
+    ],
+    "drop": [
+     "You never saw me.",
+     "Rafiq trained you well."
+    ]
+   }
+  }
+ },
+ "regulars": [
+  {
+   "id": "nawab_saab",
+   "name": "Nawab Saab",
+   "type": "elderly",
+   "home": "old_city",
+   "story": "A retired poet who knew Sameer's father. Each ride he shares a verse and a memory of 1998."
+  },
+  {
+   "id": "deepa",
+   "name": "Deepa",
+   "type": "office_worker",
+   "home": "hitec_city",
+   "story": "A programmer who keeps missing the shuttle. Later she helps Sameer find Vikram Rao's records."
+  },
+  {
+   "id": "chef_yusuf",
+   "name": "Chef Yusuf",
+   "type": "food_vlogger",
+   "home": "secunderabad",
+   "story": "Runs a biryani channel. Pays in fame: his videos boost Sameer's street cred."
+  },
+  {
+   "id": "inspector_naidu",
+   "name": "Inspector Naidu",
+   "type": "business",
+   "home": "banjara_hills",
+   "story": "Off duty, he rides in silence. He knows the 1998 crash was never investigated."
+  }
+ ],
+ "safety_lines": {
+  "speed": [
+   "Bhai, this isn't Formula One. Slow down!",
+   "The limit here is lower, no? I can see the sign.",
+   "Arre, aaram se! I want to reach alive."
+  ],
+  "brake": [
+   "Oof! My phone flew off the seat.",
+   "Gently with the brakes, please.",
+   "Ya Allah, warn me next time!"
+  ],
+  "turn": [
+   "I'm sliding all over the back seat!",
+   "Corners, bhai, corners!"
+  ],
+  "wrong_side": [
+   "Left side, left side! This is India, not America.",
+   "That bus is coming straight at us!"
+  ],
+  "off_road": [
+   "Is this a shortcut or a farm?",
+   "We're on the footpath!"
+  ],
+  "pothole": [
+   "My spine! Didn't you see that pothole?",
+   "These roads... and you found every single hole."
+  ],
+  "breaker": [
+   "Speed breaker! Speed breaker!",
+   "My head touched the roof, bhai."
+  ],
+  "puddle": [
+   "You splashed that poor uncle on the footpath!"
+  ],
+  "crash": [
+   "Are you trying to kill me?",
+   "That's it, I'm giving you one star."
   ]
+ },
+ "_note_safety": "safety_lines are spoken when the ride safety system catches a mistake. Ride safety changes the fare by -25% to +10% (wider on Hard) and scales the tip."
 }

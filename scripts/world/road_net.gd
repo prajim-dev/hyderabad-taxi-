@@ -7,6 +7,7 @@ var astar := AStar3D.new()
 var points: Array[Vector3] = []
 var widths: Array[float] = []
 var district_of: Array[String] = []
+var limits: Array[int] = []      # speed limit in km/h per point (set by CityBuilder)
 var _next_id := 0
 var _grid := {}          # spatial hash: Vector2i -> Array[int]
 const CELL := 60.0
@@ -19,6 +20,7 @@ func add_point(p: Vector3, width: float, district := "") -> int:
 	points.append(p)
 	widths.append(width)
 	district_of.append(district)
+	limits.append(40)
 	var key := _key(p)
 	if not _grid.has(key):
 		_grid[key] = []
@@ -134,3 +136,34 @@ func random_point(rng: RandomNumberGenerator) -> int:
 
 func neighbours(id: int) -> PackedInt64Array:
 	return astar.get_point_connections(id)
+
+
+## Where a position sits relative to the nearest stretch of road.
+## Returns {id, dist (m from the centre line), half_width, tangent, side
+## (+ = left of the tangent), limit}. Empty when there is no road nearby.
+func road_info(p: Vector3, search := 40.0) -> Dictionary:
+	var id := nearest(p, search)
+	if id < 0:
+		return {}
+	var best_d := INF
+	var best_t := Vector3.FORWARD
+	var best_side := 0.0
+	var a := points[id]
+	for nb in neighbours(id):
+		var b := points[nb]
+		var ab := Vector3(b.x - a.x, 0, b.z - a.z)
+		var len2 := ab.length_squared()
+		if len2 < 0.01:
+			continue
+		var ap := Vector3(p.x - a.x, 0, p.z - a.z)
+		var t := clampf(ap.dot(ab) / len2, 0.0, 1.0)
+		var closest := Vector3(a.x, 0, a.z) + ab * t
+		var d := Vector2(p.x - closest.x, p.z - closest.z).length()
+		if d < best_d:
+			best_d = d
+			best_t = ab.normalized()
+			var left := Vector3(best_t.z, 0, -best_t.x)
+			best_side = (Vector3(p.x, 0, p.z) - closest).dot(left)
+	if best_d == INF:
+		best_d = Vector2(p.x - a.x, p.z - a.z).length()
+	return {"id": id, "dist": best_d, "half_width": widths[id] * 0.5, "tangent": best_t, "side": best_side, "limit": limits[id]}

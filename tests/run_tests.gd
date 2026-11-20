@@ -88,6 +88,23 @@ func _ready() -> void:
 	check(GameState.cash > cash_before and GameState.fares_completed == fares_before + 1, "fare paid (₹%d)" % (GameState.cash - cash_before))
 	fm.queue_free()
 	car.brake = 0.0
+	print("== ride safety")
+	var rs := RideSafety.new()
+	rs.setup("safe", 1.0)
+	car.place(start + Vector3(0, 1.0, 0), home.facing)
+	car.throttle = 1.0
+	var road := {"limit": 10, "dist": 0.0, "half_width": 5.0, "tangent": Vector3.FORWARD, "side": 0.0}
+	for i in 300:
+		await get_tree().physics_frame
+		rs.update(car, road, 1.0 / 60.0)
+	check(rs.counts.has("speed") and rs.score < 100.0, "speeding in a 10 zone is caught (score %.0f at %.0f km/h)" % [rs.score, car.speed_kmh])
+	var clean := RideSafety.new()
+	check(clean.fare_multiplier() > 1.05 and clean.stars() == 5, "a clean ride earns a bonus and 5 stars")
+	rs.on_crash(12.0)
+	check(rs.fare_multiplier() < 1.0 and rs.stars() < 5, "a crash costs pay (x%.2f, %d stars)" % [rs.fare_multiplier(), rs.stars()])
+	var info := city.net.road_info(city.net.points[hid] + Vector3(0, 0, 0))
+	check(not info.is_empty() and float(info.dist) < 1.0 and int(info.limit) >= 30, "road info knows the limit (%d km/h)" % int(info.get("limit", 0)))
+	car.throttle = 0.0
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")

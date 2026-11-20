@@ -26,6 +26,7 @@ var _last_impact := 0.0
 var _out_of_fuel := false
 var _loading: CanvasLayer
 var ready_to_play := false
+var _limit_t := 0.0
 
 const HOURS_PER_SECOND := 1.0 / 60.0   # one game hour per real minute
 
@@ -66,6 +67,8 @@ func _ready() -> void:
 	fares.setup(city, car)
 	fares.fare_changed.connect(hud.set_fare)
 	fares.passenger_line.connect(hud.say)
+	fares.safety_event.connect(hud.safety_hit)
+	fares.ride_summary.connect(hud.show_ride_summary)
 	races = RaceManager.new()
 	add_child(races)
 	races.setup(city, car)
@@ -237,6 +240,11 @@ func _process(delta: float) -> void:
 		GameState.position = car.global_position
 		_update_district(false)
 		_low_resource_hints()
+	_limit_t -= delta
+	if _limit_t <= 0.0:
+		_limit_t = 0.25
+		var lim := int(fares.state.get("limit", city.speed_limit_at(car.global_position)))
+		hud.set_limit(lim, car.speed_kmh > lim * 1.1 + 3.0)
 	_update_prompt()
 	_update_route(delta)
 	_update_markers()

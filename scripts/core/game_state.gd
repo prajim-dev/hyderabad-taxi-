@@ -30,6 +30,8 @@ var chapter := 0
 var fares_completed := 0
 var total_earned := 0
 var regulars := {}               # recurring passenger id -> trust
+var ride_ratings: Array = []     # star ratings of the last 20 rides
+var cosmetics := {}             # vehicle_id -> {paint, extras: []}
 var police_heat := {}            # district -> heat 0..100
 var stats := {"distance_km": 0.0, "races_won": 0, "races_lost": 0, "crashes": 0}
 
@@ -59,6 +61,8 @@ func reset_new_game(diff: String) -> void:
 	fares_completed = 0
 	total_earned = 0
 	regulars = {}
+	ride_ratings = []
+	cosmetics = {}
 	police_heat = {}
 	stats = {"distance_km": 0.0, "races_won": 0, "races_lost": 0, "crashes": 0}
 	stats_changed.emit()
@@ -119,6 +123,23 @@ func has_flag(flag: String) -> bool:
 	return story_flags.has(flag)
 
 
+## Average passenger rating (1 to 5 stars) over the last 20 rides, 5.0 to start.
+func driver_rating() -> float:
+	if ride_ratings.is_empty():
+		return 5.0
+	var t := 0.0
+	for r in ride_ratings:
+		t += float(r)
+	return t / ride_ratings.size()
+
+
+func add_ride_rating(stars: int) -> void:
+	ride_ratings.append(stars)
+	while ride_ratings.size() > 20:
+		ride_ratings.pop_front()
+	stats_changed.emit()
+
+
 func parts_for(vehicle_id: String) -> Dictionary:
 	return installed_parts.get(vehicle_id, {})
 
@@ -132,7 +153,7 @@ func to_dict() -> Dictionary:
 		"district": district, "position": [position.x, position.y, position.z],
 		"rivals_beaten": rivals_beaten, "story_flags": story_flags, "chapter": chapter,
 		"fares_completed": fares_completed, "total_earned": total_earned, "regulars": regulars,
-		"police_heat": police_heat, "stats": stats,
+		"police_heat": police_heat, "stats": stats, "ride_ratings": ride_ratings, "cosmetics": cosmetics,
 	}
 
 

@@ -111,6 +111,12 @@ func district_at(p: Vector3) -> Dictionary:
 	return best
 
 
+## Speed limit (km/h) at a position, from the nearest road.
+func speed_limit_at(p: Vector3) -> int:
+	var id := net.nearest(p, 60.0)
+	return net.limits[id] if id >= 0 else 50
+
+
 func in_lake(p: Vector3) -> bool:
 	for l in lakes:
 		if Vector2(p.x - l.center.x, p.z - l.center.z).length() < l.radius - 4.0:
@@ -296,8 +302,10 @@ func _build_arterials() -> void:
 			final = _elevate(pts, elevated)
 		arterials.append({"id": r.id, "name": r.name, "pts": final, "width": width, "elevated": elevated})
 		var ids := net.add_polyline(RoadNet.resample(final, 25.0), width, "", closed)
+		var lim := 80 if (elevated > 0.0 or r.id.begins_with("orr")) else 60
 		for id in ids:
 			net.widths[id] = width
+			net.limits[id] = lim
 	var mi := MeshInstance3D.new()
 	mi.name = "Arterials"
 	mi.mesh = st.commit()
@@ -423,6 +431,9 @@ func _build_streets(d: Dictionary) -> Array:
 		ribbon(st, e.pts, e.w, 0.045)
 		var ids := net.add_polyline(e.pts, e.w, d.id)
 		e["ids"] = ids
+		var lim := 30 if d.style in ["heritage", "fort"] else 40
+		for id in ids:
+			net.limits[id] = lim
 	var mi := MeshInstance3D.new()
 	mi.name = "Streets_" + d.id
 	mi.mesh = st.commit()

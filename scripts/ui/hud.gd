@@ -25,6 +25,16 @@ var _race: Label
 var _fare: Label
 var _count: Label
 var _fps: Label
+var _sign: Control
+var _limit := 0
+var _over := false
+var _safety_bar: ProgressBar
+var _safety_label: Label
+var _safety_box: VBoxContainer
+var _safety_flash := 0.0
+var _summary: PanelContainer
+var _summary_label: Label
+var _summary_t := 0.0
 var _chat_t := 0.0
 var _banner_t := 0.0
 var _count_t := 0.0
@@ -81,6 +91,28 @@ func _ready() -> void:
 	br.add_child(_speed)
 	br.add_child(_gear)
 	br.add_child(_nitro)
+	# speed limit sign, left of the speedometer
+	_sign = Control.new()
+	UIKit.place(_sign, Control.PRESET_BOTTOM_RIGHT, Vector2(-290, -138), Vector2(70, 70))
+	_sign.draw.connect(_draw_sign)
+	root.add_child(_sign)
+	# ride safety meter (only during a fare), under the fare text
+	_safety_box = VBoxContainer.new()
+	_safety_box.position = Vector2(20, 168)
+	_safety_box.visible = false
+	root.add_child(_safety_box)
+	_safety_label = UIKit.label("", 17, UIKit.PAPER)
+	_safety_box.add_child(_safety_label)
+	_safety_bar = UIKit.bar(Color("#4f9d4a"), 220)
+	_safety_box.add_child(_safety_bar)
+	# end-of-ride summary card
+	_summary = UIKit.panel(0.88)
+	UIKit.place(_summary, Control.PRESET_CENTER_LEFT, Vector2(20, -40), Vector2(340, 150))
+	_summary.visible = false
+	root.add_child(_summary)
+	_summary_label = UIKit.label("", 18, UIKit.PAPER)
+	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary.add_child(_summary_label)
 	# top-right: minimap
 	minimap = Minimap.new()
 	UIKit.place(minimap, Control.PRESET_TOP_RIGHT, Vector2(-236, 16), Vector2(220, 220))
@@ -217,10 +249,63 @@ func set_race(info: Dictionary) -> void:
 func set_fare(state: Dictionary) -> void:
 	if state.is_empty():
 		_fare.text = ""
+		_safety_box.visible = false
 		return
 	var stars := int(round(float(state.comfort) * 5.0))
 	_fare.text = "🚕 %s → %s\n%.1f km · %s left · comfort %s" % [state.name, state.dest_name, float(state.get("remaining_km", state.distance / 1000.0)),
 		_t(maxf(0.0, float(state.time_left))), "★".repeat(stars) + "☆".repeat(5 - stars)]
+	var sc := float(state.get("safety", 100.0))
+	_safety_box.visible = true
+	_safety_label.text = "Ride safety %s  %d" % [RideSafety.star_text(int(state.get("stars", 5))), int(sc)]
+	_safety_bar.value = sc
+	var col := Color("#4f9d4a").lerp(Color("#e8513a"), clampf((100.0 - sc) / 60.0, 0.0, 1.0))
+	(_safety_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = col
+
+
+## A safety mistake during a ride: flash the meter and say what happened.
+func safety_hit(text: String, penalty: float) -> void:
+	_safety_flash = 0.6
+	toast("%s  −%d safety" % [text, int(ceil(penalty))], "warn")
+
+
+func set_limit(limit: int, over: bool) -> void:
+	if limit != _limit or over != _over:
+		_limit = limit
+		_over = over
+		_sign.queue_redraw()
+
+
+func _draw_sign() -> void:
+	if _limit <= 0:
+		return
+	var c := _sign.size * 0.5
+	var r := minf(c.x, c.y)
+	var flash := _over and int(Time.get_ticks_msec() / 250) % 2 == 0
+	_sign.draw_circle(c, r, Color("#c4473e"))
+	_sign.draw_circle(c, r * 0.78, Color("#f4ecdc") if not flash else Color("#ffd98a"))
+	var font := _sign.get_theme_default_font()
+	var txt := str(_limit)
+	var fs := 26
+	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_sign.draw_string(font, c + Vector2(-w * 0.5, fs * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.INK)
+
+
+func show_ride_summary(d: Dictionary) -> void:
+	var lines := []
+	lines.append("%s · %s" % [d.name, RideSafety.star_text(int(d.stars))])
+	lines.append("Fare ₹%d" % int(d.base))
+	var b := int(d.safety_bonus)
+	if b >= 0:
+		lines.append("Safe-driving bonus +₹%d" % b)
+	else:
+		lines.append("Unsafe-driving cut −₹%d" % -b)
+	lines.append("Tip ₹%d%s" % [int(d.tip), "" if d.on_time else "  (late)"])
+	lines.append("Total ₹%d   ·   Your rating %.1f★" % [int(d.total), float(d.rating)])
+	if String(d.worst) != "" and int(d.safety) < 90:
+		lines.append("Watch out for: %s" % d.worst)
+	_summary_label.text = "\n".join(lines)
+	_summary.visible = true
+	_summary_t = 7.0
 
 
 static func _t(s: float) -> String:
@@ -249,6 +334,18 @@ func _process(delta: float) -> void:
 	if _count_t <= 0.0:
 		_count.text = ""
 	_fps.text = "%d fps" % Engine.get_frames_per_second() if Settings.data.show_fps else ""
+	if _over:
+		_sign.queue_redraw()
+		_speed.add_theme_color_override("font_color", Color("#ff8a70"))
+	else:
+		_speed.add_theme_color_override("font_color", UIKit.PAPER)
+	_safety_flash = maxf(0.0, _safety_flash - delta)
+	_safety_box.modulate = Color(1, 0.5, 0.45) if _safety_flash > 0.0 and int(_safety_flash * 10) % 2 == 0 else Color.WHITE
+	if _summary_t > 0.0:
+		_summary_t -= delta
+		_summary.modulate.a = clampf(_summary_t, 0.0, 1.0)
+		if _summary_t <= 0.0:
+			_summary.visible = false
 	if Input.is_action_just_pressed("map"):
 		bigmap.visible = not bigmap.visible
 	bigmap.markers = minimap.markers

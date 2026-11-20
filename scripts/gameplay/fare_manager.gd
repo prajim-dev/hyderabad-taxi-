@@ -7,6 +7,8 @@ extends Node3D
 
 signal fare_changed(state: Dictionary)
 signal passenger_line(who: String, text: String)
+signal safety_event(text: String, penalty: float)
+signal ride_summary(summary: Dictionary)
 
 var city: CityBuilder
 var car: Vehicle
@@ -18,6 +20,10 @@ var _spawn_timer := 1.0
 var _chat_timer := 0.0
 var _stopped_time := 0.0
 var dest_marker: Node3D
+var safety: RideSafety
+var _road := {}
+var _road_t := 0.0
+var _complain_t := 0.0
 
 
 func setup(c: CityBuilder, player: Vehicle) -> void:
@@ -127,6 +133,12 @@ func _pick_type(district_id: String) -> String:
 			w = 4.0
 		if k == "vip":
 			w *= 0.3 if GameState.chapter >= 3 else 0.0
+		# premium passengers book through the app only for well-rated drivers
+		var rating := GameState.driver_rating()
+		if k in ["vip", "business"] and rating < 4.0:
+			w *= 0.2
+		elif k in ["family", "elderly", "tourist"] and rating < 3.0:
+			w *= 0.5
 		for i in int(w * 2):
 			pool.append(k)
 	if pool.is_empty():
@@ -197,6 +209,11 @@ func _board(h: Node3D) -> void:
 	var pname: String = h.get_meta("name", info.get("name", "Passenger"))
 	state = {"type": type, "name": pname, "dest": dest, "dest_name": dest_name, "distance": dist,
 		"time_left": limit, "time_total": limit, "comfort": 1.0, "mission": mission, "meter": float(DataDB.passengers.get("base_flag_fare", 40))}
+	safety = RideSafety.new()
+	safety.setup(String(info.get("wants", "")), float(info.get("comfort", 0.5)))
+	safety.event.connect(_on_safety_event)
+	state["safety"] = safety.score
+	state["stars"] = 5
 	hails.erase(h)
 	h.queue_free()
 	dest_marker.global_position = dest
@@ -239,6 +256,17 @@ func _update_ride(delta: float) -> void:
 		state.comfort = maxf(0.0, state.comfort - delta * 0.08 * comfort_k)
 	if info.get("wants", "") in ["gentle", "smooth", "safe"] and car.speed_kmh > 75.0:
 		state.comfort = maxf(0.0, state.comfort - delta * 0.04)
+	_road_t -= delta
+	if _road_t <= 0.0:
+		_road_t = 0.2
+		_road = city.net.road_info(car.global_position)
+	_complain_t -= delta
+	safety.update(car, _road, delta)
+	state["safety"] = safety.score
+	state["stars"] = safety.stars()
+	state["limit"] = safety.limit
+	state["over_limit"] = safety.over_limit
+	state["wrong_side"] = safety.wrong_side
 	var km := RoadNet.path_length(PackedVector3Array([state.dest, car.global_position])) / 1000.0
 	state["remaining_km"] = km
 	_chat_timer -= delta
@@ -256,29 +284,63 @@ func _on_crash(strength: float, _other: Node) -> void:
 		return
 	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
 	state.comfort = maxf(0.0, state.comfort - strength * 0.02 * (0.5 + float(info.get("comfort", 0.5))))
+	if safety:
+		safety.on_crash(strength)
 	if rng.randf() < 0.5:
 		passenger_line.emit(state.name, ["Arre! Careful!", "Bhai, slowly!", "My back!", "Are you trying to kill me?"][rng.randi() % 4])
+		_complain_t = 6.0
+
+
+## Road hazards report here (potholes, speed breakers, puddles).
+func on_hazard(kind: String, kmh: float) -> void:
+	if state.is_empty() or safety == null:
+		return
+	safety.on_hazard(kind, kmh)
+
+
+func _on_safety_event(kind: String, penalty: float, text: String) -> void:
+	safety_event.emit(text, penalty)
+	if _complain_t > 0.0 or penalty < 2.0:
+		return
+	var lines: Array = DataDB.passengers.get("safety_lines", {}).get(kind, [])
+	if lines.is_empty() or rng.randf() > 0.6:
+		return
+	_complain_t = 8.0
+	passenger_line.emit(state.get("name", "Passenger"), lines[rng.randi() % lines.size()])
 
 
 func _arrive() -> void:
 	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
 	var per_km := float(DataDB.passengers.get("base_fare_per_km", 22))
-	var fare: float = float(DataDB.passengers.get("base_flag_fare", 40)) + state.distance / 1000.0 * per_km * float(info.get("pay", 1.0))
+	var base: float = float(DataDB.passengers.get("base_flag_fare", 40)) + state.distance / 1000.0 * per_km * float(info.get("pay", 1.0))
 	var on_time: bool = state.time_left > 0.0
-	var tip: float = fare * float(info.get("tip", 0.1)) * state.comfort * (1.0 if on_time else 0.2)
+	var mult: float = safety.fare_multiplier() if safety else 1.0
+	var fare: float = base * mult
 	if info.get("wants", "") == "on_time" and not on_time:
 		fare *= 0.7
+	var tip_share: float = float(info.get("tip", 0.1)) * state.comfort * (safety.tip_factor() if safety else 1.0)
+	var tip: float = base * tip_share * (1.0 if on_time else 0.2)
+	var stars: int = safety.stars() if safety else 5
+	if not on_time:
+		stars = maxi(1, stars - 1)
 	var total := int(round(fare + tip))
+	var summary := {"name": state.name, "dest": state.dest_name, "base": int(round(base)), "safety_bonus": int(round(base * mult - base)),
+		"tip": int(round(tip)), "total": total, "stars": stars, "safety": int(safety.score if safety else 100.0),
+		"on_time": on_time, "worst": safety.worst() if safety else ""}
 	_say("drop")
 	Audio.play("cash")
 	GameState.add_cash(total, "Fare from %s%s" % [state.name, " + tip" if tip > 1.0 else ""])
 	GameState.fares_completed += 1
-	GameState.add_xp(int(30 + state.distance / 40.0))
-	GameState.add_reputation(1 if state.comfort > 0.6 else 0)
+	GameState.add_ride_rating(stars)
+	summary["rating"] = GameState.driver_rating()
+	GameState.add_xp(int((30 + state.distance / 40.0) * (0.6 + 0.1 * stars)))
+	GameState.add_reputation(1 if stars >= 4 else 0)
 	var mission: String = state.mission
 	state = {}
+	safety = null
 	dest_marker.visible = false
 	fare_changed.emit(state)
+	ride_summary.emit(summary)
 	Story.report("fare")
 	if mission != "":
 		Story.report("escort:" + mission)
@@ -289,6 +351,7 @@ func cancel() -> void:
 		return
 	passenger_line.emit(state.name, "Stop here, I'll walk!")
 	state = {}
+	safety = null
 	dest_marker.visible = false
 	fare_changed.emit(state)
 
