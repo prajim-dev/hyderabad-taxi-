@@ -87,15 +87,15 @@ Goal: one playable loop across the whole city. You can drive a taxi, take fares,
 
 **Performance**
 
-Write the fps you see at each place. Test the laptop at quality **auto** and the phone at **auto**.
+Write the fps you see at each place. Test with quality on **auto**: it picks the Low preset on the laptop's Intel graphics and Medium on the phone. The targets come from the requirements doc: the laptop at 720p should hold 30 to 45 fps, and the phone should aim for 60 fps and never drop below 30.
 
 | Place | Laptop target | Laptop fps | Phone target | Phone fps |
 |---|---|---|---|---|
-| Charminar, Old City (densest) | 45+ (never under 30) | | 30 | |
-| HITEC City towers | 45+ | | 30 | |
-| PVNR Expressway at speed | 45+ | | 30 | |
-| During a race with rivals | 45+ | | 30 | |
-| Night, Tank Bund | 45+ | | 30 | |
+| Charminar, Old City (densest) | 30 to 45 | | 60 (floor 30) | |
+| HITEC City towers | 30 to 45 | | 60 (floor 30) | |
+| PVNR Expressway at speed | 30 to 45 | | 60 (floor 30) | |
+| During a race with rivals | 30 to 45 | | 60 (floor 30) | |
+| Night, Tank Bund | 30 to 45 | | 60 (floor 30) | |
 
 - [ ] Time from New Game to driving: laptop under 10 s, phone under 20 s.
 - [ ] No stutter when entering a new district, starting a race or when a story scene opens.
@@ -104,38 +104,40 @@ Write the fps you see at each place. Test the laptop at quality **auto** and the
 
 **Phase 0 is complete when** every functionality line passes on both devices, no gameplay line is a blocker, and both devices meet their fps targets at auto or low quality.
 
-### Phase 1: Real Hyderabad map
-Real roads and building footprints from OpenStreetMap for each district, landmark models, and better car models.
-- Functionality: every district loads its real roads. Roads join without gaps, and the minimap matches the streets. Landmarks sit in the right places.
-- Gameplay: the main routes feel recognisable (Tank Bund Road, Necklace Road, Road No. 36, the Old City lanes). Driving between districts never strands you.
-- Performance: the same fps targets as Phase 0, in the densest real district. Load time stays within the Phase 0 limits.
+The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 2: Story campaign
-All 7 chapters playable from start to finish, with missions, escorts and the recurring regular passengers.
+### Phase 1: Driving vertical slice (Old City)
+Real Old City streets from OpenStreetMap around Charminar, a better taxi model and tuned car feel.
+- Functionality: the real roads load and join without gaps, the minimap matches the streets, and the landmarks sit in the right places.
+- Gameplay: ten minutes of driving around Charminar feels good on keyboard, touch and gamepad. Lanes, traffic and the soundscape feel like Hyderabad.
+- Performance: the Old City meets the fps targets on both devices.
+
+### Phase 2: Taxi career
+The story campaign (7 chapters, missions, escorts, the recurring regulars), earnings, upgrades and the garage.
 - Functionality: every chapter starts, its missions complete and the next chapter unlocks. Each totalled-car restart scene plays. Saves taken mid-chapter load correctly.
-- Gameplay: a full playthrough takes 6 to 10 hours, difficulty rises steadily and no mission needs grinding.
-- Performance: story screens open in under a second, and there is no stutter between a scene and driving.
+- Gameplay: money feels tight early and comfortable later. No mission needs grinding, and the story is easy to follow.
+- Performance: story screens open in under a second, with no stutter going back to driving.
 
-### Phase 3: Racing and garage
-All 30 rivals and 6 crews, 12 race types, the upgrade shop and buying cars.
-- Functionality: every race type starts, finishes and pays out. Upgrades change speed, handling and braking in ways you can measure. Bought cars appear in the garage.
-- Gameplay: each crew has a clear style, and losing tells you why. Upgrades feel worth their price.
-- Performance: a race with the maximum number of rivals and traffic meets the fps targets.
+### Phase 3: Racing and the first crew
+All 12 race types, the first crew and its rivals, and street cred.
+- Functionality: every race type starts, finishes and pays out. Upgrades change speed, handling and braking in ways you can measure.
+- Gameplay: rivals have clear styles, losing tells you why, and the first crew boss is hard but fair.
+- Performance: a race with all rivals plus traffic meets the fps targets.
 
-### Phase 4: Art and voice pass
-Gouache-painted central characters, the painted-realism world, better sound and voices.
-- Functionality: all characters use the painted style, and all sound files load.
-- Gameplay: the city reads clearly at speed, and signs and turns are visible in time.
-- Performance: the new art keeps the fps targets. If not, the low preset brings the phone back to 30 fps.
+### Phase 4: Whole city
+Real OSM roads and buildings for every district, all 6 crews and 30 rivals, and the art pass (gouache-painted characters, painted-realism world).
+- Functionality: every district and the routes between them load. You can drive across the city without being stranded.
+- Gameplay: main routes are recognisable (Tank Bund Road, Necklace Road, Road No. 36, the Old City lanes), and the city reads clearly at speed.
+- Performance: the densest real district meets the targets, and memory stays stable over a 30-minute drive.
 
-### Phase 5: Release candidate
-Play Store build (signed .aab), Windows installer, crash reporting, store listing.
+### Phase 5: Multiplayer by district rooms
+Planned in detail once Phase 4 is done.
+
+### Phase 6: Polish and launch
+A signed Play Store build (.aab), a Windows download (itch.io), crash reporting and the store listing.
 - Functionality: install, update and uninstall work on a clean device, and there is a privacy notice.
 - Gameplay: a full playthrough by someone new to the game, with notes.
 - Performance: one hour of play with no crash, memory growth or overheating.
-
-### Phase 6: Multiplayer (later)
-Planned separately once Phase 5 ships.
 
 ## 5. Bug report template
 

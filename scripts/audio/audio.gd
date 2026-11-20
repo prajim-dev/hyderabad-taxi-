@@ -8,6 +8,7 @@ const OVERRIDE_DIR := "res://assets/audio/"
 var _cache := {}
 var _mutex := Mutex.new()
 var _warm_task := -1
+var _stop_warm := false
 var _amb_wanted := ""            # ambience asked for while its loop is still being made
 var _music_wanted := ""          # same for music
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -92,6 +93,8 @@ func _music_key(cue: String) -> String:
 
 func _warm_up() -> void:
 	for n in heavy_names():
+		if _stop_warm:
+			return
 		_mutex.lock()
 		var have: bool = _cache.has(n)
 		_mutex.unlock()
@@ -102,6 +105,14 @@ func _warm_up() -> void:
 		if not _cache.has(n):
 			_cache[n] = s
 		_mutex.unlock()
+
+
+func _exit_tree() -> void:
+	# the game is quitting: let the worker finish its current sound and stop
+	if _warm_task != -1:
+		_stop_warm = true
+		WorkerThreadPool.wait_for_task_completion(_warm_task)
+		_warm_task = -1
 
 
 ## True once every long loop has been made (tests wait on this).
