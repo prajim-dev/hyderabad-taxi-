@@ -19,6 +19,8 @@ var lane_offset := 2.2
 static var hazards: RoadHazards = null   # shared: traffic slows for speed breakers
 static var peds: PedestrianManager = null   # shared: traffic stops for people crossing
 static var make_way_for: Vehicle = null      # rush mode: traffic squeezes to the kerb for this car
+static var horn_from: Vehicle = null         # musical air horn: traffic ahead makes way for a few seconds
+static var horn_until := 0
 
 const KINDS := {
 	"auto": {"body": "auto", "mass": 380.0, "speed": 9.0, "weight": 0.45, "colors": {"body": "#3d8b3d", "top": "#f2c230", "trim": "#1d1a24"}, "r": 0.24},
@@ -116,8 +118,11 @@ func _physics_process(delta: float) -> void:
 	var left := Vector3(d.z, 0, -d.x)
 	var offset := lane_offset
 	var squeeze := false
-	if make_way_for and is_instance_valid(make_way_for):
-		var to_p := make_way_for.global_position - global_position
+	var pusher: Vehicle = make_way_for
+	if pusher == null and horn_from and Time.get_ticks_msec() < horn_until:
+		pusher = horn_from
+	if pusher and is_instance_valid(pusher):
+		var to_p := pusher.global_position - global_position
 		# the rushing taxi is close behind (or coming head-on): hug the kerb and ease off
 		if to_p.length() < 45.0 and absf(to_p.y) < 4.0:
 			squeeze = true

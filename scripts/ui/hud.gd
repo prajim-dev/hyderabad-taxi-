@@ -309,6 +309,29 @@ func set_limit(limit: int, over: bool) -> void:
 		_sign.queue_redraw()
 
 
+## An order or a fitting: the item's painted icon pops up over the speedo with
+## the line Sameer says, then floats away.
+func show_order(icon: String, text: String) -> void:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.add_child(FoodIcon.make(icon, 64.0))
+	var l := UIKit.label(text, 20, UIKit.PAPER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 420
+	box.add_child(l)
+	var panel := UIKit.panel(0.85)
+	panel.add_child(box)
+	UIKit.place(panel, Control.PRESET_CENTER_BOTTOM, Vector2(-260, -260), Vector2(520, 84))
+	get_child(0).add_child(panel)
+	panel.modulate.a = 0.0
+	var tw := panel.create_tween()
+	tw.tween_property(panel, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(2.6)
+	tw.parallel().tween_property(panel, "position:y", panel.position.y - 40.0, 0.6).set_delay(2.6)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(panel.queue_free)
+
+
 func set_rush(on: bool, why: String) -> void:
 	_rush_glow.visible = on
 	if on:

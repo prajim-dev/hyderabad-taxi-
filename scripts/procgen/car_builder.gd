@@ -96,6 +96,40 @@ static func build(body: String, colors: Dictionary, wheel_radius := 0.34, wheelb
 	return root
 
 
+## Garage add-ons bolted onto the taxi: bull bar, roof carrier with a suitcase,
+## amber fog lamps, chrome air horns, a dashboard garland.
+static func add_extras(root: Node3D, extras: Array, body: String, wheel_radius: float, wheelbase: float, track: float) -> void:
+	var L := wheelbase + 1.3
+	var W := track + 0.18
+	var ride := wheel_radius + 0.08
+	var roof: float = {"classic": ride + 1.52, "hatch": ride + 1.15, "sedan": ride + 1.1, "coupe": ride + 0.9}.get(body, ride + 1.2)
+	var dark := Paint.gouache(Color("#1d1a24"), 0.6)
+	var chrome := Paint.gouache(Color("#dedad0"), 0.9)
+	for id in extras:
+		match id:
+			"bull_bar":
+				for s in [-1, 1]:
+					Paint.part(root, Paint.cyl(0.04, 0.04, 0.55, 6), dark, Vector3(s * W * 0.3, ride + 0.35, -L * 0.5 - 0.16))
+				Paint.part(root, Paint.cyl(0.035, 0.035, W * 0.75, 6), dark, Vector3(0, ride + 0.6, -L * 0.5 - 0.16), Vector3(0, 0, PI / 2))
+				Paint.part(root, Paint.cyl(0.035, 0.035, W * 0.75, 6), dark, Vector3(0, ride + 0.22, -L * 0.5 - 0.18), Vector3(0, 0, PI / 2))
+			"roof_carrier":
+				for s in [-1, 1]:
+					Paint.part(root, Paint.box(Vector3(0.05, 0.05, L * 0.42)), dark, Vector3(s * W * 0.38, roof + 0.12, 0.05))
+				for z in [-0.35, 0.0, 0.35]:
+					Paint.part(root, Paint.box(Vector3(W * 0.8, 0.04, 0.05)), dark, Vector3(0, roof + 0.14, z * L * 0.4 + 0.05))
+				Paint.part(root, Paint.box(Vector3(W * 0.5, 0.3, 0.6)), Paint.gouache(Color("#8a2f2f"), 0.3), Vector3(0.05, roof + 0.32, 0.2))
+				Paint.part(root, Paint.box(Vector3(W * 0.52, 0.04, 0.08)), Paint.gouache(Color("#f2c230"), 0.4), Vector3(0.05, roof + 0.48, 0.2))
+			"fog_lamps":
+				for s in [-1, 1]:
+					Paint.part(root, Paint.sphere(0.09, 0.12, 8), Paint.glow(Color(1.0, 0.7, 0.2), 2.5), Vector3(s * W * 0.28, ride + 0.18, -L * 0.5 - 0.05))
+			"air_horn":
+				for s in [-1, 1]:
+					Paint.part(root, Paint.cyl(0.07, 0.025, 0.42, 8), chrome, Vector3(s * 0.16, roof + 0.07, -L * 0.18), Vector3(PI / 2, 0, 0))
+			"dash_charm":
+				Paint.part(root, Paint.sphere(0.05, -1.0, 6), Paint.gouache(Color("#f4f1ea"), 0.4), Vector3(0, roof - 0.42, -L * 0.18))
+				Paint.part(root, Paint.sphere(0.04, -1.0, 6), Paint.gouache(Color("#e8513a"), 0.4), Vector3(0.06, roof - 0.48, -L * 0.18))
+
+
 ## Light bar (red and blue halves the police script flashes) and POLICE lettering.
 static func _police_kit(root: Node3D, W: float, L: float, roof_y: float, z: float) -> void:
 	Paint.part(root, Paint.box(Vector3(W * 0.7, 0.08, 0.3)), Paint.gouache(Color("#1d1a24"), 0.4), Vector3(0, roof_y, z))

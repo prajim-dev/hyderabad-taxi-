@@ -132,6 +132,8 @@ static func make(name: String) -> AudioStreamWAV:
 			return _skid(rng)
 		"whistle":
 			return _whistle()
+		"air_horn":
+			return _arp([523.0, 659.0, 784.0, 659.0, 523.0], 0.16, 0.9)
 		"order":
 			return _arp([784.0, 988.0, 1175.0], 0.07, 0.5)
 		"glass":

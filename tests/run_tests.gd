@@ -247,6 +247,33 @@ func _ready() -> void:
 	check(int(bon.cred) == 2 and int(bon.cash) == 9 * 40 + 7 * 60, "near-miss combos pay cred and cash")
 	rush.queue_free()
 	tm.queue_free()
+	print("== garage and food")
+	var cdata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/city/hyderabad.json"))
+	var dishes: Dictionary = cdata.get("dishes", {})
+	var menus_ok := true
+	for svc in city.services:
+		if svc.type == "food":
+			var ids: Array = cdata.stop_menus.get(svc.food, [])
+			if ids.size() < 3:
+				menus_ok = false
+			for id in ids:
+				if not dishes.has(id) or not dishes[id].has("icon"):
+					menus_ok = false
+	check(menus_ok, "every food stop has a menu of 3+ dishes with icons")
+	var base_tough := float(DataDB.vehicle("ambassador_classic").toughness)
+	GameState.cosmetics["ambassador_classic"] = {"paint": "nizam_maroon", "extras": ["bull_bar", "roof_carrier", "fog_lamps", "air_horn", "cng_kit"]}
+	GameState.current_vehicle = "ambassador_classic"
+	var dressed := Vehicle.new()
+	add_child(dressed)
+	dressed.setup("ambassador_classic", {}, true)
+	check(float(dressed.stats.toughness) > base_tough and float(dressed.stats.fuel_burn) < float(DataDB.vehicle("ambassador_classic").fuel_burn), "add-ons change the car (bull bar, CNG)")
+	check(String(dressed.stats.colors.body) == "#6e1f2a", "paint job applied")
+	var plain := CarBuilder.build("classic", {}, 0.36, 2.9, 1.72)
+	check(dressed.visual.get_child_count() > plain.get_child_count() + 8, "add-ons are bolted on visibly")
+	plain.free()
+	check(is_equal_approx(GameState.addon_sum("tip"), 0.1) and GameState.has_addon("air_horn"), "add-on bonuses add up")
+	dressed.queue_free()
+	GameState.cosmetics = {}
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")

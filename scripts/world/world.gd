@@ -257,7 +257,9 @@ func _process(delta: float) -> void:
 	if GameState.time_of_day >= 24.0:
 		GameState.time_of_day -= 24.0
 		GameState.day += 1
-	GameState.energy = maxf(0.0, GameState.energy - delta * HOURS_PER_SECOND * 2.0)
+	# a chai or filter coffee keeps Sameer sharp for a while: tiredness creeps in at half speed
+	var alert := GameState.alert_until > GameState.time_of_day and GameState.alert_until - GameState.time_of_day < 6.0
+	GameState.energy = maxf(0.0, GameState.energy - delta * HOURS_PER_SECOND * (1.0 if alert else 2.0))
 	_apply_time()
 	cam.set_haze(clampf((25.0 - GameState.energy) / 25.0, 0.0, 1.0))
 	_save_timer += delta
@@ -295,7 +297,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("interact"):
 		_interact()
 	elif e.is_action_pressed("horn"):
-		Audio.play_at("horn", car, 0.0)
+		if GameState.has_addon("air_horn"):
+			Audio.play_at("air_horn", car, 0.0)
+			TrafficCar.horn_from = car
+			TrafficCar.horn_until = Time.get_ticks_msec() + 3000
+		else:
+			Audio.play_at("horn", car, 0.0)
 	elif e.is_action_pressed("reset_car"):
 		_reset_to_road()
 	elif e is InputEventMouseButton and e.pressed and not DisplayServer.is_touchscreen_available():
@@ -648,19 +655,38 @@ func _buy_fuel(amount: int, per: int) -> void:
 
 
 func _menu_food(s: Dictionary) -> void:
-	var foods: Dictionary = _city_data().get("foods", {})
-	var f: Dictionary = foods.get(s.food, {"name": "Snack", "price": 50, "energy": 15})
-	menu.open(s.name, "Sameer leans out of the window and orders.\n%s: +%d energy." % [f.name, int(f.energy)], [
-		["%s (%s)" % [f.name, UIKit.rupees(int(f.price))], func(): _buy_food(f)],
-		["Drive on", func(): menu.close()],
-	])
+	var data := _city_data()
+	var dishes: Dictionary = data.get("dishes", {})
+	var ids: Array = data.get("stop_menus", {}).get(s.food, [])
+	var opts := []
+	for id in ids:
+		var f: Dictionary = dishes.get(id, {})
+		if f.is_empty():
+			continue
+		var extra := "  · keeps you sharp" if f.has("alert") else ""
+		opts.append(["%s  %s  +%d energy%s" % [f.name, UIKit.rupees(int(f.price)), int(f.energy), extra], func(): _buy_food(id, f, false), GameState.cash >= int(f.price), f.get("icon", "")])
+	if not ids.is_empty():
+		var fav: Dictionary = dishes.get(ids[0], {})
+		opts.append(["Parcel: %s for the next passenger (%s)" % [String(fav.name), UIKit.rupees(int(fav.price))], func(): _buy_food(ids[0], fav, true), GameState.treat == "" and GameState.cash >= int(fav.price), fav.get("icon", "")])
+	opts.append(["Drive on", func(): menu.close()])
+	menu.open(s.name, "Sameer leans out of the window. The waiter is already there with a notepad.\nEnergy %d%%." % int(GameState.energy), opts)
 
 
-func _buy_food(f: Dictionary) -> void:
-	if GameState.spend(int(f.price), f.name):
+func _buy_food(id: String, f: Dictionary, treat: bool) -> void:
+	if not GameState.spend(int(f.price), f.name):
+		menu.close()
+		return
+	Audio.play("order")
+	if treat:
+		GameState.treat = id
+		hud.show_order(String(f.get("icon", "")), "Parcel: %s, for your next passenger" % f.name)
+	else:
 		GameState.energy = minf(100.0, GameState.energy + float(f.energy))
-		Story.report("service:food")
-		SaveSystem.autosave()
+		if f.has("alert"):
+			GameState.alert_until = GameState.time_of_day + float(f.alert)
+		hud.show_order(String(f.get("icon", "")), "\"%s\"" % f.get("line", f.name))
+	Story.report("service:food")
+	SaveSystem.autosave()
 	menu.close()
 
 
@@ -674,6 +700,8 @@ func _menu_garage(s: Dictionary) -> void:
 	var rc := _repair_cost()
 	opts.append(["Repair to 100%% (%s)" % UIKit.rupees(rc), func(): _garage_repair(rc), GameState.condition < 100.0])
 	opts.append(["Upgrades", func(): _menu_upgrades(s)])
+	opts.append(["Add-ons and extras", func(): _menu_addons(s)])
+	opts.append(["Paint shop (%s)" % UIKit.rupees(int(DataDB.addons.get("paint_price", 3000))), func(): _menu_paint(s)])
 	opts.append(["Buy or change car", func(): _menu_cars(s)])
 	opts.append(["%s insurance (%s)" % ["Insured ✓" if GameState.insurance else "Buy", UIKit.rupees(5000)], func(): _buy_insurance(), not GameState.insurance])
 	opts.append(["Drive on", func(): menu.close()])
@@ -681,6 +709,52 @@ func _menu_garage(s: Dictionary) -> void:
 	if GameState.has_flag("garage_burnt") and s.name.begins_with("Ustad"):
 		line = "The garage is a shell of burnt beams, but Rafiq still works by lantern light."
 	menu.open(s.name, "%s\nCar condition: %d%%." % [line, int(GameState.condition)], opts)
+
+
+func _menu_addons(s: Dictionary) -> void:
+	var opts := []
+	for a in DataDB.addons.get("addons", []):
+		var have := GameState.has_addon(a.id)
+		var label := "%s · %s" % [a.name, "fitted ✓" if have else UIKit.rupees(int(a.price))]
+		opts.append([label + "\n" + String(a.desc), func(): _buy_addon(a, s), not have and GameState.cash >= int(a.price), String(a.id)])
+	opts.append(["Back", func(): _menu_garage(s)])
+	menu.open("Add-ons", "Rafiq's nephew bolts on extras while you wait. Each car keeps its own.", opts)
+
+
+func _buy_addon(a: Dictionary, s: Dictionary) -> void:
+	if GameState.spend(int(a.price), a.name):
+		var vid := GameState.current_vehicle
+		var c: Dictionary = GameState.cosmetics.get(vid, {}).duplicate(true)
+		var extras: Array = c.get("extras", [])
+		extras.append(a.id)
+		c["extras"] = extras
+		GameState.cosmetics[vid] = c
+		Audio.play("knock")
+		_rebuild_car()
+		hud.show_order(String(a.id), "Fitted: %s" % a.name)
+		SaveSystem.autosave()
+	_menu_addons(s)
+
+
+func _menu_paint(s: Dictionary) -> void:
+	var price := int(DataDB.addons.get("paint_price", 3000))
+	var cur := GameState.paint_for(GameState.current_vehicle)
+	var opts := []
+	for p in DataDB.addons.get("paints", []):
+		opts.append(["%s%s" % [p.name, "  · current" if p.id == cur else ""], func(): _buy_paint(p, price, s), p.id != cur and GameState.cash >= price, "paint"])
+	opts.append(["Back", func(): _menu_garage(s)])
+	menu.open("Paint shop", "Fresh gouache-bright paint, dried under the shed fans in an hour.", opts)
+
+
+func _buy_paint(p: Dictionary, price: int, s: Dictionary) -> void:
+	if GameState.spend(price, "Paint: %s" % p.name):
+		var vid := GameState.current_vehicle
+		var c: Dictionary = GameState.cosmetics.get(vid, {}).duplicate(true)
+		c["paint"] = p.id
+		GameState.cosmetics[vid] = c
+		_rebuild_car()
+		SaveSystem.autosave()
+	_menu_paint(s)
 
 
 func _garage_repair(cost: int) -> void:

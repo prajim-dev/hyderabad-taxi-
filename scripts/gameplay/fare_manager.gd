@@ -25,6 +25,7 @@ var safety: RideSafety
 var _road := {}
 var _road_t := 0.0
 var _complain_t := 0.0
+var _dish_cache := {}
 
 
 func setup(c: CityBuilder, player: Vehicle) -> void:
@@ -213,8 +214,15 @@ func _board(h: Node3D) -> void:
 	safety = RideSafety.new()
 	safety.setup(String(info.get("wants", "")), float(info.get("comfort", 0.5)))
 	safety.event.connect(_on_safety_event)
+	safety.calm = 1.0 + GameState.addon_sum("calm")
 	state["safety"] = safety.score
 	state["stars"] = 5
+	# a parcel of food bought for whoever got in next: they love it
+	if GameState.treat != "":
+		var dish: Dictionary = _dishes().get(GameState.treat, {})
+		state["treat"] = String(dish.get("name", "a snack"))
+		GameState.treat = ""
+		passenger_line.emit(pname, "For me? %s! Bhai, you are too good." % state.treat)
 	hails.erase(h)
 	h.queue_free()
 	dest_marker.global_position = dest
@@ -223,6 +231,14 @@ func _board(h: Node3D) -> void:
 	_say("pickup")
 	_chat_timer = rng.randf_range(15.0, 25.0)
 	fare_changed.emit(state)
+
+
+func _dishes() -> Dictionary:
+	if _dish_cache.is_empty():
+		var c = JSON.parse_string(FileAccess.get_file_as_string("res://data/city/hyderabad.json"))
+		if c is Dictionary:
+			_dish_cache = c.get("dishes", {})
+	return _dish_cache
 
 
 func _pick_destination(type: String, from: Vector3) -> Array:
@@ -253,10 +269,11 @@ func _update_ride(delta: float) -> void:
 	var comfort_k := float(info.get("comfort", 0.5))
 	# rough driving annoys sensitive passengers
 	var lat := car.angular_velocity.y * car.speed
+	var soft := 1.0 - clampf(GameState.addon_sum("comfort"), 0.0, 0.6)   # seat covers
 	if absf(lat) > 9.0:
-		state.comfort = maxf(0.0, state.comfort - delta * 0.08 * comfort_k)
+		state.comfort = maxf(0.0, state.comfort - delta * 0.08 * comfort_k * soft)
 	if info.get("wants", "") in ["gentle", "smooth", "safe"] and car.speed_kmh > 75.0:
-		state.comfort = maxf(0.0, state.comfort - delta * 0.04)
+		state.comfort = maxf(0.0, state.comfort - delta * 0.04 * soft)
 	_road_t -= delta
 	if _road_t <= 0.0:
 		_road_t = 0.2
@@ -355,7 +372,13 @@ func _arrive() -> void:
 	if info.get("wants", "") == "on_time" and not on_time:
 		fare *= 0.7
 	var tip_share: float = float(info.get("tip", 0.1)) * state.comfort * (safety.tip_factor() if safety else 1.0)
-	var tip: float = base * tip_share * (1.0 if on_time else 0.2)
+	# extras: music, roof carrier, fog lamps at night, a treat on the back seat
+	var tip_k := 1.0 + GameState.addon_sum("tip")
+	if GameState.time_of_day >= 19.0 or GameState.time_of_day < 6.0:
+		tip_k += GameState.addon_sum("night_tip")
+	if state.has("treat"):
+		tip_k += 0.5
+	var tip: float = base * tip_share * tip_k * (1.0 if on_time else 0.2)
 	var stars: int = safety.stars() if safety else 5
 	if not on_time:
 		stars = maxi(1, stars - 1)

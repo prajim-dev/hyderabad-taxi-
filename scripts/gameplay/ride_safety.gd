@@ -25,6 +25,7 @@ var limit := 40                 # current posted limit (km/h)
 var over_limit := false
 var wrong_side := false
 var off_road := false
+var calm := 1.0                 # dashboard charm: points come back faster
 
 var _prev_vel := Vector3.ZERO
 var _have_prev := false
@@ -123,7 +124,7 @@ func update(car: Vehicle, road: Dictionary, delta: float) -> void:
 	if clean and kmh > 5.0:
 		_clean_t += delta
 		if _clean_t > 3.0:
-			score = minf(100.0, score + delta * 0.25)
+			score = minf(100.0, score + delta * 0.25 * calm)
 	else:
 		_clean_t = 0.0
 

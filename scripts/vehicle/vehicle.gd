@@ -60,6 +60,8 @@ func setup(id: String, parts := {}, player := false) -> void:
 	vehicle_id = id
 	is_player = player
 	stats = apply_parts(DataDB.vehicle(id).duplicate(true), parts)
+	if player:
+		apply_cosmetics(stats, id)
 	abs_tc = parts.get("electronics", "") == "elec_abs_tc"
 	mass = float(stats.mass)
 	_drive_front = stats.get("body", "") == "hatch"
@@ -80,6 +82,24 @@ func setup(id: String, parts := {}, player := false) -> void:
 	physics_material_override.bounce = 0.25   # crashes bounce, they don't crumple
 	_build()
 	body_entered.connect(_on_body_entered)
+
+
+## The player's paint job and garage add-ons: colours, extra stats, and the
+## list of extras CarBuilder bolts on.
+static func apply_cosmetics(s: Dictionary, vehicle_id: String) -> void:
+	var paint := DataDB.paint(GameState.paint_for(vehicle_id))
+	if not paint.is_empty():
+		var cols: Dictionary = s.get("colors", {}).duplicate()
+		cols["body"] = paint.body
+		cols["top"] = paint.top
+		s["colors"] = cols
+	var extras: Array = GameState.addons_for(vehicle_id)
+	s["extras"] = extras.duplicate()
+	for id in extras:
+		var a := DataDB.addon(id)
+		for k in a.get("mul", {}):
+			if s.has(k):
+				s[k] = float(s[k]) * float(a.mul[k])
 
 
 static func apply_parts(base: Dictionary, parts: Dictionary) -> Dictionary:
@@ -103,6 +123,8 @@ func _build() -> void:
 	var wb := float(stats.wheelbase)
 	var tr := float(stats.track)
 	visual = CarBuilder.build(stats.get("body", "sedan"), stats.get("colors", {}), r, wb, tr)
+	if stats.has("extras"):
+		CarBuilder.add_extras(visual, stats.extras, stats.get("body", "sedan"), r, wb, tr)
 	add_child(visual)
 	_wheel_pivots = visual.get_meta("wheels")
 	_wheel_local.clear()

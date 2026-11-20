@@ -12,6 +12,7 @@ var services := []
 var story := {}
 var missions := []
 var people := {}                # pedestrian types (data/city/people.json)
+var addons := {}                # garage add-ons and paints
 
 
 func _ready() -> void:
@@ -27,6 +28,7 @@ func _ready() -> void:
 	story = _load("res://data/story/story.json", {})
 	missions = _load("res://data/missions/missions.json", [])
 	people = _load("res://data/city/people.json", {})
+	addons = _load("res://data/upgrades/addons.json", {})
 
 
 func _load(path: String, fallback):
@@ -61,3 +63,17 @@ func rival(id: String) -> Dictionary:
 
 func rivals_of_crew(crew_id: String) -> Array:
 	return rivals.filter(func(rv): return rv.crew == crew_id)
+
+
+func addon(id: String) -> Dictionary:
+	for a in addons.get("addons", []):
+		if a.id == id:
+			return a
+	return {}
+
+
+func paint(id: String) -> Dictionary:
+	for p in addons.get("paints", []):
+		if p.id == id:
+			return p
+	return {}

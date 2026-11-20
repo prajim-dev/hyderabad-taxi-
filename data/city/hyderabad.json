@@ -1,104 +1,960 @@
 {
-  "_note": "Condensed, fictionalised Hyderabad. Units are metres before 'scale'. x = east, z = south (north is -z). District layouts are generated from 'style'; when OSM extracts exist in data/city/osm/<id>.json the builder uses their real road network instead.",
-  "scale": 2.0,
-  "districts": [
-    {"id": "old_city", "name": "Old City · Charminar", "center": [0, 600], "radius": 230, "style": "heritage",
-     "grid": 34, "heights": [6, 15], "palette": ["#e8a3a6", "#a9d6b9", "#f1e3c6", "#8fb3d9", "#d9b77e", "#f2c57c", "#9fc9c5", "#c9a7d6"],
-     "landmarks": ["charminar", "mecca_masjid", "gulzar_houz", "laad_bazaar"], "ambience": "bazaar",
-     "crew": "old_city_runners", "unlocked": true,
-     "blurb": "Narrow lanes, bazaars, Irani cafés and the Charminar at the heart of it all."},
-    {"id": "tank_bund", "name": "Tank Bund · Hussain Sagar", "center": [80, -150], "radius": 260, "style": "lakefront",
-     "grid": 60, "heights": [8, 24], "palette": ["#f1e3c6", "#d8d2c4", "#c7d7e0", "#e9d5b7"],
-     "landmarks": ["hussain_sagar", "buddha_statue", "birla_mandir", "necklace_road"], "ambience": "lake",
-     "crew": null, "unlocked": true,
-     "blurb": "The lakefront boulevard. Sunset sprints past the Buddha statue."},
-    {"id": "secunderabad", "name": "Secunderabad", "center": [480, -520], "radius": 220, "style": "colonial",
-     "grid": 46, "heights": [8, 20], "palette": ["#e0b48a", "#f1e3c6", "#c97f5e", "#d8c7a0"],
-     "landmarks": ["clock_tower", "railway_station", "paradise_junction"], "ambience": "railway",
-     "crew": null, "unlocked": true,
-     "blurb": "Clock Tower, the railway station and the busiest fares in the twin cities."},
-    {"id": "banjara_hills", "name": "Banjara Hills", "center": [-380, -60], "radius": 220, "style": "hills",
-     "grid": 70, "heights": [6, 18], "palette": ["#f4f1ea", "#e6dccb", "#cfd8d3", "#f0e0c8"],
-     "landmarks": ["kbr_park"], "ambience": "upscale",
-     "crew": "banjara_elite", "unlocked": false,
-     "blurb": "Winding roads, upscale cafés and collectors' supercars."},
-    {"id": "jubilee_hills", "name": "Jubilee Hills", "center": [-640, -220], "radius": 220, "style": "hills",
-     "grid": 72, "heights": [6, 16], "palette": ["#f4f1ea", "#e3e0d6", "#d9cbb4", "#c9d3cf"],
-     "landmarks": ["checkpost"], "ambience": "upscale",
-     "crew": "jubilee_outlaws", "unlocked": false,
-     "blurb": "Underground garages and high-stakes night races in the hills."},
-    {"id": "madhapur", "name": "Madhapur", "center": [-920, -260], "radius": 200, "style": "tech",
-     "grid": 58, "heights": [18, 60], "palette": ["#c8d6e2", "#aac3d6", "#e7ecef", "#9fb8c9"],
-     "landmarks": ["durgam_cheruvu", "cable_bridge"], "ambience": "tech",
-     "crew": "madhapur_syndicate", "unlocked": false,
-     "blurb": "Tech crowds, the cable bridge over Durgam Cheruvu and precision racers."},
-    {"id": "hitec_city", "name": "HITEC City", "center": [-1100, -500], "radius": 220, "style": "tech",
-     "grid": 64, "heights": [24, 80], "palette": ["#b7cbe0", "#9ab3cc", "#dfe7ee", "#a6c1d1"],
-     "landmarks": ["cyber_towers", "mindspace"], "ambience": "tech",
-     "crew": null, "unlocked": false,
-     "blurb": "Glass towers, wide roads and corporate rivals."},
-    {"id": "gachibowli", "name": "Gachibowli", "center": [-1180, 160], "radius": 230, "style": "campus",
-     "grid": 80, "heights": [10, 40], "palette": ["#d6dde3", "#e9e4d8", "#c1cfd9"],
-     "landmarks": ["stadium"], "ambience": "open_roads",
-     "crew": "gachibowli_circuit", "unlocked": false,
-     "blurb": "Open roads, the stadium and professional-style racing."},
-    {"id": "financial_district", "name": "Financial District", "center": [-1360, 480], "radius": 220, "style": "tech",
-     "grid": 70, "heights": [30, 100], "palette": ["#a9bfd3", "#cfdbe6", "#8ea7bd"],
-     "landmarks": ["fd_towers"], "ambience": "tech",
-     "crew": "hyderabad_legends", "unlocked": false,
-     "blurb": "Elite racing among the city's tallest towers."},
-    {"id": "golconda", "name": "Golconda", "center": [-660, 420], "radius": 190, "style": "fort",
-     "grid": 50, "heights": [4, 9], "palette": ["#cdb48f", "#bfa27a", "#e1cfae"],
-     "landmarks": ["golconda_fort", "qutb_shahi_tombs"], "ambience": "fort",
-     "crew": null, "unlocked": true,
-     "blurb": "Fort walls, ancient tombs and hill-climb story missions."}
-  ],
-  "roads": [
-    {"id": "pathergatti", "name": "Pathergatti Road", "width": 14, "points": [[0, 600], [40, 380], [80, 120]]},
-    {"id": "tank_bund_road", "name": "Tank Bund Road", "width": 16, "points": [[80, 120], [230, -110], [300, -320], [480, -520]]},
-    {"id": "necklace_road", "name": "Necklace Road", "width": 14, "points": [[80, 120], [-60, -40], [-80, -260], [60, -380], [300, -320]]},
-    {"id": "road_no_1", "name": "Banjara Hills Road No. 1", "width": 14, "points": [[-60, -40], [-380, -60], [-640, -220]]},
-    {"id": "jubilee_to_madhapur", "name": "Jubilee Hills Road No. 36", "width": 14, "points": [[-640, -220], [-920, -260], [-1100, -500]]},
-    {"id": "hitec_to_gachibowli", "name": "Old Mumbai Highway", "width": 18, "points": [[-1100, -500], [-1250, -150], [-1180, 160], [-1360, 480]]},
-    {"id": "pvnr_expressway", "name": "PVNR Expressway", "width": 16, "elevated": 9, "points": [[-60, 320], [-280, 360], [-460, 380]]},
-    {"id": "mehdipatnam_golconda", "name": "Golconda Fort Road", "width": 12, "points": [[-460, 380], [-660, 420]]},
-    {"id": "golconda_gachibowli", "name": "Gachibowli Road", "width": 14, "points": [[-660, 420], [-900, 300], [-1180, 160]]},
-    {"id": "old_city_to_pvnr", "name": "Lakdi-ka-pul Road", "width": 14, "points": [[0, 600], [-60, 320], [80, 120]]},
-    {"id": "orr", "name": "Outer Ring Road", "width": 20, "loop": true,
-     "points": [[-1600, -800], [-400, -950], [700, -800], [900, -200], [800, 700], [200, 950], [-900, 900], [-1650, 700], [-1700, 0]]},
-    {"id": "orr_link_fd", "name": "Financial District ORR link", "width": 16, "points": [[-1360, 480], [-1650, 700]]},
-    {"id": "orr_link_sec", "name": "Secunderabad ORR link", "width": 16, "points": [[480, -520], [700, -800]]},
-    {"id": "orr_link_oc", "name": "Old City ORR link", "width": 16, "points": [[0, 600], [200, 950]]}
-  ],
-  "services": [
-    {"type": "fuel", "name": "Charminar Fuels", "district": "old_city", "offset": [70, -110]},
-    {"type": "food", "name": "Nimrah-style Irani Café", "district": "old_city", "offset": [-40, -60], "food": "irani_chai"},
-    {"type": "food", "name": "Shah Ghouse-style Biryani House", "district": "old_city", "offset": [90, 60], "food": "biryani"},
-    {"type": "garage", "name": "Ustad Rafiq Motors", "district": "old_city", "offset": [-120, 40]},
-    {"type": "home", "name": "Home (Sameer's house)", "district": "old_city", "offset": [-160, 140]},
-    {"type": "hospital", "name": "Osmania-style General Hospital", "district": "old_city", "offset": [60, -190]},
-    {"type": "safehouse", "name": "Imran's place (safe house)", "district": "old_city", "offset": [150, 150]},
-    {"type": "fuel", "name": "Tank Bund Fuel Point", "district": "tank_bund", "offset": [140, 120]},
-    {"type": "food", "name": "Necklace Road corn cart", "district": "tank_bund", "offset": [-140, 40], "food": "bhutta"},
-    {"type": "fuel", "name": "Paradise Fuels", "district": "secunderabad", "offset": [60, 80]},
-    {"type": "food", "name": "Paradise-style Biryani", "district": "secunderabad", "offset": [-60, 40], "food": "biryani"},
-    {"type": "food", "name": "Banjara Café", "district": "banjara_hills", "offset": [40, 60], "food": "cafe"},
-    {"type": "fuel", "name": "Road No. 1 Fuels", "district": "banjara_hills", "offset": [-60, -40]},
-    {"type": "garage", "name": "Jubilee Underground Garage", "district": "jubilee_hills", "offset": [50, 30]},
-    {"type": "food", "name": "Madhapur tiffin centre", "district": "madhapur", "offset": [40, 60], "food": "tiffin"},
-    {"type": "fuel", "name": "Cyber Fuels", "district": "hitec_city", "offset": [80, 80]},
-    {"type": "food", "name": "HITEC food court", "district": "hitec_city", "offset": [-70, 40], "food": "tiffin"},
-    {"type": "fuel", "name": "Gachibowli Fuels", "district": "gachibowli", "offset": [-60, 60]},
-    {"type": "hospital", "name": "Gachibowli Hospital", "district": "gachibowli", "offset": [80, -40]},
-    {"type": "food", "name": "Golconda chai stall", "district": "golconda", "offset": [60, 40], "food": "irani_chai"},
-    {"type": "fuel", "name": "FD Fuels", "district": "financial_district", "offset": [60, -60]}
-  ],
-  "foods": {
-    "irani_chai": {"name": "Irani chai and Osmania biscuits", "price": 40, "energy": 18},
-    "biryani": {"name": "Hyderabadi dum biryani", "price": 220, "energy": 60},
-    "bhutta": {"name": "Roasted corn on the cob", "price": 30, "energy": 12},
-    "cafe": {"name": "Cold coffee and sandwich", "price": 180, "energy": 35},
-    "tiffin": {"name": "Idli, dosa and filter coffee", "price": 90, "energy": 35}
+ "_note": "Condensed, fictionalised Hyderabad. Units are metres before 'scale'. x = east, z = south (north is -z). District layouts are generated from 'style'; when OSM extracts exist in data/city/osm/<id>.json the builder uses their real road network instead.",
+ "scale": 2.0,
+ "districts": [
+  {
+   "id": "old_city",
+   "name": "Old City · Charminar",
+   "center": [
+    0,
+    600
+   ],
+   "radius": 230,
+   "style": "heritage",
+   "grid": 34,
+   "heights": [
+    6,
+    15
+   ],
+   "palette": [
+    "#e8a3a6",
+    "#a9d6b9",
+    "#f1e3c6",
+    "#8fb3d9",
+    "#d9b77e",
+    "#f2c57c",
+    "#9fc9c5",
+    "#c9a7d6"
+   ],
+   "landmarks": [
+    "charminar",
+    "mecca_masjid",
+    "gulzar_houz",
+    "laad_bazaar"
+   ],
+   "ambience": "bazaar",
+   "crew": "old_city_runners",
+   "unlocked": true,
+   "blurb": "Narrow lanes, bazaars, Irani cafés and the Charminar at the heart of it all."
   },
-  "fuel_price_per_percent": 6
+  {
+   "id": "tank_bund",
+   "name": "Tank Bund · Hussain Sagar",
+   "center": [
+    80,
+    -150
+   ],
+   "radius": 260,
+   "style": "lakefront",
+   "grid": 60,
+   "heights": [
+    8,
+    24
+   ],
+   "palette": [
+    "#f1e3c6",
+    "#d8d2c4",
+    "#c7d7e0",
+    "#e9d5b7"
+   ],
+   "landmarks": [
+    "hussain_sagar",
+    "buddha_statue",
+    "birla_mandir",
+    "necklace_road"
+   ],
+   "ambience": "lake",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "The lakefront boulevard. Sunset sprints past the Buddha statue."
+  },
+  {
+   "id": "secunderabad",
+   "name": "Secunderabad",
+   "center": [
+    480,
+    -520
+   ],
+   "radius": 220,
+   "style": "colonial",
+   "grid": 46,
+   "heights": [
+    8,
+    20
+   ],
+   "palette": [
+    "#e0b48a",
+    "#f1e3c6",
+    "#c97f5e",
+    "#d8c7a0"
+   ],
+   "landmarks": [
+    "clock_tower",
+    "railway_station",
+    "paradise_junction"
+   ],
+   "ambience": "railway",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "Clock Tower, the railway station and the busiest fares in the twin cities."
+  },
+  {
+   "id": "banjara_hills",
+   "name": "Banjara Hills",
+   "center": [
+    -380,
+    -60
+   ],
+   "radius": 220,
+   "style": "hills",
+   "grid": 70,
+   "heights": [
+    6,
+    18
+   ],
+   "palette": [
+    "#f4f1ea",
+    "#e6dccb",
+    "#cfd8d3",
+    "#f0e0c8"
+   ],
+   "landmarks": [
+    "kbr_park"
+   ],
+   "ambience": "upscale",
+   "crew": "banjara_elite",
+   "unlocked": false,
+   "blurb": "Winding roads, upscale cafés and collectors' supercars."
+  },
+  {
+   "id": "jubilee_hills",
+   "name": "Jubilee Hills",
+   "center": [
+    -640,
+    -220
+   ],
+   "radius": 220,
+   "style": "hills",
+   "grid": 72,
+   "heights": [
+    6,
+    16
+   ],
+   "palette": [
+    "#f4f1ea",
+    "#e3e0d6",
+    "#d9cbb4",
+    "#c9d3cf"
+   ],
+   "landmarks": [
+    "checkpost"
+   ],
+   "ambience": "upscale",
+   "crew": "jubilee_outlaws",
+   "unlocked": false,
+   "blurb": "Underground garages and high-stakes night races in the hills."
+  },
+  {
+   "id": "madhapur",
+   "name": "Madhapur",
+   "center": [
+    -920,
+    -260
+   ],
+   "radius": 200,
+   "style": "tech",
+   "grid": 58,
+   "heights": [
+    18,
+    60
+   ],
+   "palette": [
+    "#c8d6e2",
+    "#aac3d6",
+    "#e7ecef",
+    "#9fb8c9"
+   ],
+   "landmarks": [
+    "durgam_cheruvu",
+    "cable_bridge"
+   ],
+   "ambience": "tech",
+   "crew": "madhapur_syndicate",
+   "unlocked": false,
+   "blurb": "Tech crowds, the cable bridge over Durgam Cheruvu and precision racers."
+  },
+  {
+   "id": "hitec_city",
+   "name": "HITEC City",
+   "center": [
+    -1100,
+    -500
+   ],
+   "radius": 220,
+   "style": "tech",
+   "grid": 64,
+   "heights": [
+    24,
+    80
+   ],
+   "palette": [
+    "#b7cbe0",
+    "#9ab3cc",
+    "#dfe7ee",
+    "#a6c1d1"
+   ],
+   "landmarks": [
+    "cyber_towers",
+    "mindspace"
+   ],
+   "ambience": "tech",
+   "crew": null,
+   "unlocked": false,
+   "blurb": "Glass towers, wide roads and corporate rivals."
+  },
+  {
+   "id": "gachibowli",
+   "name": "Gachibowli",
+   "center": [
+    -1180,
+    160
+   ],
+   "radius": 230,
+   "style": "campus",
+   "grid": 80,
+   "heights": [
+    10,
+    40
+   ],
+   "palette": [
+    "#d6dde3",
+    "#e9e4d8",
+    "#c1cfd9"
+   ],
+   "landmarks": [
+    "stadium"
+   ],
+   "ambience": "open_roads",
+   "crew": "gachibowli_circuit",
+   "unlocked": false,
+   "blurb": "Open roads, the stadium and professional-style racing."
+  },
+  {
+   "id": "financial_district",
+   "name": "Financial District",
+   "center": [
+    -1360,
+    480
+   ],
+   "radius": 220,
+   "style": "tech",
+   "grid": 70,
+   "heights": [
+    30,
+    100
+   ],
+   "palette": [
+    "#a9bfd3",
+    "#cfdbe6",
+    "#8ea7bd"
+   ],
+   "landmarks": [
+    "fd_towers"
+   ],
+   "ambience": "tech",
+   "crew": "hyderabad_legends",
+   "unlocked": false,
+   "blurb": "Elite racing among the city's tallest towers."
+  },
+  {
+   "id": "golconda",
+   "name": "Golconda",
+   "center": [
+    -660,
+    420
+   ],
+   "radius": 190,
+   "style": "fort",
+   "grid": 50,
+   "heights": [
+    4,
+    9
+   ],
+   "palette": [
+    "#cdb48f",
+    "#bfa27a",
+    "#e1cfae"
+   ],
+   "landmarks": [
+    "golconda_fort",
+    "qutb_shahi_tombs"
+   ],
+   "ambience": "fort",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "Fort walls, ancient tombs and hill-climb story missions."
+  }
+ ],
+ "roads": [
+  {
+   "id": "pathergatti",
+   "name": "Pathergatti Road",
+   "width": 14,
+   "points": [
+    [
+     0,
+     600
+    ],
+    [
+     40,
+     380
+    ],
+    [
+     80,
+     120
+    ]
+   ]
+  },
+  {
+   "id": "tank_bund_road",
+   "name": "Tank Bund Road",
+   "width": 16,
+   "points": [
+    [
+     80,
+     120
+    ],
+    [
+     230,
+     -110
+    ],
+    [
+     300,
+     -320
+    ],
+    [
+     480,
+     -520
+    ]
+   ]
+  },
+  {
+   "id": "necklace_road",
+   "name": "Necklace Road",
+   "width": 14,
+   "points": [
+    [
+     80,
+     120
+    ],
+    [
+     -60,
+     -40
+    ],
+    [
+     -80,
+     -260
+    ],
+    [
+     60,
+     -380
+    ],
+    [
+     300,
+     -320
+    ]
+   ]
+  },
+  {
+   "id": "road_no_1",
+   "name": "Banjara Hills Road No. 1",
+   "width": 14,
+   "points": [
+    [
+     -60,
+     -40
+    ],
+    [
+     -380,
+     -60
+    ],
+    [
+     -640,
+     -220
+    ]
+   ]
+  },
+  {
+   "id": "jubilee_to_madhapur",
+   "name": "Jubilee Hills Road No. 36",
+   "width": 14,
+   "points": [
+    [
+     -640,
+     -220
+    ],
+    [
+     -920,
+     -260
+    ],
+    [
+     -1100,
+     -500
+    ]
+   ]
+  },
+  {
+   "id": "hitec_to_gachibowli",
+   "name": "Old Mumbai Highway",
+   "width": 18,
+   "points": [
+    [
+     -1100,
+     -500
+    ],
+    [
+     -1250,
+     -150
+    ],
+    [
+     -1180,
+     160
+    ],
+    [
+     -1360,
+     480
+    ]
+   ]
+  },
+  {
+   "id": "pvnr_expressway",
+   "name": "PVNR Expressway",
+   "width": 16,
+   "elevated": 9,
+   "points": [
+    [
+     -60,
+     320
+    ],
+    [
+     -280,
+     360
+    ],
+    [
+     -460,
+     380
+    ]
+   ]
+  },
+  {
+   "id": "mehdipatnam_golconda",
+   "name": "Golconda Fort Road",
+   "width": 12,
+   "points": [
+    [
+     -460,
+     380
+    ],
+    [
+     -660,
+     420
+    ]
+   ]
+  },
+  {
+   "id": "golconda_gachibowli",
+   "name": "Gachibowli Road",
+   "width": 14,
+   "points": [
+    [
+     -660,
+     420
+    ],
+    [
+     -900,
+     300
+    ],
+    [
+     -1180,
+     160
+    ]
+   ]
+  },
+  {
+   "id": "old_city_to_pvnr",
+   "name": "Lakdi-ka-pul Road",
+   "width": 14,
+   "points": [
+    [
+     0,
+     600
+    ],
+    [
+     -60,
+     320
+    ],
+    [
+     80,
+     120
+    ]
+   ]
+  },
+  {
+   "id": "orr",
+   "name": "Outer Ring Road",
+   "width": 20,
+   "loop": true,
+   "points": [
+    [
+     -1600,
+     -800
+    ],
+    [
+     -400,
+     -950
+    ],
+    [
+     700,
+     -800
+    ],
+    [
+     900,
+     -200
+    ],
+    [
+     800,
+     700
+    ],
+    [
+     200,
+     950
+    ],
+    [
+     -900,
+     900
+    ],
+    [
+     -1650,
+     700
+    ],
+    [
+     -1700,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "orr_link_fd",
+   "name": "Financial District ORR link",
+   "width": 16,
+   "points": [
+    [
+     -1360,
+     480
+    ],
+    [
+     -1650,
+     700
+    ]
+   ]
+  },
+  {
+   "id": "orr_link_sec",
+   "name": "Secunderabad ORR link",
+   "width": 16,
+   "points": [
+    [
+     480,
+     -520
+    ],
+    [
+     700,
+     -800
+    ]
+   ]
+  },
+  {
+   "id": "orr_link_oc",
+   "name": "Old City ORR link",
+   "width": 16,
+   "points": [
+    [
+     0,
+     600
+    ],
+    [
+     200,
+     950
+    ]
+   ]
+  }
+ ],
+ "services": [
+  {
+   "type": "fuel",
+   "name": "Charminar Fuels",
+   "district": "old_city",
+   "offset": [
+    70,
+    -110
+   ]
+  },
+  {
+   "type": "food",
+   "name": "Nimrah-style Irani Café",
+   "district": "old_city",
+   "offset": [
+    -40,
+    -60
+   ],
+   "food": "irani_chai"
+  },
+  {
+   "type": "food",
+   "name": "Shah Ghouse-style Biryani House",
+   "district": "old_city",
+   "offset": [
+    90,
+    60
+   ],
+   "food": "biryani"
+  },
+  {
+   "type": "garage",
+   "name": "Ustad Rafiq Motors",
+   "district": "old_city",
+   "offset": [
+    -120,
+    40
+   ]
+  },
+  {
+   "type": "home",
+   "name": "Home (Sameer's house)",
+   "district": "old_city",
+   "offset": [
+    -160,
+    140
+   ]
+  },
+  {
+   "type": "hospital",
+   "name": "Osmania-style General Hospital",
+   "district": "old_city",
+   "offset": [
+    60,
+    -190
+   ]
+  },
+  {
+   "type": "safehouse",
+   "name": "Imran's place (safe house)",
+   "district": "old_city",
+   "offset": [
+    150,
+    150
+   ]
+  },
+  {
+   "type": "fuel",
+   "name": "Tank Bund Fuel Point",
+   "district": "tank_bund",
+   "offset": [
+    140,
+    120
+   ]
+  },
+  {
+   "type": "food",
+   "name": "Necklace Road corn cart",
+   "district": "tank_bund",
+   "offset": [
+    -140,
+    40
+   ],
+   "food": "bhutta"
+  },
+  {
+   "type": "fuel",
+   "name": "Paradise Fuels",
+   "district": "secunderabad",
+   "offset": [
+    60,
+    80
+   ]
+  },
+  {
+   "type": "food",
+   "name": "Paradise-style Biryani",
+   "district": "secunderabad",
+   "offset": [
+    -60,
+    40
+   ],
+   "food": "biryani"
+  },
+  {
+   "type": "food",
+   "name": "Banjara Café",
+   "district": "banjara_hills",
+   "offset": [
+    40,
+    60
+   ],
+   "food": "cafe"
+  },
+  {
+   "type": "fuel",
+   "name": "Road No. 1 Fuels",
+   "district": "banjara_hills",
+   "offset": [
+    -60,
+    -40
+   ]
+  },
+  {
+   "type": "garage",
+   "name": "Jubilee Underground Garage",
+   "district": "jubilee_hills",
+   "offset": [
+    50,
+    30
+   ]
+  },
+  {
+   "type": "food",
+   "name": "Madhapur tiffin centre",
+   "district": "madhapur",
+   "offset": [
+    40,
+    60
+   ],
+   "food": "tiffin"
+  },
+  {
+   "type": "fuel",
+   "name": "Cyber Fuels",
+   "district": "hitec_city",
+   "offset": [
+    80,
+    80
+   ]
+  },
+  {
+   "type": "food",
+   "name": "HITEC food court",
+   "district": "hitec_city",
+   "offset": [
+    -70,
+    40
+   ],
+   "food": "tiffin"
+  },
+  {
+   "type": "fuel",
+   "name": "Gachibowli Fuels",
+   "district": "gachibowli",
+   "offset": [
+    -60,
+    60
+   ]
+  },
+  {
+   "type": "hospital",
+   "name": "Gachibowli Hospital",
+   "district": "gachibowli",
+   "offset": [
+    80,
+    -40
+   ]
+  },
+  {
+   "type": "food",
+   "name": "Golconda chai stall",
+   "district": "golconda",
+   "offset": [
+    60,
+    40
+   ],
+   "food": "irani_chai"
+  },
+  {
+   "type": "fuel",
+   "name": "FD Fuels",
+   "district": "financial_district",
+   "offset": [
+    60,
+    -60
+   ]
+  }
+ ],
+ "foods": {
+  "irani_chai": {
+   "name": "Irani chai and Osmania biscuits",
+   "price": 40,
+   "energy": 18
+  },
+  "biryani": {
+   "name": "Hyderabadi dum biryani",
+   "price": 220,
+   "energy": 60
+  },
+  "bhutta": {
+   "name": "Roasted corn on the cob",
+   "price": 30,
+   "energy": 12
+  },
+  "cafe": {
+   "name": "Cold coffee and sandwich",
+   "price": 180,
+   "energy": 35
+  },
+  "tiffin": {
+   "name": "Idli, dosa and filter coffee",
+   "price": 90,
+   "energy": 35
+  }
+ },
+ "fuel_price_per_percent": 6,
+ "dishes": {
+  "irani_chai": {
+   "name": "Irani chai",
+   "price": 20,
+   "energy": 10,
+   "icon": "chai",
+   "alert": 2.0,
+   "line": "Ek chai, kadak! And make it quick, bhai."
+  },
+  "osmania": {
+   "name": "Osmania biscuits",
+   "price": 20,
+   "energy": 6,
+   "icon": "biscuit",
+   "line": "A packet of Osmania, the salty-sweet ones."
+  },
+  "bun_maska": {
+   "name": "Bun maska",
+   "price": 30,
+   "energy": 10,
+   "icon": "bun",
+   "line": "Bun maska, extra butter."
+  },
+  "lukhmi": {
+   "name": "Lukhmi (Irani samosa)",
+   "price": 30,
+   "energy": 12,
+   "icon": "samosa",
+   "line": "Two lukhmi, hot ones."
+  },
+  "biryani": {
+   "name": "Hyderabadi dum biryani",
+   "price": 220,
+   "energy": 60,
+   "icon": "biryani",
+   "line": "One mutton biryani, parcel. Extra mirchi ka salan!"
+  },
+  "haleem": {
+   "name": "Haleem",
+   "price": 180,
+   "energy": 50,
+   "icon": "haleem",
+   "line": "Haleem, with fried onions on top."
+  },
+  "kebab": {
+   "name": "Seekh kebab roll",
+   "price": 120,
+   "energy": 30,
+   "icon": "kebab",
+   "line": "Seekh kebab roll, green chutney."
+  },
+  "double_ka_meetha": {
+   "name": "Double ka meetha",
+   "price": 80,
+   "energy": 18,
+   "icon": "sweet",
+   "line": "And one double ka meetha. Don't tell Ammi."
+  },
+  "bhutta": {
+   "name": "Roasted bhutta",
+   "price": 30,
+   "energy": 12,
+   "icon": "corn",
+   "line": "Bhutta, lemon and chilli, full masala."
+  },
+  "mirchi_bajji": {
+   "name": "Mirchi bajji",
+   "price": 40,
+   "energy": 12,
+   "icon": "mirchi",
+   "line": "Four mirchi bajji. The spicy ones."
+  },
+  "cold_coffee": {
+   "name": "Cold coffee",
+   "price": 120,
+   "energy": 20,
+   "icon": "coffee",
+   "alert": 1.5,
+   "line": "Cold coffee, less sugar."
+  },
+  "sandwich": {
+   "name": "Grilled sandwich",
+   "price": 90,
+   "energy": 18,
+   "icon": "sandwich",
+   "line": "One grilled sandwich, cut in triangles."
+  },
+  "idli": {
+   "name": "Idli sambar",
+   "price": 50,
+   "energy": 20,
+   "icon": "idli",
+   "line": "Idli sambar, extra chutney."
+  },
+  "dosa": {
+   "name": "Masala dosa",
+   "price": 70,
+   "energy": 28,
+   "icon": "dosa",
+   "line": "Masala dosa, crispy please."
+  },
+  "filter_coffee": {
+   "name": "Filter coffee",
+   "price": 30,
+   "energy": 10,
+   "icon": "coffee",
+   "alert": 1.5,
+   "line": "Filter coffee, strong."
+  }
+ },
+ "stop_menus": {
+  "irani_chai": [
+   "irani_chai",
+   "osmania",
+   "bun_maska",
+   "lukhmi"
+  ],
+  "biryani": [
+   "biryani",
+   "haleem",
+   "kebab",
+   "double_ka_meetha"
+  ],
+  "bhutta": [
+   "bhutta",
+   "mirchi_bajji",
+   "irani_chai"
+  ],
+  "cafe": [
+   "cold_coffee",
+   "sandwich",
+   "double_ka_meetha"
+  ],
+  "tiffin": [
+   "idli",
+   "dosa",
+   "filter_coffee",
+   "mirchi_bajji"
+  ]
+ },
+ "_note_dishes": "Each food stop shows its menu (stop_menus). energy refills the driver; alert (game hours) slows tiredness; any dish can be bought as a treat for the next passenger, who tips more."
 }

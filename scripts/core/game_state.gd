@@ -33,6 +33,8 @@ var regulars := {}               # recurring passenger id -> trust
 var ride_ratings: Array = []     # star ratings of the last 20 rides
 var cosmetics := {}             # vehicle_id -> {paint, extras: []}
 var police_heat := {}            # district -> heat 0..100
+var treat := ""                  # a dish bought for the next passenger
+var alert_until := -1.0          # game hour until which chai keeps Sameer sharp
 var stats := {"distance_km": 0.0, "races_won": 0, "races_lost": 0, "crashes": 0}
 
 var rank_names := ["Rookie", "Rising Driver", "City Challenger", "Hyderabad Legend"]
@@ -63,6 +65,8 @@ func reset_new_game(diff: String) -> void:
 	regulars = {}
 	ride_ratings = []
 	cosmetics = {}
+	treat = ""
+	alert_until = -1.0
 	police_heat = {}
 	stats = {"distance_km": 0.0, "races_won": 0, "races_lost": 0, "crashes": 0}
 	stats_changed.emit()
@@ -154,6 +158,7 @@ func to_dict() -> Dictionary:
 		"rivals_beaten": rivals_beaten, "story_flags": story_flags, "chapter": chapter,
 		"fares_completed": fares_completed, "total_earned": total_earned, "regulars": regulars,
 		"police_heat": police_heat, "stats": stats, "ride_ratings": ride_ratings, "cosmetics": cosmetics,
+		"treat": treat, "alert_until": alert_until,
 	}
 
 
@@ -166,3 +171,24 @@ func from_dict(d: Dictionary) -> void:
 			set(key, d[key])
 	stats_changed.emit()
 	money_changed.emit(cash)
+
+
+## Add-ons fitted to a car (garage extras), by id.
+func addons_for(vehicle_id: String) -> Array:
+	return cosmetics.get(vehicle_id, {}).get("extras", [])
+
+
+func has_addon(id: String) -> bool:
+	return id in addons_for(current_vehicle)
+
+
+## Sum of a bonus field over the current car's add-ons (tip, comfort, calm...).
+func addon_sum(key: String) -> float:
+	var t := 0.0
+	for id in addons_for(current_vehicle):
+		t += float(DataDB.addon(id).get(key, 0.0))
+	return t
+
+
+func paint_for(vehicle_id: String) -> String:
+	return String(cosmetics.get(vehicle_id, {}).get("paint", ""))

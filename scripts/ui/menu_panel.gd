@@ -2,7 +2,7 @@ class_name MenuPanel
 extends CanvasLayer
 ## A modal painted card with a title, some text and a list of choices.
 ## Used for service stops, rival challenges, the pause menu and settings.
-## open() replaces whatever was showing; each option is [label, Callable, enabled].
+## open() replaces whatever was showing; each option is [label, Callable, enabled, icon].
 
 signal closed
 
@@ -57,7 +57,15 @@ func open(title: String, body: String, options: Array) -> void:
 		b.disabled = o.size() > 2 and not o[2]
 		var cb: Callable = o[1]
 		b.pressed.connect(func(): cb.call())
-		_list.add_child(b)
+		if o.size() > 3 and String(o[3]) != "":
+			# an option with a painted icon (dishes, add-ons)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			row.add_child(FoodIcon.make(String(o[3]), 46.0))
+			row.add_child(b)
+			_list.add_child(row)
+		else:
+			_list.add_child(b)
 		if first == null and not b.disabled:
 			first = b
 	visible = true
