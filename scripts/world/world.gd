@@ -12,6 +12,8 @@ var menu: MenuPanel
 var traffic: TrafficManager
 var fares: FareManager
 var races: RaceManager
+var peds: PedestrianManager
+var police: PoliceManager
 var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
@@ -63,6 +65,19 @@ func _ready() -> void:
 	add_child(traffic)
 	TrafficCar.hazards = city.hazards
 	traffic.setup(city.net, car, int(Settings.preset.get("traffic", 12)))
+	peds = PedestrianManager.new()
+	peds.name = "Pedestrians"
+	add_child(peds)
+	peds.setup(city, car, int(Settings.preset.get("pedestrians", 16)))
+	peds.hit.connect(_on_ped_hit)
+	TrafficCar.peds = peds
+	police = PoliceManager.new()
+	police.name = "Police"
+	add_child(police)
+	police.setup(city, car)
+	police.wanted_changed.connect(hud.set_wanted)
+	police.busted.connect(_on_busted)
+	police.evaded.connect(_on_evaded)
 	fares = FareManager.new()
 	add_child(fares)
 	fares.setup(city, car)
@@ -82,6 +97,7 @@ func _ready() -> void:
 	Story.mission_progress.connect(_on_mission_progress)
 	Story.chapter_changed.connect(_on_chapter)
 	car.crashed.connect(_on_crash)
+	car.crashed.connect(police.on_player_crash)
 	car.totalled.connect(_on_totalled)
 	Audio.ambience_enabled = true
 	SaveSystem.enabled = true
@@ -390,7 +406,9 @@ func _update_markers() -> void:
 	var t = races.current_target()
 	if t != null:
 		m.append({"pos": t, "color": Color("#ffffff"), "size": 6.0})
+	m.append_array(police.marker_positions())
 	hud.minimap.markers = m
+	hud.set_police_progress(police.caught_progress(), police.lose_progress())
 
 
 func _check_lake() -> void:
@@ -458,12 +476,42 @@ func _on_hazard(kind: String, kmh: float) -> void:
 	Effects.burst(self, kind, car.global_position, car.linear_velocity)
 
 
+func _on_ped_hit(info: Dictionary) -> void:
+	GameState.stats["pedestrians_hit"] = int(GameState.stats.get("pedestrians_hit", 0)) + 1
+	var severe: bool = info.get("severe", false)
+	cam.shake(0.55 if severe else 0.2)
+	if races.active:
+		# races are cartoon chaos: a paint splat and a time penalty, no police
+		if severe:
+			hud.toast("SPLAT! %s got painted. They'll be fine." % info.label, "race")
+			car.apply_central_impulse(-car.linear_velocity * car.mass * 0.12)
+		return
+	police.on_pedestrian_hit(info)
+	fares.on_pedestrian(info)
+	if severe:
+		hud.toast("You hit a %s! They're dazed but OK. The police will want a word." % String(info.label).to_lower(), "warn")
+		GameState.add_reputation(-1, "")
+
+
+func _on_busted(fine: int) -> void:
+	fares.cancel()
+	hud.show_banner("PULLED OVER")
+	GameState.message.emit("Inspector: \"Licence, RC, insurance… Challan of %s. Drive like a citizen, beta.\"" % UIKit.rupees(fine), "warn")
+
+
+func _on_evaded(cred: int) -> void:
+	hud.show_banner("LOST THEM!")
+	GameState.message.emit("You slipped the police. +%d street cred." % cred, "race")
+
+
 func _on_totalled() -> void:
 	# Where you wake up depends on how it happened.
 	var where := "garage"
-	if races.active:
+	if races.active or police.chasing():
 		where = "safehouse"
-		races.abandon()
+		if races.active:
+			races.abandon()
+		police.clear_heat()
 	elif _last_impact > 16.0:
 		where = "hospital"
 	fares.cancel()
@@ -493,6 +541,7 @@ func _on_chapter(ch: int) -> void:
 
 
 func _on_race_started(info: Dictionary) -> void:
+	peds.race_mode = true
 	fares.enabled = false
 	fares.cancel()
 	traffic.max_cars = int(Settings.preset.get("traffic", 12) * 0.5)
@@ -501,6 +550,7 @@ func _on_race_started(info: Dictionary) -> void:
 
 
 func _on_race_ended(won: bool, info: Dictionary) -> void:
+	peds.race_mode = false
 	fares.enabled = true
 	traffic.max_cars = int(Settings.preset.get("traffic", 12))
 	hud.set_race({})
@@ -739,6 +789,7 @@ func _menu_safehouse(_s: Dictionary) -> void:
 
 func _safehouse_rest() -> void:
 	GameState.police_heat = {}
+	police.clear_heat()
 	GameState.energy = minf(100.0, GameState.energy + 40.0)
 	GameState.time_of_day = fmod(GameState.time_of_day + 4.0, 24.0)
 	menu.close()

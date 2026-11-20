@@ -84,28 +84,45 @@ static func part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot :=
 	return mi
 
 
+## Primitive meshes are shared: the same size is generated once and reused,
+## so building cars and people at runtime stays cheap. Never modify one.
+static var _meshes := {}
+
+
 static func box(size: Vector3) -> BoxMesh:
+	var key := "b%s" % size
+	if _meshes.has(key):
+		return _meshes[key]
 	var b := BoxMesh.new()
 	b.size = size
+	_meshes[key] = b
 	return b
 
 
 static func cyl(r_top: float, r_bot: float, h: float, segs := 16) -> CylinderMesh:
+	var key := "c%.3f_%.3f_%.3f_%d" % [r_top, r_bot, h, segs]
+	if _meshes.has(key):
+		return _meshes[key]
 	var c := CylinderMesh.new()
 	c.top_radius = r_top
 	c.bottom_radius = r_bot
 	c.height = h
 	c.radial_segments = segs
 	c.rings = 1
+	_meshes[key] = c
 	return c
 
 
 static func sphere(r: float, h := -1.0, segs := 16) -> SphereMesh:
+	var key := "s%.3f_%.3f_%d" % [r, h, segs]
+	if _meshes.has(key):
+		return _meshes[key]
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0 if h < 0.0 else h
 	s.radial_segments = segs
 	s.rings = maxi(4, segs / 2)
+	_meshes[key] = s
 	return s
 
 

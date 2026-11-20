@@ -11,6 +11,7 @@ var districts := []
 var services := []
 var story := {}
 var missions := []
+var people := {}                # pedestrian types (data/city/people.json)
 
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func _ready() -> void:
 	services = c.get("services", [])
 	story = _load("res://data/story/story.json", {})
 	missions = _load("res://data/missions/missions.json", [])
+	people = _load("res://data/city/people.json", {})
 
 
 func _load(path: String, fallback):

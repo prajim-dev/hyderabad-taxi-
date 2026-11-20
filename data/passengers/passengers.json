@@ -345,6 +345,11 @@
   "crash": [
    "Are you trying to kill me?",
    "That's it, I'm giving you one star."
+  ],
+  "pedestrian": [
+   "You nearly killed that man!",
+   "Stop the car! Is she hurt?",
+   "I have children, bhai. Drive like a human."
   ]
  },
  "_note_safety": "safety_lines are spoken when the ride safety system catches a mistake. Ride safety changes the fare by -25% to +10% (wider on Hard) and scales the tip."

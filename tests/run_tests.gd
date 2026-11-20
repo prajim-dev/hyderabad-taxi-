@@ -132,6 +132,104 @@ func _ready() -> void:
 	check("breaker" in kinds, "driving over a speed breaker is felt (%s, body rose to %.2f m)" % [str(kinds), max_y])
 	car.throttle = 0.0
 	car.hazards = null
+	print("== pedestrians")
+	car.brake = 1.0
+	car.place(start + Vector3(0, 0.8, 0), home.facing)
+	for i in 30:
+		await get_tree().physics_frame
+	var pm := PedestrianManager.new()
+	add_child(pm)
+	pm.setup(city, car, 12)
+	for i in 300:
+		await get_tree().physics_frame
+	check(pm.peds.size() >= 6, "people walk the streets (%d)" % pm.peds.size())
+	var types := {}
+	for pd in pm.peds:
+		types[pd.type] = true
+	check(types.size() >= 2, "a mix of passers-by (%s)" % ", ".join(types.keys()))
+	var walker: Dictionary = pm.peds[0]
+	var p0: Vector3 = walker.pos
+	for i in 60:
+		await get_tree().physics_frame
+	check(walker.pos.distance_to(p0) > 0.3 or walker.state != "walk", "a pedestrian moves along the kerb")
+	# drive straight at someone: they either dive clear or get knocked over
+	var ped_hits := []
+	pm.hit.connect(func(inf): ped_hits.append(inf))
+	pm.enabled = false
+	var target: Dictionary = pm.peds[0]
+	target.state = "walk"
+	target.cooldown = 0.0
+	var fwd_dir := Vector3.FORWARD
+	target.pos = car.global_position + fwd_dir * 1.5
+	target.pos.y = 0.0
+	car.linear_velocity = fwd_dir * 12.0
+	car.speed_kmh = 43.0
+	pm._check_hit(target, car.global_position, car.linear_velocity, Transform3D(Basis.looking_at(fwd_dir, Vector3.UP), car.global_position), 43.0)
+	check(ped_hits.size() == 1 and ped_hits[0].severe and target.state == "flung", "a fast hit knocks someone flat")
+	pm.race_mode = true
+	var target2: Dictionary = pm.peds[1]
+	target2.cooldown = 0.0
+	target2.state = "walk"
+	target2.pos = car.global_position
+	var before_children := pm.get_child_count()
+	pm._check_hit(target2, car.global_position, Vector3.FORWARD * 15.0, Transform3D(Basis.looking_at(fwd_dir, Vector3.UP), car.global_position), 54.0)
+	check(pm.get_child_count() >= before_children + 2, "in a race a hit leaves a paint splat")
+	for i in 400:
+		await get_tree().physics_frame
+		pm._update(target, 1.0 / 60.0, car.global_position + Vector3(50, 0, 0), Vector3.ZERO, car.global_transform, 0.0)
+		if target.state in ["stagger", "walk"]:
+			break
+	check(target.state in ["stagger", "walk", "shout"], "the pedestrian gets back up (%s)" % target.state)
+	car.linear_velocity = Vector3.ZERO
+	print("== police")
+	var pol := PoliceManager.new()
+	add_child(pol)
+	pol.setup(city, car)
+	pol.clear_heat()
+	pol.on_pedestrian_hit({"kmh": 50.0, "severe": true})
+	check(pol.level() >= 1, "hitting someone brings the police (wanted %d)" % pol.level())
+	for i in 400:
+		await get_tree().physics_frame
+		if pol.chasing():
+			break
+	check(pol.chasing(), "a police car joins the chase")
+	var cop: Vehicle = pol.cops[0]
+	check(cop.visual.get_node_or_null("LightRed") != null, "police car has a light bar")
+	var fine_got := []
+	pol.busted.connect(func(f): fine_got.append(f))
+	GameState.cash = 5000
+	car.brake = 0.0          # (brake at a standstill means reverse)
+	car.throttle = 0.0
+	car.handbrake = true
+	car.linear_velocity = Vector3.ZERO
+	for i in 400:
+		cop.place(car.global_position + Vector3(4, 0.8, 0), Vector3.FORWARD)
+		await get_tree().physics_frame
+		if not fine_got.is_empty():
+			break
+	check(fine_got.size() == 1 and GameState.cash < 5000 and pol.level() == 0, "stopping beside a police car means a challan (₹%d)" % (fine_got[0] if fine_got.size() else 0))
+	var cred_got := []
+	pol.evaded.connect(func(c): cred_got.append(c))
+	pol.add_heat(1.0, "test")
+	pol._spawn_t = 0.0
+	for i in 600:
+		await get_tree().physics_frame
+		if pol.chasing():
+			break
+	check(pol.chasing(), "the chase starts again")
+	for c in pol.cops:
+		c.place(car.global_position + Vector3(400, 0.8, 0), Vector3.FORWARD)
+		c.set_physics_process(false)
+	pol._lost_t = PoliceManager.LOSE_TIME - 0.5
+	for i in 90:
+		await get_tree().physics_frame
+		if not cred_got.is_empty():
+			break
+	check(cred_got.size() == 1 and pol.level() == 0, "getting far away loses the police (+%d cred)" % (cred_got[0] if cred_got.size() else 0))
+	pol.queue_free()
+	pm.queue_free()
+	car.brake = 0.0
+	car.handbrake = false
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")

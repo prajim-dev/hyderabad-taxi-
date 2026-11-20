@@ -17,6 +17,7 @@ var _spin := 0.0
 var _blocked_time := 0.0
 var lane_offset := 2.2
 static var hazards: RoadHazards = null   # shared: traffic slows for speed breakers
+static var peds: PedestrianManager = null   # shared: traffic stops for people crossing
 
 const KINDS := {
 	"auto": {"body": "auto", "mass": 380.0, "speed": 9.0, "weight": 0.45, "colors": {"body": "#3d8b3d", "top": "#f2c230", "trim": "#1d1a24"}, "r": 0.24},
@@ -122,6 +123,11 @@ func _physics_process(delta: float) -> void:
 	var want := cruise
 	if hazards and hazards.breaker_ahead(global_position, d, 12.0):
 		want = minf(want, 3.5)
+	if peds and peds.blocking(global_position, d, 11.0):
+		want = 0.0
+		if _honk_cd <= 0.0 and randf() < 0.02:
+			_honk_cd = randf_range(3.0, 6.0)
+			Audio.play_at("horn_auto" if kind == "auto" else "horn", self, -8.0, randf_range(0.95, 1.1))
 	# look ahead for anything in the way
 	var fwd := -global_transform.basis.z
 	var space := get_world_3d().direct_space_state

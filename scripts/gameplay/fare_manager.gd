@@ -312,6 +312,21 @@ func _bail() -> void:
 	fare_changed.emit(state)
 
 
+## Someone on foot got hit with a passenger aboard. A real hit at speed and
+## most passengers want out right there.
+func on_pedestrian(info: Dictionary) -> void:
+	if state.is_empty() or safety == null:
+		return
+	var kmh: float = info.get("kmh", 0.0)
+	var severe: bool = info.get("severe", false)
+	safety.on_pedestrian(kmh, severe)
+	if severe and state.mission == "" and (kmh > 28.0 or rng.randf() < 0.4):
+		_bail()
+	elif rng.randf() < 0.7:
+		passenger_line.emit(state.name, ["Stop! You hit someone!", "Ya Allah! Is he OK?!", "Bhai, what are you doing?!", "I'm reporting this ride!"][rng.randi() % 4])
+		_complain_t = 6.0
+
+
 ## Road hazards report here (potholes, speed breakers, puddles).
 func on_hazard(kind: String, kmh: float) -> void:
 	if state.is_empty() or safety == null:

@@ -141,6 +141,14 @@ func on_hazard(kind: String, kmh: float) -> void:
 		_hit("puddle", 2.0, "Splashed through a puddle", true)
 
 
+## Hitting someone on foot: the worst thing a cabbie can do with a fare aboard.
+func on_pedestrian(kmh: float, severe: bool) -> void:
+	if severe:
+		_hit("pedestrian", clampf(10.0 + kmh * 0.35, 12.0, 35.0), "You hit someone!", true)
+	else:
+		_hit("pedestrian", 5.0, "Nudged a pedestrian", true)
+
+
 func _hit(kind: String, penalty: float, text: String, ignore_cool := false) -> void:
 	if not ignore_cool and float(_cool.get(kind, 0.0)) > 0.0:
 		return
@@ -184,7 +192,7 @@ func tip_factor() -> float:
 func worst() -> String:
 	var names := {"speed": "speeding", "brake": "harsh braking", "turn": "hard cornering", "accel": "flooring it",
 		"wrong_side": "wrong side of the road", "off_road": "leaving the road", "crash": "crashing",
-		"pothole": "potholes", "breaker": "speed breakers", "puddle": "puddles"}
+		"pothole": "potholes", "breaker": "speed breakers", "puddle": "puddles", "pedestrian": "hitting people"}
 	var best := ""
 	var n := 0
 	for k in counts:

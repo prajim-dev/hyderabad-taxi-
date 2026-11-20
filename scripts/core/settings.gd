@@ -23,9 +23,9 @@ var data := {
 }
 
 const PRESETS := {
-	"low": {"render_scale": 0.7, "shadows": false, "msaa": 0, "traffic": 8, "draw_distance": 160.0, "post": 1},
-	"medium": {"render_scale": 0.85, "shadows": true, "msaa": 0, "traffic": 14, "draw_distance": 260.0, "post": 2},
-	"high": {"render_scale": 1.0, "shadows": true, "msaa": 2, "traffic": 22, "draw_distance": 400.0, "post": 2},
+	"low": {"render_scale": 0.7, "shadows": false, "msaa": 0, "traffic": 8, "pedestrians": 10, "draw_distance": 160.0, "post": 1},
+	"medium": {"render_scale": 0.85, "shadows": true, "msaa": 0, "traffic": 14, "pedestrians": 18, "draw_distance": 260.0, "post": 2},
+	"high": {"render_scale": 1.0, "shadows": true, "msaa": 2, "traffic": 22, "pedestrians": 26, "draw_distance": 400.0, "post": 2},
 }
 
 ## action name -> list of default events (keys, mouse buttons, joypad buttons/axes)

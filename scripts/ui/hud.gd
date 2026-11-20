@@ -38,6 +38,12 @@ var _summary_t := 0.0
 var _chat_t := 0.0
 var _banner_t := 0.0
 var _count_t := 0.0
+var _wanted_ui: Control
+var _wanted_label: Label
+var _wanted := 0.0
+var _wanted_state := ""
+var _catch_p := 0.0
+var _lose_p := 0.0
 
 
 func _ready() -> void:
@@ -96,6 +102,16 @@ func _ready() -> void:
 	UIKit.place(_sign, Control.PRESET_BOTTOM_RIGHT, Vector2(-290, -138), Vector2(70, 70))
 	_sign.draw.connect(_draw_sign)
 	root.add_child(_sign)
+	# wanted level: police badges, left of the minimap
+	_wanted_ui = Control.new()
+	UIKit.place(_wanted_ui, Control.PRESET_TOP_RIGHT, Vector2(-214, 242), Vector2(186, 40))
+	_wanted_ui.draw.connect(_draw_wanted)
+	_wanted_ui.visible = false
+	root.add_child(_wanted_ui)
+	_wanted_label = UIKit.label("", 15, UIKit.PAPER)
+	UIKit.place(_wanted_label, Control.PRESET_TOP_RIGHT, Vector2(-424, 282), Vector2(404, 24))
+	_wanted_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(_wanted_label)
 	# ride safety meter (only during a fare), under the fare text
 	_safety_box = VBoxContainer.new()
 	_safety_box.position = Vector2(20, 168)
@@ -151,7 +167,7 @@ func _ready() -> void:
 	root.add_child(_chat)
 	# toasts on the right, under the minimap
 	_toasts = VBoxContainer.new()
-	UIKit.place(_toasts, Control.PRESET_TOP_RIGHT, Vector2(-424, 250), Vector2(400, 300))
+	UIKit.place(_toasts, Control.PRESET_TOP_RIGHT, Vector2(-424, 312), Vector2(400, 300))
 	_toasts.clip_contents = false
 	_toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
 	root.add_child(_toasts)
@@ -273,6 +289,51 @@ func set_limit(limit: int, over: bool) -> void:
 		_limit = limit
 		_over = over
 		_sign.queue_redraw()
+
+
+func set_wanted(level: float, state: String) -> void:
+	_wanted = level
+	_wanted_state = state
+	_wanted_ui.visible = level > 0.05
+	_wanted_ui.queue_redraw()
+
+
+func set_police_progress(caught: float, lose: float) -> void:
+	_catch_p = caught
+	_lose_p = lose
+	if _wanted <= 0.05:
+		_wanted_label.text = ""
+	elif caught > 0.05:
+		_wanted_label.text = "Pulling you over… %d%%" % int(caught * 100.0)
+		_wanted_label.add_theme_color_override("font_color", Color("#ff8a7a"))
+	elif lose > 0.05:
+		_wanted_label.text = "Losing them… %d%%" % int(lose * 100.0)
+		_wanted_label.add_theme_color_override("font_color", Color("#9fe0a0"))
+	elif _wanted_state == "chase":
+		_wanted_label.text = "Police chase! Get far away"
+		_wanted_label.add_theme_color_override("font_color", UIKit.SAFFRON)
+	else:
+		_wanted_label.text = "Wanted: drive clean to cool off"
+		_wanted_label.add_theme_color_override("font_color", UIKit.PAPER)
+	if _wanted_state == "chase":
+		_wanted_ui.queue_redraw()
+
+
+## Five police badges (shield shapes); filled ones flash red and blue in a chase.
+func _draw_wanted() -> void:
+	var flash := int(Time.get_ticks_msec() / 220) % 2 == 0
+	for i in 5:
+		var x := 18.0 + i * 36.0
+		var c := Vector2(x, 20)
+		var pts := PackedVector2Array([c + Vector2(-14, -15), c + Vector2(14, -15), c + Vector2(13, 2), c + Vector2(0, 17), c + Vector2(-13, 2)])
+		var lit := _wanted > float(i) + 0.05
+		var fill := Color(0, 0, 0, 0.35)
+		if lit:
+			fill = (Color("#e8513a") if (flash != (i % 2 == 0)) else Color("#3e6fc4")) if _wanted_state == "chase" else Color("#f2c230")
+		_wanted_ui.draw_colored_polygon(pts, fill)
+		pts.append(pts[0])
+		_wanted_ui.draw_polyline(pts, Color("#f4ecdc"), 2.0, true)
+		_wanted_ui.draw_circle(c + Vector2(0, -2), 4.0, Color("#f4ecdc") if lit else Color(1, 1, 1, 0.25))
 
 
 func _draw_sign() -> void:
