@@ -68,6 +68,26 @@ func _ready() -> void:
 	check(moved > 10.0, "taxi accelerates")
 	check(car.global_position.y > -1.0 and car.global_position.y < 3.0, "taxi stays on the ground")
 	check(car.global_transform.basis.y.y > 0.8, "taxi stays upright")
+	print("== fares")
+	car.throttle = 0.0
+	car.brake = 1.0
+	var fm := FareManager.new()
+	add_child(fm)
+	fm.setup(city, car)
+	var hid := city.net.nearest(car.global_position, 200.0)
+	fm._make_hail(hid, {"type": "office_worker"})
+	check(fm.hails.size() == 1, "a passenger waves from the kerb")
+	fm._board(fm.hails[0])
+	check(fm.busy() and fm.state.distance > 100.0, "passenger boards with a destination (%.0f m)" % fm.state.get("distance", 0.0))
+	var cash_before := GameState.cash
+	var fares_before := GameState.fares_completed
+	car.place(fm.state.dest + Vector3(0, 0.6, 0), Vector3.FORWARD)
+	for i in 60:
+		await get_tree().physics_frame
+	check(not fm.busy(), "passenger gets out at the destination")
+	check(GameState.cash > cash_before and GameState.fares_completed == fares_before + 1, "fare paid (₹%d)" % (GameState.cash - cash_before))
+	fm.queue_free()
+	car.brake = 0.0
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")

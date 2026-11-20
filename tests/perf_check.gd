@@ -1,0 +1,72 @@
+extends Node
+## Performance budget, headless: loads the city, lets an autopilot drive the
+## taxi across town through traffic and measures how long each frame of game
+## logic takes (scripts + physics, no rendering). Rendering cost is checked
+## on the real devices with the in-game FPS counter (Settings > Show FPS).
+##   godot --headless --path . res://tests/perf_check.tscn
+## Exit code 0 = within budget.
+
+const AVG_BUDGET_MS := 8.0       # game logic; leaves half of a 16.6 ms (60 fps) frame for rendering
+const HITCH_MS := 50.0           # a frame this long is a visible stutter
+const SECONDS := 20.0
+
+
+func _ready() -> void:
+	Engine.max_fps = 0
+	OS.low_processor_usage_mode = false
+	var t0 := Time.get_ticks_msec()
+	var world: Node = load("res://scenes/city/world.tscn").instantiate()
+	add_child(world)
+	while not world.get("ready_to_play"):
+		await get_tree().process_frame
+	var load_ms := Time.get_ticks_msec() - t0
+	while Story.is_busy():
+		world.dialogue._end()
+		await get_tree().process_frame
+	# autopilot across town
+	var car: Vehicle = world.car
+	car.is_player = false
+	var city: CityBuilder = world.city
+	var ai := AIDriver.new()
+	ai.car = car
+	ai.path = city.net.route(car.global_position, city.districts[4].center)
+	ai.skill = 0.9
+	car.add_child(ai)
+	var start := car.global_position
+	var samples: Array[float] = []
+	var hitches := 0
+	var cpu_samples: Array[float] = []
+	var last_cpu := -1.0
+	var end := Time.get_ticks_msec() + int(SECONDS * 1000.0)
+	while Time.get_ticks_msec() < end:
+		var a := Time.get_ticks_usec()
+		await get_tree().process_frame
+		var ms := (Time.get_ticks_usec() - a) / 1000.0
+		samples.append(ms)
+		var cpu := (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+		if cpu != last_cpu:
+			last_cpu = cpu
+			cpu_samples.append(cpu)
+		if ms > HITCH_MS:
+			hitches += 1
+			print("  hitch: %.0f ms at %.1f s, near %s" % [ms, SECONDS - (end - Time.get_ticks_msec()) / 1000.0, car.global_position.round()])
+	samples.sort()
+	var p99 := samples[int(samples.size() * 0.99)]
+	# the engine's own timers (sampled about once a second) say how long the
+	# scripts and physics really took; headless frames are capped, so wall
+	# time is only used to catch stutters
+	cpu_samples = cpu_samples.slice(2)
+	var cpu_avg := 0.0
+	for c in cpu_samples:
+		cpu_avg += c
+	cpu_avg /= maxf(1.0, cpu_samples.size())
+	print("== performance")
+	print("  city ready in %d ms" % load_ms)
+	print("  autopilot drove %.0f m in %.0f s, %d frames" % [car.global_position.distance_to(start), SECONDS, samples.size()])
+	print("  logic per frame: avg %.2f ms over %d samples (budget %.0f ms)" % [cpu_avg, cpu_samples.size(), AVG_BUDGET_MS])
+	print("  frame time: p99 %.2f ms, worst %.2f ms" % [p99, samples[-1]])
+	print("  hitches over %.0f ms: %d" % [HITCH_MS, hitches])
+	print("  nodes %d, memory %.0f MB" % [int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
+	var ok := cpu_avg < AVG_BUDGET_MS and hitches == 0 and load_ms < 15000
+	print("\n%s" % ("PASS: within budget" if ok else "FAIL: over budget"))
+	get_tree().quit(0 if ok else 1)

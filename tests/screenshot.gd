@@ -39,12 +39,9 @@ func _ready() -> void:
 		var pos: Vector3 = world.city.net.points[id]
 		var nb: Vector3 = world.city.net.points[world.city.net.neighbours(id)[0]]
 		car.place(pos + Vector3(0, 0.8, 0), (nb - pos).normalized())
-		print('placed ', car.global_position, ' valid ', is_instance_valid(car), ' in tree ', car.is_inside_tree())
 		await get_tree().physics_frame
-		print('after frame ', car.global_position)
 		world.cam.snap()
 		await _wait(2.0)
-		print(p[0], " target ", pos, " car ", car.global_position, " paused ", get_tree().paused)
 		await _shot(p[1])
 	GameState.time_of_day = 21.0
 	await _wait(1.0)

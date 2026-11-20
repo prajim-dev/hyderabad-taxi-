@@ -6,6 +6,10 @@ extends Node
 const OVERRIDE_DIR := "res://assets/audio/"
 
 var _cache := {}
+var _mutex := Mutex.new()
+var _warm_task := -1
+var _amb_wanted := ""            # ambience asked for while its loop is still being made
+var _music_wanted := ""          # same for music
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _music: AudioStreamPlayer
 var _amb_a: AudioStreamPlayer
@@ -56,6 +60,60 @@ func _ready() -> void:
 	_amb_b = _player("Ambience")
 	apply_volumes()
 	Settings.changed.connect(apply_volumes)
+	# Long loops (ambience, music) take a noticeable moment to synthesise in
+	# GDScript, so make them on a worker thread at boot instead of hitching
+	# the game the first time a district or story scene asks for one.
+	_warm_task = WorkerThreadPool.add_task(_warm_up, true, "audio warm-up")
+
+
+func heavy_names() -> Array:
+	# most urgent first: the title theme, then district ambience, then the
+	# remaining music, then the short district one-shots
+	var names := [_music_key("theme")]
+	for k in ONESHOTS:
+		names.append("amb_" + k)
+	names.append("amb_open_roads")
+	for cue in MUSIC:
+		names.append(_music_key(cue))
+	for k in ONESHOTS:
+		for o in ONESHOTS[k]:
+			names.append(o[0])
+	var out := []
+	for n in names:
+		if not n in out:
+			out.append(n)
+	return out
+
+
+func _music_key(cue: String) -> String:
+	var m: Array = MUSIC[cue]
+	return "%s_%s" % [m[0], str(m[1])]
+
+
+func _warm_up() -> void:
+	for n in heavy_names():
+		_mutex.lock()
+		var have: bool = _cache.has(n)
+		_mutex.unlock()
+		if have:
+			continue
+		var s := _make(n)
+		_mutex.lock()
+		if not _cache.has(n):
+			_cache[n] = s
+		_mutex.unlock()
+
+
+## True once every long loop has been made (tests wait on this).
+func warmed_up() -> bool:
+	return _warm_task == -1 or WorkerThreadPool.is_task_completed(_warm_task)
+
+
+func is_cached(name: String) -> bool:
+	_mutex.lock()
+	var have: bool = _cache.has(name)
+	_mutex.unlock()
+	return have
 
 
 func _player(bus: String) -> AudioStreamPlayer:
@@ -73,8 +131,19 @@ func apply_volumes() -> void:
 
 
 func stream(name: String) -> AudioStream:
-	if _cache.has(name):
-		return _cache[name]
+	_mutex.lock()
+	var cached: AudioStream = _cache.get(name)
+	_mutex.unlock()
+	if cached != null:
+		return cached
+	var s := _make(name)
+	_mutex.lock()
+	_cache[name] = s
+	_mutex.unlock()
+	return s
+
+
+func _make(name: String) -> AudioStream:
 	var s: AudioStream = null
 	for ext in [".ogg", ".wav"]:
 		if ResourceLoader.exists(OVERRIDE_DIR + name + ext):
@@ -89,7 +158,6 @@ func stream(name: String) -> AudioStream:
 			s = Synth.race_loop(float(name.substr(5)))
 		else:
 			s = Synth.make(name)
-	_cache[name] = s
 	return s
 
 
@@ -122,14 +190,20 @@ func play_at(name: String, parent: Node3D, volume_db := 0.0, pitch := 1.0) -> vo
 func music(cue: String) -> void:
 	if cue == _music_cue:
 		return
+	if cue == "" or not MUSIC.has(cue):
+		_music_wanted = ""
 	_music_cue = cue
 	if cue == "" or not MUSIC.has(cue):
 		var tw := create_tween()
 		tw.tween_property(_music, "volume_db", -40.0, 1.0)
 		tw.tween_callback(_music.stop)
 		return
-	var m: Array = MUSIC[cue]
-	var key := "%s_%s" % [m[0], str(m[1])]
+	var key := _music_key(cue)
+	if not warmed_up() and not is_cached(key):
+		_music_wanted = cue     # starts in _process once it is ready
+		_music_cue = ""
+		return
+	_music_wanted = ""
 	var tw2 := create_tween()
 	if _music.playing:
 		tw2.tween_property(_music, "volume_db", -40.0, 0.6)
@@ -142,7 +216,12 @@ func music(cue: String) -> void:
 
 func ambience(kind: String) -> void:
 	if kind == _amb_kind:
+		_amb_wanted = ""
 		return
+	if kind != "" and not warmed_up() and not is_cached("amb_" + kind):
+		_amb_wanted = kind      # picked up in _process once the loop is ready
+		return
+	_amb_wanted = ""
 	_amb_kind = kind
 	# crossfade a -> b
 	var old := _amb_a
@@ -159,6 +238,10 @@ func ambience(kind: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _amb_wanted != "" and is_cached("amb_" + _amb_wanted):
+		ambience(_amb_wanted)
+	if _music_wanted != "" and is_cached(_music_key(_music_wanted)):
+		music(_music_wanted)
 	if not ambience_enabled or _amb_kind == "" or not ONESHOTS.has(_amb_kind):
 		return
 	_oneshot_timer -= delta
@@ -166,5 +249,8 @@ func _process(delta: float) -> void:
 		return
 	var list: Array = ONESHOTS[_amb_kind]
 	var pick: Array = list[randi() % list.size()]
+	if not warmed_up() and not is_cached(pick[0]):
+		_oneshot_timer = 1.0
+		return
 	play(pick[0], float(pick[3]) + randf_range(-3.0, 1.0), randf_range(0.9, 1.1))
 	_oneshot_timer = randf_range(float(pick[1]), float(pick[2])) * 0.6

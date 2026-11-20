@@ -10,6 +10,7 @@ run/main_scene="res://scenes/menus/intro.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.05, 0.04, 0.08, 1)
 boot_splash/show_image=false
+config/icon="res://icon.svg"
 
 [audio]
 
@@ -46,6 +47,7 @@ common/physics_ticks_per_second=60
 
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
+rendering_device/fallback_to_opengl3=true
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
 environment/defaults/default_clear_color=Color(0.05, 0.04, 0.08, 1)
