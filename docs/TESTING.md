@@ -51,7 +51,7 @@ What it cannot check: how the game looks and feels, touch controls, real graphic
 
 ## 4. Phase checklists
 
-### Phase 0: Foundation (current build)
+### Phase 0: Foundation
 
 Goal: one playable loop across the whole city. You can drive a taxi, take fares, refuel, eat, repair, race a rival, see story scenes and save.
 
@@ -106,7 +106,38 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 1: Driving vertical slice (Old City)
+### Phase 1: Safety, realism and a living city (current build)
+Get the build from the `phase1/safety-realism` pull request's Actions run. Start a new game on Medium, then try Easy and Hard later.
+
+Functionality
+- [ ] Driving: W/S or the triggers. 0–100 km/h takes roughly 8–10 s in the Ambassador; braking from 100 stops in about 40 m. Upgrades raise the top speed only up to the car's cap.
+- [ ] Hazards: a pothole jolts the car and puffs dust; a speed breaker taken fast launches you; a puddle above 55 km/h slides the car; dirt verges slow you and rumble.
+- [ ] Pedestrians cross, wait at the kerb and dive clear. Hit one in a ride: the passenger shouts, and a hard hit makes them flee without paying. In a race, a hit leaves a bright paint splat (no gore) and the person gets back up.
+- [ ] Police: speeding past a constable or hitting someone raises the wanted badge under the minimap. A jeep chases you; stop for 3 s to be caught and pay the challan, or get 200 m away to lose them.
+- [ ] Rush mode: in a story escort or a race, the screen edges glow gold, traffic squeezes aside, and passing close to buses and autos builds a combo that pays cred and cash at the end.
+- [ ] Garage: buy an add-on (bull bar, air horn, CNG kit…) and a paint job. They show on the car and change its stats. The air horn makes traffic pull aside.
+- [ ] Food stop: the menu shows painted dish icons and prices. Chai keeps Sameer alert; a parcel gives the next passenger a treat and a better tip.
+- [ ] Ride safety: the safety bar drops for speeding, harsh braking and crashes. The end-of-ride card shows the safety bonus or cut, any hotspot bonus, and the tip.
+- [ ] Rivals: each challenge shows the rival's intro line, backstory and beef. Beating one opens a page of Abba's logbook; Pause → Abba's logbook lists every page found.
+- [ ] Newcomer passengers (nurse from Kochi, student from Lagos, engineer from Seoul…) have names, ask about the city, and Sameer answers a few seconds later.
+- [ ] Guidance: blue chevrons glow on the road ahead along the GPS route, and "Right in 120 m" shows under the objective. With no fare, the arrows lead to the nearest person waving. M opens the map with a legend and orange hotspot rings.
+- [ ] Tips: short tip cards appear once each (driving, passengers, map, fuel, police…). Settings can turn them off, and the road arrows too.
+- [ ] Street life: crates, matkas, drums, bins, cones and police barricades fly when clipped and come back later. Handbrake turns leave skid marks and tyre smoke.
+- [ ] Music: each area plays its own street tune while you drive (qawwali in the Old City, sitar at Tank Bund, brass band in Secunderabad, ghazal in the hills, electronic in HITEC City, shehnai at Golconda). Settings has a switch.
+- [ ] Loading: the loading screen shows each step ("Raising Old City…") with a bar.
+
+Gameplay
+- [ ] It is always clear where to go next, without opening the map.
+- [ ] Safe driving clearly pays more than reckless driving, but crashes still feel forgiving and fun.
+- [ ] Police chases are exciting but escapable on Medium, and gentle on Easy.
+- [ ] The rival stories make you want to beat the next one to read more of the logbook.
+
+Performance
+- [ ] Laptop holds 30–45 fps in the Old City and HITEC City with traffic, pedestrians and police.
+- [ ] Phone holds 60 fps on Medium (never below 30), including during a chase.
+- [ ] The city loads in under 10 seconds on the phone.
+
+### Next: real Old City streets (OSM vertical slice)
 Real Old City streets from OpenStreetMap around Charminar, a better taxi model and tuned car feel.
 - Functionality: the real roads load and join without gaps, the minimap matches the streets, and the landmarks sit in the right places.
 - Gameplay: ten minutes of driving around Charminar feels good on keyboard, touch and gamepad. Lanes, traffic and the soundscape feel like Hyderabad.
