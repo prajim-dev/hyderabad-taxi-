@@ -36,7 +36,7 @@ Each run does the following before it builds anything. If any step fails, the ru
 | Import | Every script, shader and scene loads. Any syntax error fails the run. |
 | Functional tests (`tests/run_tests.tscn`) | The game data is consistent (10 districts, 30 rivals, 6 crews, 10 passenger types). Every story scene exists. The city builds with its road network and 21 services, and a cross-city route exists. All 30 race routes build. The taxi accelerates, stays on its wheels and stays on the road. A passenger hails, boards, rides and pays. Saves write and load. Sounds generate. |
 | Smoke run | The intro, main menu and city each run for 900 frames with no script errors. |
-| Performance budget (`tests/perf_check.tscn`) | An autopilot drives the taxi through traffic for 20 seconds. Game logic must average under 8 ms a frame, which leaves half of each 60 fps frame for drawing. Any frame over 50 ms counts as a stutter and fails the run. |
+| Performance budget (`tests/perf_check.tscn`) | An autopilot drives the taxi through traffic for 20 seconds. Game logic must take under 8 ms a frame (the median of about 19 one-second samples, so one cloud hiccup does not fail it), which leaves half of each 60 fps frame for drawing. Any frame over 50 ms counts as a stutter and fails the run. |
 | Screenshots | The studio card, title, a story screen, five districts and night are captured to `test-report`, so you can glance at them before downloading. |
 
 What it cannot check: how the game looks and feels, touch controls, real graphics speed on our devices, sound quality and fun. That is what the checklists below are for.

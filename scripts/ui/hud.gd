@@ -38,6 +38,9 @@ var _summary_t := 0.0
 var _chat_t := 0.0
 var _banner_t := 0.0
 var _count_t := 0.0
+var _rush_glow: ColorRect
+var _rush_label: Label
+var _rush_t := 0.0
 var _wanted_ui: Control
 var _wanted_label: Label
 var _wanted := 0.0
@@ -102,6 +105,21 @@ func _ready() -> void:
 	UIKit.place(_sign, Control.PRESET_BOTTOM_RIGHT, Vector2(-290, -138), Vector2(70, 70))
 	_sign.draw.connect(_draw_sign)
 	root.add_child(_sign)
+	# rush mode: a warm golden glow round the screen edge and a combo counter
+	_rush_glow = ColorRect.new()
+	_rush_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rush_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform float strength = 1.0;\nvoid fragment() {\n vec2 d = abs(UV - 0.5) * 2.0;\n float e = smoothstep(0.62, 1.0, max(d.x, d.y));\n float pulse = 0.75 + 0.25 * sin(TIME * 6.0);\n COLOR = vec4(1.0, 0.72, 0.18, e * 0.45 * strength * pulse);\n}"
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	_rush_glow.material = sm
+	_rush_glow.visible = false
+	root.add_child(_rush_glow)
+	_rush_label = UIKit.label("", 30, UIKit.SAFFRON)
+	UIKit.place(_rush_label, Control.PRESET_CENTER_TOP, Vector2(-300, 128), Vector2(600, 44))
+	_rush_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_rush_label)
 	# wanted level: police badges, left of the minimap
 	_wanted_ui = Control.new()
 	UIKit.place(_wanted_ui, Control.PRESET_TOP_RIGHT, Vector2(-214, 242), Vector2(186, 40))
@@ -291,6 +309,25 @@ func set_limit(limit: int, over: bool) -> void:
 		_sign.queue_redraw()
 
 
+func set_rush(on: bool, why: String) -> void:
+	_rush_glow.visible = on
+	if on:
+		show_banner("RUSH MODE")
+		toast("%s: the taxi grips harder, steers sharper and nitro refills. Weave close past traffic for combos!" % why, "race")
+	else:
+		_rush_label.text = ""
+
+
+func rush_combo(n: int, kind: String) -> void:
+	var names := {"auto": "auto", "bus": "BUS", "truck": "TRUCK", "hatch": "car", "sedan": "car"}
+	_rush_label.text = "NEAR MISS! %s  ×%d" % [String(names.get(kind, "car")).to_upper(), n]
+	_rush_label.scale = Vector2(1.25, 1.25)
+	_rush_label.pivot_offset = _rush_label.size * 0.5
+	var tw := _rush_label.create_tween()
+	tw.tween_property(_rush_label, "scale", Vector2.ONE, 0.25)
+	_rush_t = 2.5
+
+
 func set_wanted(level: float, state: String) -> void:
 	_wanted = level
 	_wanted_state = state
@@ -379,6 +416,10 @@ static func _t(s: float) -> String:
 
 
 func _process(delta: float) -> void:
+	if _rush_t > 0.0:
+		_rush_t -= delta
+		if _rush_t <= 0.0:
+			_rush_label.text = ""
 	_cash.text = UIKit.rupees(GameState.cash)
 	_rank.text = "%s · %d street cred · Lv %d" % [GameState.rank(), GameState.reputation, GameState.level]
 	var h := int(GameState.time_of_day)

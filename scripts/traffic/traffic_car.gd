@@ -18,6 +18,7 @@ var _blocked_time := 0.0
 var lane_offset := 2.2
 static var hazards: RoadHazards = null   # shared: traffic slows for speed breakers
 static var peds: PedestrianManager = null   # shared: traffic stops for people crossing
+static var make_way_for: Vehicle = null      # rush mode: traffic squeezes to the kerb for this car
 
 const KINDS := {
 	"auto": {"body": "auto", "mass": 380.0, "speed": 9.0, "weight": 0.45, "colors": {"body": "#3d8b3d", "top": "#f2c230", "trim": "#1d1a24"}, "r": 0.24},
@@ -113,7 +114,15 @@ func _physics_process(delta: float) -> void:
 	var target := net.points[_to]
 	var d := _dir()
 	var left := Vector3(d.z, 0, -d.x)
-	var aim := target + left * lane_offset
+	var offset := lane_offset
+	var squeeze := false
+	if make_way_for and is_instance_valid(make_way_for):
+		var to_p := make_way_for.global_position - global_position
+		# the rushing taxi is close behind (or coming head-on): hug the kerb and ease off
+		if to_p.length() < 45.0 and absf(to_p.y) < 4.0:
+			squeeze = true
+			offset = lane_offset + 1.6
+	var aim := target + left * offset
 	var to_aim := aim - global_position
 	to_aim.y = 0
 	if to_aim.length() < 6.0:
@@ -123,6 +132,8 @@ func _physics_process(delta: float) -> void:
 	var want := cruise
 	if hazards and hazards.breaker_ahead(global_position, d, 12.0):
 		want = minf(want, 3.5)
+	if squeeze:
+		want *= 0.6
 	if peds and peds.blocking(global_position, d, 11.0):
 		want = 0.0
 		if _honk_cd <= 0.0 and randf() < 0.02:

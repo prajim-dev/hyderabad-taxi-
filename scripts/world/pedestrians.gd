@@ -18,6 +18,7 @@ var player: Vehicle
 var max_peds := 20
 var enabled := true
 var race_mode := false           # set while a race runs: hits leave paint splats
+var always_dodge := false        # rush mode: everyone leaps clear
 var rng := RandomNumberGenerator.new()
 var peds: Array = []             # Array[Dictionary]
 var _spawn_t := 0.0
@@ -341,7 +342,7 @@ func _react(pd: Dictionary, rel: Vector3, car_vel: Vector3, kmh: float) -> void:
 		return
 	pd.checked = true
 	var chance: float = float(pd.def.get("dodge", 0.6)) * {"easy": 1.25, "medium": 1.0, "hard": 0.75}.get(GameState.difficulty, 1.0)
-	if rng.randf() < chance:
+	if always_dodge or rng.randf() < chance:
 		# leap away from the car's line
 		var away := Vector3(dir.z, 0, -dir.x) * (1.0 if lateral >= 0.0 else -1.0)
 		pd.state = "dive"

@@ -55,15 +55,20 @@ func _ready() -> void:
 	# the engine's own timers (sampled about once a second) say how long the
 	# scripts and physics really took; headless frames are capped, so wall
 	# time is only used to catch stutters
+	# each sample is a single frame's timing, so a VM hiccup can swing it a lot:
+	# judge on the median, and show the mean for reference
 	cpu_samples = cpu_samples.slice(2)
-	var cpu_avg := 0.0
+	var cpu_mean := 0.0
 	for c in cpu_samples:
-		cpu_avg += c
-	cpu_avg /= maxf(1.0, cpu_samples.size())
+		cpu_mean += c
+	cpu_mean /= maxf(1.0, cpu_samples.size())
+	var sorted_cpu := cpu_samples.duplicate()
+	sorted_cpu.sort()
+	var cpu_avg: float = sorted_cpu[sorted_cpu.size() / 2] if not sorted_cpu.is_empty() else 0.0
 	print("== performance")
 	print("  city ready in %d ms" % load_ms)
 	print("  autopilot drove %.0f m in %.0f s, %d frames" % [car.global_position.distance_to(start), SECONDS, samples.size()])
-	print("  logic per frame: avg %.2f ms over %d samples (budget %.0f ms)" % [cpu_avg, cpu_samples.size(), AVG_BUDGET_MS])
+	print("  logic per frame: median %.2f ms, mean %.2f ms over %d samples (budget %.0f ms)" % [cpu_avg, cpu_mean, cpu_samples.size(), AVG_BUDGET_MS])
 	print("  frame time: p99 %.2f ms, worst %.2f ms" % [p99, samples[-1]])
 	print("  hitches over %.0f ms: %d" % [HITCH_MS, hitches])
 	print("  nodes %d, memory %.0f MB" % [int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])

@@ -14,6 +14,7 @@ var fares: FareManager
 var races: RaceManager
 var peds: PedestrianManager
 var police: PoliceManager
+var rush: RushMode
 var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
@@ -78,6 +79,12 @@ func _ready() -> void:
 	police.wanted_changed.connect(hud.set_wanted)
 	police.busted.connect(_on_busted)
 	police.evaded.connect(_on_evaded)
+	rush = RushMode.new()
+	rush.name = "Rush"
+	add_child(rush)
+	rush.setup(car, traffic, peds)
+	rush.changed.connect(hud.set_rush)
+	rush.near_miss.connect(hud.rush_combo)
 	fares = FareManager.new()
 	add_child(fares)
 	fares.setup(city, car)
@@ -269,6 +276,7 @@ func _process(delta: float) -> void:
 		var off := not info.is_empty() and float(info.dist) > float(info.half_width) + 1.5 and car.global_position.y < 1.0
 		car.surface_grip = 0.8 if off else 1.0
 		car.surface_roll = 0.05 if off else 0.0
+	_update_rush()
 	_update_prompt()
 	_update_route(delta)
 	_update_markers()
@@ -474,6 +482,23 @@ func _on_hazard(kind: String, kmh: float) -> void:
 		"puddle":
 			Audio.play_at("splash", car, -2.0, randf_range(0.85, 1.15))
 	Effects.burst(self, kind, car.global_position, car.linear_velocity)
+
+
+## Story pickup runs and rival races switch on Rush mode.
+func _update_rush() -> void:
+	var racing := races.active and String(races.info.get("status", "")) == "racing"
+	var story_run := fares.busy() and String(fares.state.get("mission", "")) != ""
+	var want := racing or story_run
+	if want and not rush.active:
+		rush.start("Story run" if story_run else "Race")
+		cam.fov_bonus = 6.0
+	elif not want and rush.active:
+		cam.fov_bonus = 0.0
+		var b := RushMode.bonus(rush.stop())
+		if int(b.cash) > 0:
+			GameState.add_cash(int(b.cash), "Daring driving (best combo ×%d)" % rush.best_combo)
+		if int(b.cred) > 0:
+			GameState.add_reputation(int(b.cred), "Threaded the traffic")
 
 
 func _on_ped_hit(info: Dictionary) -> void:

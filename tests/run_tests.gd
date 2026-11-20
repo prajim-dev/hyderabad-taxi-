@@ -230,6 +230,23 @@ func _ready() -> void:
 	pm.queue_free()
 	car.brake = 0.0
 	car.handbrake = false
+	print("== rush mode")
+	var tm := TrafficManager.new()
+	add_child(tm)
+	var rush := RushMode.new()
+	add_child(rush)
+	rush.setup(car, tm, null)
+	rush.start("Story run")
+	check(car.grip_boost > 1.2 and car.steer_boost > 1.2 and car.nitro_regen > 3.0 and TrafficCar.make_way_for == car, "rush mode gives the taxi its superpowers")
+	rush.combo = 4
+	rush.best_combo = 7
+	rush.total_misses = 9
+	var res := rush.stop()
+	check(car.grip_boost == 1.0 and TrafficCar.make_way_for == null, "rush mode ends cleanly")
+	var bon := RushMode.bonus(res)
+	check(int(bon.cred) == 2 and int(bon.cash) == 9 * 40 + 7 * 60, "near-miss combos pay cred and cash")
+	rush.queue_free()
+	tm.queue_free()
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")
