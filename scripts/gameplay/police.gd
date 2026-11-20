@@ -146,8 +146,8 @@ func _physics_process(delta: float) -> void:
 	_spawn_t -= delta
 	var want_cops := clampi(level(), 1, 4) if GameState.difficulty != "easy" else clampi(level(), 1, 2)
 	if _spawn_t <= 0.0 and cops.size() < want_cops:
-		_spawn_t = 4.0
-		_spawn_cop()
+		# a random spot can miss the road (lake, flyover): try again shortly
+		_spawn_t = 4.0 if _spawn_cop() else 0.3
 	_route_t -= delta
 	if _route_t <= 0.0:
 		_route_t = 1.5
@@ -218,7 +218,7 @@ func _chase_path(c: Vehicle) -> PackedVector3Array:
 	return path
 
 
-func _spawn_cop() -> void:
+func _spawn_cop() -> bool:
 	# come from behind or the side, out of sight, on a ground-level road
 	var p := player.global_position
 	var back := player.global_transform.basis.z
@@ -227,10 +227,10 @@ func _spawn_cop() -> void:
 	var spot := p + Vector3(sin(ang), 0, cos(ang)) * rng.randf_range(110.0, 170.0)
 	var id := city.net.nearest(spot, 80.0)
 	if id < 0 or city.net.points[id].y > 0.5 or city.in_lake(city.net.points[id]):
-		return
+		return false
 	var pos := city.net.points[id]
 	if pos.distance_to(p) < 70.0:
-		return
+		return false
 	var interceptor := level() >= 3 and rng.randf() < 0.6
 	var c := Vehicle.new()
 	c.name = "Police"
@@ -254,6 +254,7 @@ func _spawn_cop() -> void:
 	_drivers.append(ai)
 	if cops.size() == 1:
 		GameState.message.emit("Police on your tail! Lose them or pull over.", "warn")
+	return true
 
 
 func _lights(c: Vehicle, phase: bool) -> void:
