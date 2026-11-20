@@ -328,6 +328,28 @@ func _ready() -> void:
 	add_child(tips2)
 	check(not tips2.show_once("map"), "a tip already seen on this save stays hidden")
 	tips2.queue_free()
+	print("== street life")
+	var prop_kinds := {}
+	for ps in city.prop_spots:
+		prop_kinds[ps[0]] = true
+	check(city.prop_spots.size() > 60 and prop_kinds.size() >= 4, "roadside props placed (%d, %d kinds)" % [city.prop_spots.size(), prop_kinds.size()])
+	var sprops := StreetProps.new()
+	add_child(sprops)
+	sprops.setup(car, [["cone", Basis(), car.global_position + Vector3(30, 0, 0)], ["crate", Basis(), car.global_position + Vector3(40, 0, 0)]])
+	sprops.knock(0)
+	var flying := 0
+	for ch in sprops.get_children():
+		if ch is RigidBody3D:
+			flying += 1
+	check(sprops.knocked_count() == 1 and flying == 1, "a knocked cone flies off as a physics body")
+	sprops.queue_free()
+	var sk := SkidMarks.new()
+	add_child(sk)
+	sk.setup(car)
+	for i in 500:
+		sk.lay(Vector3(i * 0.5, 0, 0), Vector3(i * 0.5 + 0.5, 0, 0), 0.6)
+	check(sk.marks_laid == 500 and sk.multimesh.instance_count == SkidMarks.COUNT, "skid marks recycle a fixed ring")
+	sk.queue_free()
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")

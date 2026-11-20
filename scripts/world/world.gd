@@ -28,6 +28,8 @@ var _route_label := ""
 var _gps_t := 0.0
 var _hotspot_key := "-"
 var gps: GpsLine
+var skids: SkidMarks
+var props: StreetProps
 var hints: DriveHints
 var _save_timer := 0.0
 var _last_impact := 0.0
@@ -105,6 +107,15 @@ func _ready() -> void:
 	races.race_updated.connect(hud.set_race)
 	races.race_ended.connect(_on_race_ended)
 	races.countdown.connect(hud.show_countdown)
+	props = StreetProps.new()
+	props.name = "StreetProps"
+	add_child(props)
+	props.setup(car, city.prop_spots)
+	props.knocked.connect(_on_prop_knocked)
+	skids = SkidMarks.new()
+	skids.name = "SkidMarks"
+	add_child(skids)
+	skids.setup(car)
 	gps = GpsLine.new()
 	gps.name = "GpsLine"
 	add_child(gps)
@@ -359,6 +370,14 @@ func _low_resource_hints() -> void:
 		GameState.message.emit("Fuel is low. Find a fuel station.", "warn")
 	if GameState.energy < 15.0 and randf() < 0.05:
 		GameState.message.emit("Sameer is tired. Stop for chai or food.", "warn")
+
+
+## Clipped a crate, a cone or a police barricade.
+func _on_prop_knocked(kind: String, kmh: float, _at: Vector3) -> void:
+	fares.on_hazard("prop", kmh)
+	if kind == "barricade" and not races.active:
+		police.add_heat(0.35, "Knocked over a police barricade")
+	cam.shake(0.15)
 
 
 ## Tell the player when a new hotspot opens up (rush hour, dinner time).

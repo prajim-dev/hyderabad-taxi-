@@ -43,6 +43,7 @@ var visual: Node3D
 var _wheel_pivots: Array = []
 var _wheel_local: Array[Vector3] = []
 var _wheel_contact: Array[bool] = []
+var _wheel_ground: Array[Vector3] = []   # last contact point per wheel (for skid marks)
 var _wheel_compression: Array[float] = []
 var _wheel_spin := 0.0
 var _steer_smooth := 0.0
@@ -129,10 +130,12 @@ func _build() -> void:
 	_wheel_pivots = visual.get_meta("wheels")
 	_wheel_local.clear()
 	_wheel_contact.clear()
+	_wheel_ground.clear()
 	_wheel_compression.clear()
 	for w in _wheel_pivots:
 		_wheel_local.append(w.position)
 		_wheel_contact.append(false)
+		_wheel_ground.append(Vector3.ZERO)
 		_wheel_compression.append(0.0)
 		_wheel_hazard.append(-1)
 	var cs := CollisionShape3D.new()
@@ -244,6 +247,7 @@ func _physics_process(delta: float) -> void:
 		_wheel_compression[i] = compression
 		var normal_force := maxf(0.0, k * compression + c * comp_vel)
 		var contact: Vector3 = hit.position
+		_wheel_ground[i] = contact
 		var at := contact - global_position
 		apply_force(up * normal_force, at)
 		# road surface under this tyre
@@ -442,3 +446,12 @@ func _impact(dv: float, other: Node) -> void:
 	GameState.stats.crashes += 1
 	if GameState.condition <= 0.0:
 		totalled.emit()
+
+
+## Ground contact points of the rear tyres that are on the road (for skid marks).
+func rear_contacts() -> Array:
+	var out := []
+	for i in _wheel_local.size():
+		if _wheel_local[i].z > 0.0 and i < _wheel_contact.size() and _wheel_contact[i]:
+			out.append(_wheel_ground[i])
+	return out

@@ -40,6 +40,7 @@ var landmarks := {}       # id -> Vector3
 var arterials := []       # [{id, name, pts: PackedVector3Array, width, elevated}]
 var draw_distance := 300.0
 var hazards: RoadHazards
+var prop_spots := []      # [kind, Basis, Vector3] knockable roadside clutter (StreetProps)
 
 var _blockers := {}       # spatial hash for "can a building go here?"
 const BCELL := 64.0
@@ -602,8 +603,68 @@ func _build_buildings(d: Dictionary, edges: Array) -> void:
 	mmi.material_override = _building_mat
 	mmi.visibility_range_end = draw_distance + d.radius * 1.3
 	add_child(mmi)
+	_build_details(list, style, d)
 	_build_trees(trees, d)
 	_build_stalls(stalls, d)
+
+
+## Life on the buildings: black water tanks and painted hoardings on the
+## roofs, stepped crowns on towers, bright shop signboards over the ground
+## floor. Two MultiMeshes per district, no collision.
+func _build_details(list: Array, style: Dictionary, d: Dictionary) -> void:
+	var boxes := []      # [Transform3D, Color]
+	var tanks := []
+	var sign_cols := ["#e8513a", "#f2c230", "#2f8f8a", "#c9408f", "#3e6fc4", "#4f9d4a", "#f4f1ea", "#7b4fa0"]
+	for item in list:
+		var xf: Transform3D = item[0]
+		var size: Vector3 = item[2]
+		var basis: Basis = item[3]
+		var top := xf.origin.y + size.y * 0.5
+		var c := Vector3(xf.origin.x, top, xf.origin.z)
+		var bx := basis.x.normalized()
+		var bz := basis.z.normalized()
+		if style.shader == 2:
+			if rng.randf() < 0.3:
+				var crown := Vector3(size.x * 0.6, minf(size.y * 0.12, 8.0), size.z * 0.6)
+				boxes.append([Transform3D(basis.scaled(crown), c + Vector3(0, crown.y * 0.5, 0)), Color(item[1]).darkened(0.12)])
+			if rng.randf() < 0.4:
+				var unit := Vector3(2.2, 1.4, 2.2)
+				boxes.append([Transform3D(basis.scaled(unit), c + Vector3(0, 0.7, 0) + bx * size.x * rng.randf_range(-0.3, 0.3)), Color("#9aa3ad")])
+		else:
+			if rng.randf() < 0.5:
+				var off := bx * size.x * rng.randf_range(-0.3, 0.3) + bz * size.z * rng.randf_range(-0.3, 0.3)
+				tanks.append([Transform3D(Basis().scaled(Vector3(0.75, 1.3, 0.75)), c + off + Vector3(0, 0.65, 0)), Color("#26232e")])
+			if size.y < 14.0 and rng.randf() < 0.12:
+				# a rooftop hoarding facing the street
+				var face: Vector3 = item[4] if item.size() > 4 else bx
+				var board := Basis.looking_at(face, Vector3.UP)
+				boxes.append([Transform3D(board.scaled(Vector3(minf(size.z, 9.0) * 0.8, 3.2, 0.2)), c + Vector3(0, 3.0, 0)), Color(sign_cols[rng.randi() % sign_cols.size()])])
+				boxes.append([Transform3D(board.scaled(Vector3(0.2, 1.6, 0.2)), c + Vector3(0, 0.8, 0)), Color("#4a4646")])
+		# shop signboards over the ground floor on busy streets
+		if item.size() > 4 and (style.stalls or style.shader == 0 or style.shader == 1) and rng.randf() < 0.7:
+			var face2: Vector3 = item[4]
+			var sb := Basis.looking_at(face2, Vector3.UP)
+			var w := minf(size.z, 12.0) * rng.randf_range(0.6, 0.9)
+			var at := Vector3(xf.origin.x, 3.4, xf.origin.z) + face2 * (size.x * 0.5 + 0.08)
+			boxes.append([Transform3D(sb.scaled(Vector3(w, rng.randf_range(0.7, 1.1), 0.14)), at), Color(sign_cols[rng.randi() % sign_cols.size()])])
+	for pair in [[boxes, Paint.box(Vector3.ONE)], [tanks, Paint.cyl(1.0, 1.0, 1.0, 10)]]:
+		var arr: Array = pair[0]
+		if arr.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = pair[1]
+		mm.instance_count = arr.size()
+		for i in arr.size():
+			mm.set_instance_transform(i, arr[i][0])
+			mm.set_instance_color(i, arr[i][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Details_" + d.id
+		mmi.multimesh = mm
+		mmi.material_override = Paint.vertex_colored(0.85)
+		mmi.visibility_range_end = draw_distance * 0.8 + d.radius
+		add_child(mmi)
 
 
 func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Array, hr: Array, list: Array, trees: Array, stalls: Array) -> void:
@@ -632,10 +693,19 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 				# local -Z runs along the street, so width goes on Z and depth on X
 				var size := Vector3(depth, h, width)
 				var pos := Vector3(centre.x, h * 0.5, centre.z)
-				list.append([Transform3D(basis.scaled(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis])
+				list.append([Transform3D(basis.scaled(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis, -left * side])
+				var kerb: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.0)
 				if style.stalls and rng.randf() < 0.55:
-					var sp: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.0)
-					stalls.append([sp, basis, rng.randi()])
+					stalls.append([kerb, basis, rng.randi()])
+					# crates of fruit and a clay water pot beside the stall
+					if rng.randf() < 0.5:
+						prop_spots.append(["crate", basis.rotated(Vector3.UP, rng.randf_range(-0.3, 0.3)), kerb + t * 1.9])
+					if rng.randf() < 0.25:
+						prop_spots.append(["matka", basis, kerb - t * 1.7])
+				elif style.shader == 2 and rng.randf() < 0.12:
+					prop_spots.append(["bin", basis, kerb + t * rng.randf_range(-2.0, 2.0)])
+				elif rng.randf() < 0.06:
+					prop_spots.append(["drum", basis, kerb + t * rng.randf_range(-2.0, 2.0)])
 			elif rng.randf() < float(style.trees):
 				trees.append(a + t * (s + width * 0.5) + left * side * (w * 0.5 + 4.0))
 			if rng.randf() < float(style.trees) * 0.4:
@@ -738,6 +808,14 @@ func _build_lamps() -> void:
 			var left := Vector3(t.z, 0, -t.x)
 			var side := 1.0 if i % 2 == 0 else -1.0
 			poles.append([pts[i] + left * side * (w * 0.5 + 1.0), -left * side])
+			# now and then the traffic police leave cones or a barricade by the kerb
+			if i % 7 == 3 and pts[i].y < 1.0:
+				var kb := pts[i] + left * side * (w * 0.5 - 0.3) + t * 4.0
+				if rng.randf() < 0.5:
+					prop_spots.append(["barricade", Basis.looking_at(left, Vector3.UP), kb])
+				else:
+					for j in 3:
+						prop_spots.append(["cone", Basis(), kb + t * (j * 1.6)])
 	var pole_mm := MultiMesh.new()
 	pole_mm.transform_format = MultiMesh.TRANSFORM_3D
 	pole_mm.mesh = Paint.box(Vector3(0.18, 8.0, 0.18))

@@ -17,6 +17,8 @@ Done
 - Guidance: glowing GPS chevrons painted on the road, "Right in 120 m" turn guide, the GPS leads to the nearest waving passenger when idle, story stops and escorts, fuel or food when low. Coloured routes on the minimap.
 - Hotspots by time of day (trains at Secunderabad, office rush at HITEC City, dinner in Banjara Hills): more passengers and fares up to ×1.4, orange rings on the map, a toast when one opens, GPS menu entries.
 - City map legend. First-drive tips (13) shown once per save, with a Settings switch; road GPS arrows can be switched off too.
+- Street life: about 1,900 knockable props (fruit crates and matkas by stalls, drums, dustbins, cones, yellow police barricades) that fly off as physics bodies and come back later; knocking a barricade draws police attention, and passengers mind it.
+- Skid marks from handbrake turns, drifts and hard braking, with tyre smoke. Rooftop water tanks, hoardings, stepped tower crowns and bright shop signboards.
 - Fix: the painted-world filter now draws first in the transparent pass, so beams, particles and glows are no longer painted over.
 
 Next
