@@ -141,6 +141,9 @@ func _pick_type(district_id: String) -> String:
 			w *= 0.2
 		elif k in ["family", "elderly", "tourist"] and rating < 3.0:
 			w *= 0.5
+		# people new to the city turn up everywhere, not just in their district
+		if types[k].get("newcomer", false):
+			w = maxf(w, 1.5)
 		for i in int(w * 2):
 			pool.append(k)
 	if pool.is_empty():
@@ -209,6 +212,8 @@ func _board(h: Node3D) -> void:
 	if mission != "":
 		limit = float(h.get_meta("time", 240.0))
 	var pname: String = h.get_meta("name", info.get("name", "Passenger"))
+	if not h.has_meta("name"):
+		pname = passenger_name(info, rng)
 	state = {"type": type, "name": pname, "dest": dest, "dest_name": dest_name, "distance": dist,
 		"time_left": limit, "time_total": limit, "comfort": 1.0, "mission": mission, "meter": float(DataDB.passengers.get("base_flag_fare", 40))}
 	safety = RideSafety.new()
@@ -415,9 +420,36 @@ func cancel() -> void:
 	fare_changed.emit(state)
 
 
+## A personal name for passengers who carry a names list, e.g. "Anjali (from Kochi)".
+static func passenger_name(info: Dictionary, r: RandomNumberGenerator) -> String:
+	var names: Array = info.get("names", [])
+	var label: String = info.get("name", "Passenger")
+	if names.is_empty():
+		return label
+	var n: String = names[r.randi() % names.size()]
+	var from: String = info.get("from", "")
+	return "%s (from %s)" % [n, from] if from != "" else "%s (%s)" % [n, label]
+
+
+## Splits a "question||Sameer's answer" chat line into its two halves.
+static func split_line(line: String) -> PackedStringArray:
+	var parts := line.split("||", false, 1)
+	if parts.size() < 2:
+		return PackedStringArray([line])
+	return parts
+
+
 func _say(kind: String) -> void:
 	var info: Dictionary = DataDB.passengers.types.get(state.get("type", ""), {})
 	var lines: Array = info.get("lines", {}).get(kind, [])
 	if lines.is_empty():
 		return
-	passenger_line.emit(state.get("name", "Passenger"), lines[rng.randi() % lines.size()])
+	var who: String = state.get("name", "Passenger")
+	var parts := split_line(String(lines[rng.randi() % lines.size()]))
+	passenger_line.emit(who, parts[0])
+	if parts.size() > 1:
+		# Sameer answers newcomers' questions about the city a moment later
+		var answer := parts[1]
+		get_tree().create_timer(3.2).timeout.connect(func():
+			if not state.is_empty() and state.get("name", "") == who:
+				passenger_line.emit("Sameer", answer))

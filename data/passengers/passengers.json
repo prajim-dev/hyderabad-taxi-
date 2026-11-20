@@ -276,6 +276,322 @@
      "Rafiq trained you well."
     ]
    }
+  },
+  "nurse_kerala": {
+   "name": "Nurse from Kerala",
+   "newcomer": true,
+   "from": "Kochi",
+   "names": [
+    "Anjali",
+    "Sreeja",
+    "Merin"
+   ],
+   "pay": 1.0,
+   "patience": 80,
+   "comfort": 0.6,
+   "tip": 0.2,
+   "wants": "safe",
+   "districts": [
+    "secunderabad",
+    "banjara_hills",
+    "old_city"
+   ],
+   "lines": {
+    "pickup": [
+     "Yashoda hospital, please. Night shift. My first week in Hyderabad.",
+     "Sorry, my Hindi is very weak. Hospital, yes? You understand?"
+    ],
+    "ride": [
+     "Is it always this hot in November?||It's the Deccan, chechi. Wait for the monsoon, it washes the whole city.",
+     "Where do I get good fish curry here?||Try the Kerala mess near Secunderabad station. Tell them Sameer sent you.",
+     "Everyone says 'nakko'. What does it mean?||It means 'no'. You'll be saying it in a week."
+    ],
+    "drop": [
+     "You drove so gently. Like my father's old Ambassador. Thank you.",
+     "Thank you, chetta. I'll ask for you again."
+    ]
+   }
+  },
+  "student_bengal": {
+   "name": "Student from Kolkata",
+   "newcomer": true,
+   "from": "Kolkata",
+   "names": [
+    "Arnab",
+    "Ritoja",
+    "Souvik"
+   ],
+   "pay": 0.8,
+   "patience": 90,
+   "comfort": 0.4,
+   "tip": 0.1,
+   "wants": "cheap",
+   "districts": [
+    "gachibowli",
+    "campus",
+    "hitec_city"
+   ],
+   "lines": {
+    "pickup": [
+     "University main gate, dada. Cheapest route please, I'm a student.",
+     "Gachibowli campus? I think? Google says twenty minutes, Google lies."
+    ],
+    "ride": [
+     "Is Hyderabadi biryani really better than Kolkata biryani?||Ours has no potato, bhai. Draw your own conclusions.",
+     "Do people here understand Bengali at all?||They understand food. Start with that.",
+     "Where do students go on Sundays here?||Necklace Road at sunset. Corn, chai and the lake. Costs fifty rupees."
+    ],
+    "drop": [
+     "Good ride, dada. If I fail my exam, I'm becoming a taxi driver.",
+     "Thank you! I'll tell the hostel about you."
+    ]
+   }
+  },
+  "engineer_korea": {
+   "name": "Engineer from Korea",
+   "newcomer": true,
+   "from": "Seoul",
+   "names": [
+    "Min-jun",
+    "Ji-woo",
+    "Seo-yeon"
+   ],
+   "pay": 1.4,
+   "patience": 60,
+   "comfort": 0.6,
+   "tip": 0.18,
+   "wants": "on_time",
+   "districts": [
+    "hitec_city",
+    "financial_district",
+    "gachibowli"
+   ],
+   "lines": {
+    "pickup": [
+     "Financial District, please. Meeting at nine. Very important.",
+     "Hello! I am new here, three days. Office, please. Fast but safe, okay?"
+    ],
+    "ride": [
+     "Why does everyone honk? Is it angry?||Honking here is saying hello, sorry, careful and move. Never angry. Mostly.",
+     "What is the famous food I must try?||Haleem in Ramzan, biryani always, Irani chai every day.",
+     "In Seoul, the taxis are very quiet.||The Badshah is quiet too. It's the city that sings."
+    ],
+    "drop": [
+     "Kamsahamnida. You are a very good driver.",
+     "Perfect time! I will give you five stars on the app."
+    ]
+   }
+  },
+  "student_nigeria": {
+   "name": "Student from Nigeria",
+   "newcomer": true,
+   "from": "Lagos",
+   "names": [
+    "Chidi",
+    "Ngozi",
+    "Tunde"
+   ],
+   "pay": 0.9,
+   "patience": 85,
+   "comfort": 0.4,
+   "tip": 0.15,
+   "wants": "cheap",
+   "districts": [
+    "campus",
+    "gachibowli",
+    "madhapur",
+    "old_city"
+   ],
+   "lines": {
+    "pickup": [
+     "Good evening, my brother! Take me to the market near Charminar. I need bangles for my sister.",
+     "To the university, please. I have been in Hyderabad two months, I still get lost!"
+    ],
+    "ride": [
+     "Lagos traffic is crazy too. But here, the cows also drive!||The cows have right of way. Even the police agree.",
+     "Where can I find spicy food? Real spicy?||Mirchi bajji at Gokul Chat. Bring water. Bring two waters.",
+     "People here are very kind to me.||Hyderabad was built by people from everywhere. You're one of us now."
+    ],
+    "drop": [
+     "You are a legend, my brother!",
+     "Thank you! Next time I bring you jollof rice."
+    ]
+   }
+  },
+  "gulf_uncle": {
+   "name": "Gulf-returned uncle",
+   "newcomer": true,
+   "from": "Dubai (back home after 20 years)",
+   "names": [
+    "Hameed bhai",
+    "Saleem saab",
+    "Yakub chacha"
+   ],
+   "pay": 1.6,
+   "patience": 70,
+   "comfort": 0.5,
+   "tip": 0.25,
+   "wants": "gentle",
+   "districts": [
+    "old_city",
+    "tolichowki",
+    "banjara_hills"
+   ],
+   "lines": {
+    "pickup": [
+     "Arre, airport se seedha Old City. Twenty years in Dubai, beta. Show me what changed.",
+     "Tolichowki, beta. My nephew's house. Drive slowly, I want to see everything."
+    ],
+    "ride": [
+     "Where is the old Chaderghat cinema? Gone? Ya Allah.||Gone, chacha. But the Irani café next to it still makes the same chai.",
+     "In my day the taxis were all black and yellow, like yours.||This one was my father's. Same paint, same horn.",
+     "In Dubai roads are like glass. Here, everything is alive!||Potholes, chacha. They're alive too."
+    ],
+    "drop": [
+     "Shabash, beta. Keep the change. Buy your Ammi something.",
+     "Twenty years and Hyderabad still smells of biryani. Thank you."
+    ]
+   }
+  },
+  "supervisor_odisha": {
+   "name": "Site supervisor from Odisha",
+   "newcomer": true,
+   "from": "Bhubaneswar",
+   "names": [
+    "Bikash",
+    "Pradeep",
+    "Sasmita"
+   ],
+   "pay": 1.1,
+   "patience": 65,
+   "comfort": 0.4,
+   "tip": 0.12,
+   "wants": "on_time",
+   "districts": [
+    "financial_district",
+    "gachibowli",
+    "hills"
+   ],
+   "lines": {
+    "pickup": [
+     "Construction site, Kokapet side. The concrete truck is waiting for me!",
+     "Quick, the site engineer is already shouting on the phone."
+    ],
+    "ride": [
+     "They are building so many towers. Who lives in all of them?||People like you and me, in ten years. Inshallah.",
+     "Is it true the old city has a 400-year-old building?||Charminar. 1591. Older than most countries' capitals.",
+     "My mother asks if Hyderabad is safe.||Tell her the taxi drivers will look after you."
+    ],
+    "drop": [
+     "On time! The engineer owes me a chai now.",
+     "Dhanyabad, bhai."
+    ]
+   }
+  },
+  "grandmother_tamil": {
+   "name": "Grandmother from Madurai",
+   "newcomer": true,
+   "from": "Madurai, visiting her son",
+   "names": [
+    "Kamala paati",
+    "Meenakshi amma"
+   ],
+   "pay": 1.2,
+   "patience": 90,
+   "comfort": 0.9,
+   "tip": 0.22,
+   "wants": "gentle",
+   "districts": [
+    "madhapur",
+    "banjara_hills",
+    "old_city",
+    "lakefront"
+   ],
+   "lines": {
+    "pickup": [
+     "Birla Mandir, kanna. Slowly. My knees are older than this car.",
+     "My son is at work. Take me to the temple, and then to the lake."
+    ],
+    "ride": [
+     "Your Hyderabad is very big. In Madurai, the temple is the centre of everything.||Here the Charminar is. Every road comes back to it.",
+     "Do you have a wife? I know a nice girl.||Paati, please, I'm driving!",
+     "Why is the lake called Hussain Sagar?||A man named Hussain Shah Wali built it, 450 years ago. The Buddha came later."
+    ],
+    "drop": [
+     "Such a good boy. God bless your mother.",
+     "Here, take some murukku for the road."
+    ]
+   }
+  },
+  "chef_nagaland": {
+   "name": "Chef from Nagaland",
+   "newcomer": true,
+   "from": "Kohima",
+   "names": [
+    "Akum",
+    "Thejano",
+    "Vikho"
+   ],
+   "pay": 1.1,
+   "patience": 75,
+   "comfort": 0.5,
+   "tip": 0.15,
+   "wants": "on_time",
+   "districts": [
+    "banjara_hills",
+    "jubilee_hills",
+    "madhapur"
+   ],
+   "lines": {
+    "pickup": [
+     "Jubilee Hills, the new restaurant. I am the new chef! First day.",
+     "Road No. 36, please. Kitchen opens in half an hour."
+    ],
+    "ride": [
+     "Where do you buy good pork and bamboo shoot in this city?||Ask in Secunderabad. There's a north-east store near the station.",
+     "People ask if I'm a foreigner. I'm from India!||Hyderabad mixes everyone. Give it a month and they'll ask you for directions.",
+     "What spice should I learn from Hyderabad?||Patthar ka gosht. Meat cooked on a hot stone. You'll love it."
+    ],
+    "drop": [
+     "Come to the restaurant. First plate is free for you.",
+     "Thank you, brother. Good luck to us both."
+    ]
+   }
+  },
+  "wheelchair_traveller": {
+   "name": "Traveller using a wheelchair",
+   "newcomer": true,
+   "from": "Pune",
+   "names": [
+    "Farah",
+    "Rohit",
+    "Imtiaz"
+   ],
+   "pay": 1.3,
+   "patience": 85,
+   "comfort": 0.9,
+   "tip": 0.25,
+   "wants": "smooth",
+   "districts": [
+    "secunderabad",
+    "lakefront",
+    "old_city"
+   ],
+   "lines": {
+    "pickup": [
+     "Can you fold the chair into the boot? Thanks. Salar Jung Museum, please.",
+     "Railway station to the hotel, please. Smoothly, if you can. The potholes find my spine."
+    ],
+    "ride": [
+     "Is the old city accessible?||The lanes are tough, but the Charminar plaza is flat now. I'll drop you right at the edge.",
+     "You drive around the potholes. Most drivers don't.||My father taught me. Every passenger is family.",
+     "Hyderabad has great museums.||The Salar Jung has a clock where a little man rings a bell every hour. Don't miss it."
+    ],
+    "drop": [
+     "That was the smoothest ride I've had in India. Thank you.",
+     "Five stars, and I'm telling my blog about you."
+    ]
+   }
   }
  },
  "regulars": [
@@ -352,5 +668,6 @@
    "I have children, bhai. Drive like a human."
   ]
  },
- "_note_safety": "safety_lines are spoken when the ride safety system catches a mistake. Ride safety changes the fare by -25% to +10% (wider on Hard) and scales the tip."
+ "_note_safety": "safety_lines are spoken when the ride safety system catches a mistake. Ride safety changes the fare by -25% to +10% (wider on Hard) and scales the tip.",
+ "_note_newcomers": "Types with newcomer=true are people new to Hyderabad. They have personal names, a hometown, and ride lines written as 'question||Sameer's answer', so Sameer introduces them to the city."
 }

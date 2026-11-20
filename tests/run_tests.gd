@@ -24,7 +24,7 @@ func _ready() -> void:
 	check(DataDB.districts.size() == 10, "10 districts")
 	check(DataDB.rivals.size() == 30, "30 rivals")
 	check(DataDB.crews.size() == 6, "6 crews")
-	check(DataDB.passengers.get("types", {}).size() == 10, "10 passenger types")
+	check(DataDB.passengers.get("types", {}).size() >= 19, "19+ passenger types (incl. newcomers)")
 	check(Story.scenes.size() >= 20, "story scenes parsed (%d)" % Story.scenes.size())
 	for t in DataDB.story.triggers:
 		for sid in t.scenes:
@@ -274,6 +274,32 @@ func _ready() -> void:
 	check(is_equal_approx(GameState.addon_sum("tip"), 0.1) and GameState.has_addon("air_horn"), "add-on bonuses add up")
 	dressed.queue_free()
 	GameState.cosmetics = {}
+	print("== rival stories and newcomers")
+	var story_ok := true
+	for rv in DataDB.rivals:
+		for f in ["backstory", "beef", "memory", "intro_line", "beaten_line"]:
+			if String(rv.get(f, "")).length() < 12:
+				story_ok = false
+				print("  rival %s lacks %s" % [rv.id, f])
+	check(story_ok and DataDB.rivals.size() == 30, "all 30 rivals have a backstory, beef and logbook page")
+	var newcomers := 0
+	var names_ok := true
+	for k in DataDB.passengers.types:
+		var pt: Dictionary = DataDB.passengers.types[k]
+		if pt.get("newcomer", false):
+			newcomers += 1
+			if pt.get("names", []).is_empty() or String(pt.get("from", "")) == "":
+				names_ok = false
+	check(newcomers >= 8 and names_ok, "newcomer passengers with names and home towns (%d)" % newcomers)
+	var nr := RandomNumberGenerator.new()
+	var nm := FareManager.passenger_name({"name": "Nurse", "names": ["Anjali"], "from": "Kochi"}, nr)
+	check(nm == "Anjali (from Kochi)", "newcomer gets a personal name: " + nm)
+	var sp := FareManager.split_line("Is it far?||Ten minutes, madam.")
+	check(sp.size() == 2 and sp[1] == "Ten minutes, madam.", "two-part chat line splits into question and Sameer's answer")
+	check(FareManager.split_line("Just a line").size() == 1, "plain chat line stays whole")
+	var first_rival: Dictionary = DataDB.rivals[0]
+	GameState.set_flag("memory:" + first_rival.id)
+	check(GameState.has_flag("memory:" + first_rival.id), "beating a rival unlocks a logbook page flag")
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")

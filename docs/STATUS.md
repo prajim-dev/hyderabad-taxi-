@@ -2,6 +2,22 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 1: safety, realism and a living city (branch `phase1/safety-realism`, in progress)
+Done
+- Ride safety scores speeding, harsh driving, lane discipline, crashes and pedestrian hits; it sets fare, tip and driver rating.
+- Physics: power-limited engine, drag, tyre rolling resistance, engine braking, mod-set top speed (bench: 130–178 km/h, 0–100 in 5.5–10 s).
+- Road hazards: potholes, speed breakers, puddles, off-road grip, with particles and sounds.
+- Living city: 9 kinds of Hyderabadi pedestrians who walk, jaywalk and dive clear; non-gory knock-downs; race hits leave gouache paint splats. Passengers flee serious crashes.
+- Indian traffic police: constables at junctions, jeeps and interceptors, wanted badges, chase, challan (bust) and evasion.
+- Rush mode on story runs and races: extra grip and steering, fast nitro, near-miss combos, traffic squeezing aside.
+- Garage add-ons (8) and paint jobs (6); food stops with full menus and painted dish icons.
+- All 30 rivals have a backstory, a beef with Sameer, intro and beaten lines, and a page of Abba's (Iqbal Khan's) logbook. Beating a rival unlocks the page; the pause menu has "Abba's logbook".
+- 9 newcomer passenger types (nurse from Kochi, student from Lagos, engineer from Seoul, and more) with personal names. They ask about the city and Sameer answers.
+
+Next
+- Guidance: GPS line, waypoints, hotspot and passenger markers, map legend, first-drive hints.
+- Visual pass (lighting, varied buildings and decor, skid marks, knockable props), music per area, loading steps, stronger difficulty effects.
+
 ## Phase 0: foundation (branch `phase0/foundation`, 2026-11-20)
 Done
 - Project settings and autoloads: Settings, DataDB, GameState, SaveSystem, SceneRouter, Story, Audio.

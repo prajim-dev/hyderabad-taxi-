@@ -16,11 +16,11 @@ Keep the scene ids stable. `data/story/story.json` decides when each scene plays
 ## The people
 
 - **Sameer Khan** (24). Taxi driver from the Old City. Quiet, stubborn, funny when he forgets to be serious. Drives his late father's Ambassador-style cab, the *Badshah*.
-- **Ayesha Khan** (19). His sister, a first-year medical student at Osmania. The only person who can make him slow down.
+- **Ayesha Khan** (19). His sister, born five months after the crash, a first-year medical student at Osmania. The only person who can make him slow down.
 - **Ustad Rafiq** (63). Mechanic, mentor, once the fastest driver in the twin cities. Runs Ustad Rafiq Motors in a lane behind Charminar.
 - **Imran** (25). Sameer's best friend and Rafiq's apprentice. Talks too much, fixes anything. His flat is the safe house.
 - **Iqbal Khan** (late). Sameer's father. A taxi driver and street racer who died in a crash in 1998 on the old Tank Bund road.
-- **Vikram Rao** (52). Property tycoon, Rao Infra. Buying up the Old City lane by lane. In 1998 he was a young racer with rich friends.
+- **Vikram Rao** (39). Property tycoon, Rao Infra. Buying up the Old City lane by lane. In 1998 he was a young racer with rich friends.
 - **Javed 'Ustaad' Pasha** (58). Leader of the Old City Runners. Raced Iqbal and lost, many times.
 - **Inspector Naidu** (50). A policeman who rides Sameer's taxi off duty. He never closed the 1998 file.
 - **Nawab Saab** (80). Retired Urdu poet, a regular passenger, who knew Iqbal.
@@ -45,7 +45,7 @@ IQBAL: (Dakhni) Haarne ka sawaal nakko, miyan. // Losing isn't on the menu, my f
 bg: old_city_dawn
 music: theme_soft
 place: Old City, today
-> Twenty-something years later. The azaan rises over Charminar. Pigeons lift off the minarets.
+> Twenty years later. The azaan rises over Charminar. Pigeons lift off the minarets.
 AYESHA: Bhaiya, the fee notice came again. Two lakh, by the end of the term.
 SAMEER: I'll find it.
 AYESHA: You said that last month.

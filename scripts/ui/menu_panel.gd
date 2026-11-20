@@ -31,23 +31,29 @@ func _ready() -> void:
 	_title = UIKit.label("", 30, UIKit.SAFFRON)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_title)
-	_body = UIKit.label("", 18, UIKit.PAPER)
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.custom_minimum_size.x = 620
-	v.add_child(_body)
+	# body text and choices scroll together, so long story pages always fit
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(_scroll)
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override("separation", 12)
+	_scroll.add_child(inner)
+	_body = UIKit.label("", 18, UIKit.PAPER)
+	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.custom_minimum_size.x = 600
+	inner.add_child(_body)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
-	_scroll.add_child(_list)
+	inner.add_child(_list)
 
 
 func open(title: String, body: String, options: Array) -> void:
 	_title.text = title
 	_body.text = body
+	_scroll.scroll_vertical = 0
 	for c in _list.get_children():
 		c.queue_free()
 	var first: Button = null

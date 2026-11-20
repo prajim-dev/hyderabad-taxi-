@@ -587,7 +587,36 @@ func _on_race_ended(won: bool, info: Dictionary) -> void:
 	traffic.max_cars = int(Settings.preset.get("traffic", 12))
 	hud.set_race({})
 	hud.show_banner("YOU WIN!" if won else "Race lost")
-	var _x = info
+	if won and info.has("rival"):
+		_show_memory(info.rival)
+
+
+## Beating a rival unlocks a page of Abba's taxi logbook. Shown once the
+## victory scene (if any) has played.
+func _show_memory(rv: Dictionary) -> void:
+	var page := String(rv.get("memory", ""))
+	if page == "" or GameState.has_flag("memory:" + rv.id):
+		return
+	GameState.set_flag("memory:" + rv.id)
+	await get_tree().create_timer(2.5).timeout
+	while Story.is_busy() or dialogue.visible or menu.visible:
+		await get_tree().create_timer(0.5).timeout
+	Audio.music("memory")
+	menu.open("Abba's logbook", "%s: \"%s\"\n\n%s" % [rv.name, rv.get("beaten_line", ""), page], [
+		["Read the whole logbook", func(): _menu_logbook()],
+		["Keep driving", func(): menu.close()],
+	])
+
+
+## Every logbook page unlocked so far, in the order Iqbal wrote them.
+func _menu_logbook() -> void:
+	var pages := []
+	for r in DataDB.rivals:
+		if GameState.has_flag("memory:" + r.id):
+			pages.append(String(r.memory))
+	var text := "Iqbal Khan's logbook. Beat rivals to find more pages (%d of %d).\n\n" % [pages.size(), DataDB.rivals.size()]
+	text += "\n\n".join(pages) if not pages.is_empty() else "The pages are scattered across the city. Every rival knew a piece of him."
+	menu.open("Abba's logbook", text, [["Close", func(): menu.close()]])
 
 
 func _on_menu_closed() -> void:
@@ -615,7 +644,7 @@ func _offer_challenge(rv: Dictionary) -> void:
 	for c in DataDB.crews:
 		if c.id == rv.crew:
 			crew = c
-	var body := "%s\n\n%s · %s\n\nChallenge: %s\nType: %s · Reward: %s" % [rv.bio, crew.get("name", ""), crew.get("style", ""), rv.challenge, String(rv.type).replace("_", " ").capitalize(), UIKit.rupees(int(rv.reward))]
+	var body := "\"%s\"\n\n%s\n\nThe beef: %s\n\n%s · %s\nChallenge: %s\nType: %s · Reward: %s" % [rv.get("intro_line", ""), rv.get("backstory", rv.bio), rv.get("beef", ""), crew.get("name", ""), crew.get("style", ""), rv.challenge, String(rv.type).replace("_", " ").capitalize(), UIKit.rupees(int(rv.reward))]
 	if GameState.condition < 60.0:
 		body += "\n\nYour car is at %d%%. Damage slows you down in a race." % int(GameState.condition)
 	menu.open(rv.name, body, [
@@ -900,6 +929,7 @@ func _open_pause() -> void:
 	menu.open("Paused", "%s · %s · Chapter %d" % [UIKit.rupees(GameState.cash), GameState.rank(), GameState.chapter], [
 		["Resume", func(): menu.close()],
 		["Challenges and GPS", func(): _menu_gps()],
+		["Abba's logbook", func(): _menu_logbook()],
 		["Save game", func(): _menu_save()],
 		["Settings", func(): _menu_settings()],
 		["Controls", func(): _menu_controls()],
