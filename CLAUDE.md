@@ -1,0 +1,40 @@
+# Hyderabad Taxi – From Driver to Legend (Q Dynamics)
+
+Read this first when resuming work. Then read `docs/STATUS.md` for what is done and what is next.
+
+## What this is
+An open-world taxi and street-racing game set in a condensed, fictionalised Hyderabad.
+Godot 4.7.2 (GDScript, Mobile renderer). Targets Windows (ASUS VivoBook, Intel UHD) and Android (Nothing Phone 3a).
+The owner (Prajim) does not install tools locally: everything is built in the cloud, and GitHub Actions makes the builds.
+
+## Rules that never change
+- A driver's game first, a racing game second. Racing earns street cred and money.
+- The player never leaves the car. Out-of-car moments are in-between story screens.
+- Fuel and food are drive-in stops paid from earnings. Repairs to 100 at home or a garage.
+- Crashes are forgiving and fun. Realism comes from repair costs and consequences.
+- Totalled car: restart at garage (breakdown), hospital (driver hurt) or safe house (race or chase).
+- Saving: autosave (slot 0) plus 3 manual slots, with .bak backups.
+- Art: gouache-painted central characters (taxi, rivals, story people) and painted realism for the world.
+- Cars are unbranded. Whole Hyderabad, not just the Old City.
+- Only free and open-source tools and assets. Log every third-party asset in `docs/LICENSES.md`.
+
+## Layout
+- `scripts/core/` autoloads: Settings, DataDB, GameState, SaveSystem, SceneRouter.
+- `data/` all game content as JSON (vehicles, upgrades, rivals, passengers, city, story, missions). Change content here, not in code.
+- `scripts/` gameplay code by area; `scenes/` are thin .tscn files that attach scripts. Most nodes are built in code so scenes stay small and merge-friendly.
+- `shaders/` gouache character shader and painted-world post-process.
+- `docs/` design docs, story script, status log.
+- `tools/` OSM conversion and helper scripts. `.github/workflows/` builds.
+
+## How to validate (cloud container)
+```
+GODOT=/tmp/claude-0/godot/Godot_v4.7.2-stable_linux.x86_64   # download from github.com/godotengine/godot/releases if missing
+$GODOT --headless --path . --import
+$GODOT --headless --path . --quit-after 600 res://scenes/city/world.tscn
+$GODOT --headless --path . -s res://tests/run_tests.gd
+```
+Any `SCRIPT ERROR` or `Parse Error` in the output is a failure.
+
+## Git workflow
+One branch and PR per chunk of work. Commit small and often so an interrupted session loses little.
+Update `docs/STATUS.md` in the same commit as the work it describes.
