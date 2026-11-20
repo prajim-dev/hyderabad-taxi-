@@ -14,8 +14,12 @@ Done
 - All 30 rivals have a backstory, a beef with Sameer, intro and beaten lines, and a page of Abba's (Iqbal Khan's) logbook. Beating a rival unlocks the page; the pause menu has "Abba's logbook".
 - 9 newcomer passenger types (nurse from Kochi, student from Lagos, engineer from Seoul, and more) with personal names. They ask about the city and Sameer answers.
 
+- Guidance: glowing GPS chevrons painted on the road, "Right in 120 m" turn guide, the GPS leads to the nearest waving passenger when idle, story stops and escorts, fuel or food when low. Coloured routes on the minimap.
+- Hotspots by time of day (trains at Secunderabad, office rush at HITEC City, dinner in Banjara Hills): more passengers and fares up to ×1.4, orange rings on the map, a toast when one opens, GPS menu entries.
+- City map legend. First-drive tips (13) shown once per save, with a Settings switch; road GPS arrows can be switched off too.
+- Fix: the painted-world filter now draws first in the transparent pass, so beams, particles and glows are no longer painted over.
+
 Next
-- Guidance: GPS line, waypoints, hotspot and passenger markers, map legend, first-drive hints.
 - Visual pass (lighting, varied buildings and decor, skid marks, knockable props), music per area, loading steps, stronger difficulty effects.
 
 ## Phase 0: foundation (branch `phase0/foundation`, 2026-11-20)

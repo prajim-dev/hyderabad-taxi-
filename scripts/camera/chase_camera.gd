@@ -37,6 +37,9 @@ func _add_post() -> void:
 	post.mesh = q
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/painted_world.gdshader")
+	# draw the filter first in the transparent pass: it samples the screen as it was
+	# after opaque geometry, so glows, beams, particles and GPS arrows go on top
+	mat.render_priority = Material.RENDER_PRIORITY_MIN
 	post.material_override = mat
 	post.extra_cull_margin = 16384.0
 	post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

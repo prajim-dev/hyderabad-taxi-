@@ -956,5 +956,71 @@
    "mirchi_bajji"
   ]
  },
- "_note_dishes": "Each food stop shows its menu (stop_menus). energy refills the driver; alert (game hours) slows tiredness; any dish can be bought as a treat for the next passenger, who tips more."
+ "_note_dishes": "Each food stop shows its menu (stop_menus). energy refills the driver; alert (game hours) slows tiredness; any dish can be bought as a treat for the next passenger, who tips more.",
+ "hotspots": [
+  {
+   "district": "secunderabad",
+   "from": 5,
+   "to": 9,
+   "label": "Trains pulling in at Secunderabad station",
+   "pay": 1.3
+  },
+  {
+   "district": "hitec_city",
+   "from": 8,
+   "to": 11,
+   "label": "Morning office rush in HITEC City",
+   "pay": 1.35
+  },
+  {
+   "district": "old_city",
+   "from": 11,
+   "to": 16,
+   "label": "Bazaar crowds around Charminar",
+   "pay": 1.25
+  },
+  {
+   "district": "tank_bund",
+   "from": 16,
+   "to": 19,
+   "label": "Evening walkers at Tank Bund",
+   "pay": 1.2
+  },
+  {
+   "district": "gachibowli",
+   "from": 18,
+   "to": 21,
+   "label": "IT crowd heading home from Gachibowli",
+   "pay": 1.35
+  },
+  {
+   "district": "banjara_hills",
+   "from": 20,
+   "to": 24,
+   "label": "Dinner and parties in Banjara Hills",
+   "pay": 1.4
+  },
+  {
+   "district": "old_city",
+   "from": 0,
+   "to": 3,
+   "label": "Late-night haleem and Irani chai in the Old City",
+   "pay": 1.3
+  },
+  {
+   "district": "jubilee_hills",
+   "from": 13,
+   "to": 16,
+   "label": "Film studio shift change in Jubilee Hills",
+   "pay": 1.25
+  },
+  {
+   "district": "golconda",
+   "from": 15,
+   "to": 18,
+   "label": "Tourists leaving the Golconda sound and light show",
+   "pay": 1.3
+  }
+ ],
+ "_note_hotspots": "Busy places by time of day. More passengers wave there and fares picked up there pay x pay. Hours are game hours, from inclusive, to exclusive."
 }

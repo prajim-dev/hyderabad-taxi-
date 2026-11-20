@@ -13,6 +13,7 @@ var story := {}
 var missions := []
 var people := {}                # pedestrian types (data/city/people.json)
 var addons := {}                # garage add-ons and paints
+var hotspots := []              # busy places by time of day
 
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func _ready() -> void:
 	var c: Dictionary = _load("res://data/city/hyderabad.json", {})
 	districts = c.get("districts", [])
 	services = c.get("services", [])
+	hotspots = c.get("hotspots", [])
 	story = _load("res://data/story/story.json", {})
 	missions = _load("res://data/missions/missions.json", [])
 	people = _load("res://data/city/people.json", {})
@@ -52,6 +54,25 @@ func district(id: String) -> Dictionary:
 		if d.id == id:
 			return d
 	return {}
+
+
+## Hotspots that are busy at this game hour (0..24).
+func hotspots_at(hour: float) -> Array:
+	var out := []
+	for h in hotspots:
+		var a := float(h.get("from", 0))
+		var b := float(h.get("to", 0))
+		if (a <= b and hour >= a and hour < b) or (a > b and (hour >= a or hour < b)):
+			out.append(h)
+	return out
+
+
+## The fare multiplier for picking someone up in this district right now.
+func hotspot_pay(district_id: String, hour: float) -> float:
+	for h in hotspots_at(hour):
+		if h.district == district_id:
+			return float(h.get("pay", 1.0))
+	return 1.0
 
 
 func rival(id: String) -> Dictionary:

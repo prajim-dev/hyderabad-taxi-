@@ -47,6 +47,20 @@ func _beam(col: Color, h: float) -> Node3D:
 	return n
 
 
+## The closest waving passenger, or null. Story passengers win when near.
+func nearest_hail(from: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for h in hails:
+		if not is_instance_valid(h):
+			continue
+		var d := h.global_position.distance_to(from) * (0.5 if h.has_meta("mission") else 1.0)
+		if d < best_d:
+			best_d = d
+			best = h
+	return best
+
+
 func busy() -> bool:
 	return not state.is_empty()
 
@@ -106,7 +120,10 @@ func _refresh_hails() -> void:
 	for h in hails:
 		if h.get_meta("mission", "") == "":
 			normal += 1
-	if normal >= 3:
+	# hotspots (rush hour at HITEC City, dinner in Banjara Hills) have more people waving
+	var here := city.district_at(car.global_position)
+	var busy_here := DataDB.hotspot_pay(String(here.get("id", "")), GameState.time_of_day) > 1.0
+	if normal >= (5 if busy_here else 3):
 		return
 	var ang := rng.randf() * TAU
 	var spot := car.global_position + Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(80.0, 260.0)
@@ -222,6 +239,7 @@ func _board(h: Node3D) -> void:
 	safety.calm = 1.0 + GameState.addon_sum("calm")
 	state["safety"] = safety.score
 	state["stars"] = 5
+	state["hotspot"] = DataDB.hotspot_pay(String(city.district_at(from).get("id", "")), GameState.time_of_day) if mission == "" else 1.0
 	# a parcel of food bought for whoever got in next: they love it
 	if GameState.treat != "":
 		var dish: Dictionary = _dishes().get(GameState.treat, {})
@@ -371,6 +389,7 @@ func _arrive() -> void:
 	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
 	var per_km := float(DataDB.passengers.get("base_fare_per_km", 22))
 	var base: float = float(DataDB.passengers.get("base_flag_fare", 40)) + state.distance / 1000.0 * per_km * float(info.get("pay", 1.0))
+	base *= float(state.get("hotspot", 1.0))
 	var on_time: bool = state.time_left > 0.0
 	var mult: float = safety.fare_multiplier() if safety else 1.0
 	var fare: float = base * mult
@@ -390,7 +409,7 @@ func _arrive() -> void:
 	var total := int(round(fare + tip))
 	var summary := {"name": state.name, "dest": state.dest_name, "base": int(round(base)), "safety_bonus": int(round(base * mult - base)),
 		"tip": int(round(tip)), "total": total, "stars": stars, "safety": int(safety.score if safety else 100.0),
-		"on_time": on_time, "worst": safety.worst() if safety else ""}
+		"on_time": on_time, "worst": safety.worst() if safety else "", "hotspot": float(state.get("hotspot", 1.0))}
 	_say("drop")
 	Audio.play("cash")
 	GameState.add_cash(total, "Fare from %s%s" % [state.name, " + tip" if tip > 1.0 else ""])

@@ -24,6 +24,11 @@ var _district_id := ""
 var _route_timer := 0.0
 var _waypoint = null          # Vector3 chosen from the pause menu
 var _waypoint_name := ""
+var _route_label := ""
+var _gps_t := 0.0
+var _hotspot_key := "-"
+var gps: GpsLine
+var hints: DriveHints
 var _save_timer := 0.0
 var _last_impact := 0.0
 var _out_of_fuel := false
@@ -100,6 +105,14 @@ func _ready() -> void:
 	races.race_updated.connect(hud.set_race)
 	races.race_ended.connect(_on_race_ended)
 	races.countdown.connect(hud.show_countdown)
+	gps = GpsLine.new()
+	gps.name = "GpsLine"
+	add_child(gps)
+	hints = DriveHints.new()
+	hints.name = "Hints"
+	add_child(hints)
+	hints.setup(self)
+	hints.hint.connect(hud.show_hint)
 	Story.scene_requested.connect(dialogue.play)
 	Story.mission_progress.connect(_on_mission_progress)
 	Story.chapter_changed.connect(_on_chapter)
@@ -268,6 +281,7 @@ func _process(delta: float) -> void:
 		GameState.position = car.global_position
 		_update_district(false)
 		_low_resource_hints()
+		_check_hotspots()
 	_limit_t -= delta
 	if _limit_t <= 0.0:
 		_limit_t = 0.25
@@ -347,6 +361,19 @@ func _low_resource_hints() -> void:
 		GameState.message.emit("Sameer is tired. Stop for chai or food.", "warn")
 
 
+## Tell the player when a new hotspot opens up (rush hour, dinner time).
+func _check_hotspots() -> void:
+	var now := DataDB.hotspots_at(GameState.time_of_day)
+	var key := ",".join(now.map(func(h): return String(h.label)))
+	if key == _hotspot_key:
+		return
+	var before := _hotspot_key
+	_hotspot_key = key
+	for h in now:
+		if not before.contains(String(h.label)):
+			GameState.message.emit("Hotspot: %s. Fares ×%.2f there for now." % [h.label, float(h.pay)], "money")
+
+
 func _update_prompt() -> void:
 	var text := ""
 	if _out_of_fuel:
@@ -373,38 +400,74 @@ func _update_prompt() -> void:
 	hud.set_objective(obj)
 
 
-func _gps_target() -> Variant:
+## Where the GPS should lead right now, most urgent first:
+## {pos, color, label}, or empty when there is nowhere in particular to go.
+func _gps_target() -> Dictionary:
 	if fares.busy():
-		return fares.state.dest
+		return {"pos": fares.state.dest, "color": Color("#f2c230"), "label": fares.state.dest_name}
 	if _waypoint != null:
-		return _waypoint
+		return {"pos": _waypoint, "color": Color("#7fd0ff"), "label": _waypoint_name}
 	if GameState.fuel < 20.0:
-		return city.nearest_service("fuel", car.global_position).get("pos")
+		var f := city.nearest_service("fuel", car.global_position)
+		if not f.is_empty():
+			return {"pos": f.pos, "color": Color("#ff8a70"), "label": f.name}
 	if GameState.energy < 20.0:
-		return city.nearest_service("food", car.global_position).get("pos")
-	return null
+		var e := city.nearest_service("food", car.global_position)
+		if not e.is_empty():
+			return {"pos": e.pos, "color": Color("#f2c230"), "label": e.name}
+	# story missions: the named passenger waiting, or the stop to visit
+	for m in Story.active_missions():
+		if m.type == "escort":
+			for h in fares.hails:
+				if is_instance_valid(h) and h.get_meta("mission", "") == m.id:
+					return {"pos": h.global_position, "color": Color("#f2c230"), "label": String(h.get_meta("name", "Passenger"))}
+		elif m.type == "service":
+			var sv := city.nearest_service(String(m.get("service", "")), car.global_position)
+			if not sv.is_empty():
+				return {"pos": sv.pos, "color": Color(ServicePoint.COLORS.get(sv.type, "#7fd0ff")), "label": sv.name}
+	# otherwise, the nearest person waving for a taxi
+	var hail := fares.nearest_hail(car.global_position)
+	if hail and hail.global_position.distance_to(car.global_position) < 380.0:
+		return {"pos": hail.global_position, "color": Color("#7fd0c8"), "label": "Passenger waving"}
+	return {}
 
 
 func _update_route(delta: float) -> void:
 	_route_timer -= delta
-	if _route_timer > 0.0:
-		return
-	_route_timer = 1.5
-	var target = _gps_target()
-	if races.active:
+	_gps_t -= delta
+	if _route_timer <= 0.0:
+		_route_timer = 1.5
+		_route_label = ""
 		var pts := PackedVector3Array()
-		var t = races.current_target()
-		if t != null:
-			pts = city.net.route(car.global_position, t)
+		var col := Color("#7fd0ff")
+		if races.active:
+			var t = races.current_target()
+			if t != null:
+				pts = city.net.route(car.global_position, t)
+				col = Color("#ffffff")
+		else:
+			if _waypoint != null and car.global_position.distance_to(_waypoint) < 25.0:
+				GameState.message.emit("You've arrived: %s" % _waypoint_name, "info")
+				Audio.play("chime")
+				_waypoint = null
+			var g := _gps_target()
+			if not g.is_empty():
+				pts = city.net.route(car.global_position, g.pos)
+				pts.append(g.pos)
+				col = g.color
+				_route_label = g.label
 		hud.minimap.route = pts
-		return
-	if target == null:
-		hud.minimap.route = PackedVector3Array()
-		return
-	if _waypoint != null and car.global_position.distance_to(_waypoint) < 25.0:
-		GameState.message.emit("You've arrived: %s" % _waypoint_name, "info")
-		_waypoint = null
-	hud.minimap.route = city.net.route(car.global_position, target)
+		hud.minimap.route_color = col
+		gps.set_route(pts, col)
+		_gps_t = 0.0
+	if _gps_t <= 0.0:
+		_gps_t = 0.3
+		if not bool(Settings.data.get("gps_line", true)):
+			gps.clear()
+			hud.set_guide("")
+			return
+		var turn := gps.refresh(car.global_position)
+		hud.set_guide("" if races.active else HUD.guide_text(turn, _route_label))
 
 
 func _update_markers() -> void:
@@ -422,6 +485,10 @@ func _update_markers() -> void:
 	if t != null:
 		m.append({"pos": t, "color": Color("#ffffff"), "size": 6.0})
 	m.append_array(police.marker_positions())
+	for hs in DataDB.hotspots_at(GameState.time_of_day):
+		for d in city.districts:
+			if d.id == hs.district:
+				m.append({"pos": d.center, "color": Color("#ff9a3c"), "ring": minf(float(d.radius) * 0.6, 260.0)})
 	hud.minimap.markers = m
 	hud.set_police_progress(police.caught_progress(), police.lose_progress())
 
@@ -940,6 +1007,12 @@ func _open_pause() -> void:
 
 func _menu_gps() -> void:
 	var opts := []
+	for hs in DataDB.hotspots_at(GameState.time_of_day):
+		for d in city.districts:
+			if d.id == hs.district:
+				var c: Vector3 = d.center
+				var lbl: String = hs.label
+				opts.append(["Hotspot: %s (fares ×%.2f)" % [lbl, float(hs.pay)], func(): _set_waypoint(c, lbl)])
 	for rv in Story.available_rivals():
 		var p: Vector3 = races.markers[rv.id].global_position if races.markers.has(rv.id) else Vector3.ZERO
 		opts.append(["Race: %s – %s" % [rv.name, rv.challenge], func(): _set_waypoint(p, rv.name), races.markers.has(rv.id)])
@@ -987,6 +1060,8 @@ func _menu_settings() -> void:
 		["Invert camera: %s" % ("on" if d.invert_y else "off"), func(): _toggle_setting("invert_y")],
 		["Steering assist: %s" % ("on" if d.steering_assist else "off"), func(): _toggle_setting("steering_assist")],
 		["Spoken story lines: %s" % ("on" if d.get("voice", true) else "off"), func(): _toggle_setting("voice")],
+		["Road GPS arrows: %s" % ("on" if d.get("gps_line", true) else "off"), func(): _toggle_setting("gps_line")],
+		["Driving tips: %s" % ("on" if d.get("hints", true) else "off"), func(): _toggle_setting("hints")],
 		["Show FPS: %s" % ("on" if d.show_fps else "off"), func(): _toggle_setting("show_fps")],
 		["Back", func(): _open_pause()],
 	])

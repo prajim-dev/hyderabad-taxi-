@@ -41,6 +41,10 @@ var _count_t := 0.0
 var _rush_glow: ColorRect
 var _rush_label: Label
 var _rush_t := 0.0
+var _guide: Label
+var _hint: PanelContainer
+var _hint_label: Label
+var _hint_t := 0.0
 var _wanted_ui: Control
 var _wanted_label: Label
 var _wanted := 0.0
@@ -153,7 +157,7 @@ func _ready() -> void:
 	root.add_child(minimap)
 	# top-centre: district banner and objective
 	_banner = UIKit.label("", 34, UIKit.PAPER)
-	UIKit.place(_banner, Control.PRESET_CENTER_TOP, Vector2(-400, 70), Vector2(800, 50))
+	UIKit.place(_banner, Control.PRESET_CENTER_TOP, Vector2(-400, 84), Vector2(800, 50))
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.modulate.a = 0.0
 	root.add_child(_banner)
@@ -161,6 +165,21 @@ func _ready() -> void:
 	UIKit.place(_objective, Control.PRESET_CENTER_TOP, Vector2(-400, 16), Vector2(800, 30))
 	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_objective)
+	# next turn and distance, under the objective
+	_guide = UIKit.label("", 20, Color("#bfe8ff"))
+	UIKit.place(_guide, Control.PRESET_CENTER_TOP, Vector2(-300, 44), Vector2(600, 30))
+	_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_guide)
+	# first-drive tip card, above the prompt
+	_hint = UIKit.panel(0.86)
+	UIKit.place(_hint, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -270), Vector2(600, 90))
+	_hint.visible = false
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_hint)
+	_hint_label = UIKit.label("", 18, UIKit.PAPER)
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_child(_hint_label)
 	# race panel and fare meter
 	_race = UIKit.label("", 22, UIKit.SAFFRON)
 	UIKit.place(_race, Control.PRESET_CENTER_TOP, Vector2(-300, 44), Vector2(600, 80))
@@ -248,6 +267,42 @@ func set_prompt(text: String) -> void:
 
 func set_objective(text: String) -> void:
 	_objective.text = text
+
+
+func set_guide(text: String) -> void:
+	_guide.text = text
+
+
+## "↱ Right in 120 m · 1.4 km to Charminar" from GpsLine.next_turn().
+static func guide_text(turn: Dictionary, label: String) -> String:
+	if turn.is_empty():
+		return ""
+	var rem := float(turn.get("remaining", 0.0))
+	var to := (" to " + label) if label != "" else ""
+	var left := "%s%s" % [_dist(rem), to]
+	if rem < 40.0:
+		return "Arriving%s" % to
+	var d := float(turn.get("dist", 0.0))
+	match String(turn.get("dir", "")):
+		"left":
+			return "↰ Left in %s   ·   %s" % [_dist(d), left] if d > 15.0 else "↰ Turn left now   ·   %s" % left
+		"right":
+			return "↱ Right in %s   ·   %s" % [_dist(d), left] if d > 15.0 else "↱ Turn right now   ·   %s" % left
+	return "↑ Straight on   ·   %s" % left
+
+
+static func _dist(m: float) -> String:
+	if m >= 1000.0:
+		return "%.1f km" % (m / 1000.0)
+	return "%d m" % (int(m / 10.0) * 10)
+
+
+func show_hint(text: String) -> void:
+	_hint_label.text = "Tip: " + text
+	_hint.visible = true
+	_hint.modulate.a = 1.0
+	_hint_t = 7.5
+	Audio.play("chime", -8.0, 1.4)
 
 
 func show_countdown(n: int) -> void:
@@ -425,6 +480,8 @@ func show_ride_summary(d: Dictionary) -> void:
 		lines.append("Safe-driving bonus +₹%d" % b)
 	else:
 		lines.append("Unsafe-driving cut −₹%d" % -b)
+	if float(d.get("hotspot", 1.0)) > 1.0:
+		lines.append("Hotspot fare ×%.2f" % float(d.hotspot))
 	lines.append("Tip ₹%d%s" % [int(d.tip), "" if d.on_time else "  (late)"])
 	lines.append("Total ₹%d   ·   Your rating %.1f★" % [int(d.total), float(d.rating)])
 	if String(d.worst) != "" and int(d.safety) < 90:
@@ -460,6 +517,11 @@ func _process(delta: float) -> void:
 		_chat.text = ""
 	_banner_t -= delta
 	_banner.modulate.a = clampf(_banner_t, 0.0, 1.0)
+	if _hint_t > 0.0:
+		_hint_t -= delta
+		_hint.modulate.a = clampf(_hint_t, 0.0, 1.0)
+		if _hint_t <= 0.0:
+			_hint.visible = false
 	_count_t -= delta
 	if _count_t <= 0.0:
 		_count.text = ""
@@ -480,3 +542,4 @@ func _process(delta: float) -> void:
 		bigmap.visible = not bigmap.visible
 	bigmap.markers = minimap.markers
 	bigmap.route = minimap.route
+	bigmap.route_color = minimap.route_color

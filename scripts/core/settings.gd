@@ -16,6 +16,8 @@ var data := {
 	"invert_y": false,
 	"steering_assist": true,
 	"show_fps": false,
+	"gps_line": true,           # chevrons painted on the road along the GPS route
+	"hints": true,              # first-drive tips
 	"subtitles": true,
 	"touch_steering": "buttons", # buttons | tilt
 	"language": "en",
