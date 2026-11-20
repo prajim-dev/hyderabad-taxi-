@@ -292,6 +292,11 @@ func _draw_sign() -> void:
 
 func show_ride_summary(d: Dictionary) -> void:
 	var lines := []
+	if d.get("fled", false):
+		_summary_label.text = "%s ran off after the crash!\nNo fare, 1 star.\nYour rating %.1f★" % [d.name, float(d.rating)]
+		_summary.visible = true
+		_summary_t = 6.0
+		return
 	lines.append("%s · %s" % [d.name, RideSafety.star_text(int(d.stars))])
 	lines.append("Fare ₹%d" % int(d.base))
 	var b := int(d.safety_bonus)

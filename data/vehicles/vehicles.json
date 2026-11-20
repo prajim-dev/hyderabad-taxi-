@@ -12,7 +12,7 @@
   "hatchback_cab": {
     "name": "Chotu", "class": "Compact hatchback taxi", "price": 180000, "body": "hatch",
     "colors": {"body": "#f2c230", "top": "#26232e", "trim": "#cfcfcf"},
-    "mass": 920, "engine_force": 4300, "max_speed_kmh": 150, "brake_force": 7600,
+    "mass": 920, "engine_force": 4300, "power_k": 24.0, "max_speed_kmh": 150, "brake_force": 7600,
     "grip": 1.12, "drift_grip": 0.6, "suspension_stiffness": 44.0, "suspension_damping": 4.6,
     "suspension_rest": 0.32, "wheel_radius": 0.31, "wheelbase": 2.45, "track": 1.5, "steer_angle": 36,
     "fuel_burn": 0.07, "toughness": 0.85, "gears": [3.6, 2.2, 1.5, 1.1, 0.86], "final_drive": 4.0,

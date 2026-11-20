@@ -116,6 +116,26 @@ static func make(name: String) -> AudioStreamWAV:
 			return _arp([880.0, 660.0, 990.0], 0.09, 0.6)
 		"fuel":
 			return _fuel_pump(rng)
+		"door_slam":
+			return _crash(rng, 0.22, 320.0)
+		"knock":
+			return _crash(rng, 0.16, 1400.0)
+		"pothole":
+			return _thud(rng, [0.0], 52.0, 0.9)
+		"breaker":
+			return _thud(rng, [0.0, 0.16], 60.0, 0.8)
+		"splash":
+			return _splash(rng, 0.7, 1300.0)
+		"splat":
+			return _splash(rng, 0.22, 700.0)
+		"skid":
+			return _skid(rng)
+		"whistle":
+			return _whistle()
+		"order":
+			return _arp([784.0, 988.0, 1175.0], 0.07, 0.5)
+		"glass":
+			return _glass(rng)
 	return _tone([440.0], 0.2, 0.01, 0.1, 0.5)
 
 
@@ -441,3 +461,52 @@ static func _bandpass(a: PackedFloat32Array, centre: float, q: float) -> PackedF
 		band += f * high
 		a[i] = band
 	return a
+
+
+## Low suspension thuds (potholes, speed breakers): a body thump plus a clank.
+static func _thud(rng: RandomNumberGenerator, at: Array, f: float, amp: float) -> AudioStreamWAV:
+	var a := _buf(0.5)
+	for start in at:
+		var s0 := int(float(start) * RATE)
+		for i in range(s0, a.size()):
+			var t := float(i - s0) / RATE
+			a[i] += (sin(TAU * f * t * (1.0 - t)) * 0.9 + rng.randf_range(-0.4, 0.4)) * _env(t, 0.002, 0.09) * amp
+	a = _lowpass(a, 420.0)
+	return _wav(_normalise(a, 0.85))
+
+
+static func _splash(rng: RandomNumberGenerator, dur: float, centre: float) -> AudioStreamWAV:
+	var a := _buf(dur)
+	for i in a.size():
+		var t := float(i) / RATE
+		a[i] = rng.randf_range(-1, 1) * _env(t, 0.01, dur * 0.35) * (1.0 + 0.5 * sin(TAU * 13.0 * t))
+	return _wav(_normalise(_bandpass(a, centre, 0.9), 0.7))
+
+
+static func _skid(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var a := _buf(0.9)
+	for i in a.size():
+		var t := float(i) / RATE
+		a[i] = (rng.randf_range(-1, 1) * 0.5 + sin(TAU * (950.0 + 60.0 * sin(TAU * 7.0 * t)) * t)) * minf(t / 0.05, 1.0) * minf((0.9 - t) / 0.2, 1.0)
+	return _wav(_normalise(_bandpass(a, 1000.0, 0.5), 0.45))
+
+
+## Traffic police whistle: a shrill trill.
+static func _whistle() -> AudioStreamWAV:
+	var a := _buf(0.7)
+	for i in a.size():
+		var t := float(i) / RATE
+		var trill := 0.6 + 0.4 * sin(TAU * 28.0 * t)
+		a[i] = sin(TAU * 2900.0 * t) * trill * minf(t / 0.02, 1.0) * minf((0.7 - t) / 0.08, 1.0)
+	return _wav(_normalise(a, 0.5))
+
+
+static func _glass(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var a := _buf(0.6)
+	for k in 14:
+		var s0 := int(rng.randf_range(0.0, 0.35) * RATE)
+		var f := rng.randf_range(2500.0, 6000.0)
+		for i in range(s0, mini(a.size(), s0 + 4000)):
+			var t := float(i - s0) / RATE
+			a[i] += sin(TAU * f * t) * _env(t, 0.001, 0.05) * 0.4
+	return _wav(_normalise(a, 0.6))

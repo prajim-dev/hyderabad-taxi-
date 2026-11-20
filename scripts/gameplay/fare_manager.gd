@@ -9,6 +9,7 @@ signal fare_changed(state: Dictionary)
 signal passenger_line(who: String, text: String)
 signal safety_event(text: String, penalty: float)
 signal ride_summary(summary: Dictionary)
+signal passenger_fled(at: Vector3)
 
 var city: CityBuilder
 var car: Vehicle
@@ -286,9 +287,29 @@ func _on_crash(strength: float, _other: Node) -> void:
 	state.comfort = maxf(0.0, state.comfort - strength * 0.02 * (0.5 + float(info.get("comfort", 0.5))))
 	if safety:
 		safety.on_crash(strength)
+	# a serious smash: the passenger has had enough and bolts without paying
+	var serious: float = {"easy": 22.0, "medium": 17.0, "hard": 13.0}.get(GameState.difficulty, 17.0)
+	if strength >= serious and state.mission == "":
+		_bail()
+		return
 	if rng.randf() < 0.5:
 		passenger_line.emit(state.name, ["Arre! Careful!", "Bhai, slowly!", "My back!", "Are you trying to kill me?"][rng.randi() % 4])
 		_complain_t = 6.0
+
+
+func _bail() -> void:
+	var who: String = state.name
+	passenger_line.emit(who, ["That's it, I'm getting out! Keep your fare!", "Ya Allah! Let me out, let me OUT!", "I'm walking. Don't follow me!"][rng.randi() % 3])
+	Audio.play("door_slam")
+	GameState.add_ride_rating(1)
+	GameState.add_reputation(-2, "%s fled after the crash" % who)
+	ride_summary.emit({"name": who, "dest": state.dest_name, "base": 0, "safety_bonus": 0, "tip": 0, "total": 0,
+		"stars": 1, "safety": 0, "on_time": false, "worst": "crashing", "rating": GameState.driver_rating(), "fled": true})
+	passenger_fled.emit(car.global_position)
+	state = {}
+	safety = null
+	dest_marker.visible = false
+	fare_changed.emit(state)
 
 
 ## Road hazards report here (potholes, speed breakers, puddles).

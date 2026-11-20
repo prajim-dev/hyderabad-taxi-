@@ -58,7 +58,11 @@ func setup(id: String, parts := {}, player := false) -> void:
 	contact_monitor = true
 	max_contacts_reported = 4
 	can_sleep = false
-	linear_damp = 0.05
+	# Godot's default damping adds a hidden speed-proportional drag that capped
+	# cars near 60 km/h. Replace it: drag and rolling resistance are modelled below.
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp = 0.6
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, float(stats.wheel_radius) + 0.15, 0.05)
@@ -176,8 +180,13 @@ func _physics_process(delta: float) -> void:
 		nitro_charge = maxf(0.0, nitro_charge - delta * 0.25)
 	else:
 		nitro_charge = minf(1.0, nitro_charge + delta * 0.03)
-	if speed > max_speed * (1.15 if nitro else 1.0) and accel_input > 0.0:
-		accel_input = 0.0
+	# engine power limit: torque from the gears at low speed, power / speed at high speed
+	var power := float(stats.engine_force) * float(stats.get("power_k", 18.0))
+	drive = minf(drive, power / maxf(absf(speed), 1.0) * (1.45 if (nitro and nitro_charge > 0.0) else 1.0))
+	# soft rev limiter at the car's top speed, which mods raise or lower
+	var cap := max_speed * (1.12 if nitro else 1.0)
+	if accel_input > 0.0:
+		accel_input *= clampf((cap - speed) / (cap * 0.06), 0.0, 1.0)
 	var contacts := 0
 	slip = 0.0
 	drifting = false
@@ -230,7 +239,7 @@ func _physics_process(delta: float) -> void:
 		if driven:
 			lon_force += accel_input * drive * 0.5
 		if brake > 0.0 and not reversing:
-			var b := float(stats.brake_force) * brake / n * (1.0 if abs_tc else 0.95)
+			var b := float(stats.brake_force) * 1.25 * brake / n * (1.0 if abs_tc else 0.95)
 			lon_force -= signf(lon_v) * minf(b, absf(lon_v) * mass / n / delta * 0.5)
 		if handbrake and rear:
 			lon_force -= signf(lon_v) * minf(float(stats.brake_force) * 0.3, absf(lon_v) * mass / n / delta * 0.4)
@@ -243,7 +252,8 @@ func _physics_process(delta: float) -> void:
 		pivot.rotation.y = -_steer_smooth if front else 0.0
 	on_ground = contacts >= 2
 	# aerodynamic drag and a little downforce for stability
-	apply_central_force(-vel * vel.length() * 0.9 - up * vel.length_squared() * 1.2 * (1.0 if on_ground else 0.0))
+	# aerodynamic drag (0.5 * air density * Cd * area) and a little downforce
+	apply_central_force(-vel * vel.length() * float(stats.get("drag", 0.55)) - up * vel.length_squared() * 1.2 * (1.0 if on_ground else 0.0))
 	# stability help: damp sideways yaw and roll, more on Easy
 	if on_ground:
 		var assist := 0.6 if Settings.data.steering_assist else 0.25

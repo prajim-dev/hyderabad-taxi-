@@ -18,6 +18,13 @@ The owner (Prajim) does not install tools locally: everything is built in the cl
 - Cars are unbranded. Whole Hyderabad, not just the Old City.
 - Only free and open-source tools and assets. Log every third-party asset in `docs/LICENSES.md`.
 
+## Quality bar (Prajim's standing instructions)
+- Build from `docs/PLAN.md` and project memory. Every request from the chats is listed there, so check it before each chunk of work.
+- Aim for the best gameplay, lighting, visuals, sound and animation the target devices can run smoothly. Go hyperrealistic where it helps, without breaking the gouache/painted style or the fps targets (laptop 30–45, phone 60 with a floor of 30).
+- Keep the game easy to understand: always show the next objective, use clear markers and waypoints, and give feedback (icon, sound, effect) for every action.
+- Keep the download small and loading fast. Prefer procedural content and compressed assets, and never block a frame for more than about 50 ms (see the perf test).
+- Work in small, tested, committed steps, and run `tests/vehicle_bench.tscn` after any physics change.
+
 ## Layout
 - `scripts/core/` autoloads: Settings, DataDB, GameState, SaveSystem, SceneRouter.
 - `data/` all game content as JSON (vehicles, upgrades, rivals, passengers, city, story, missions). Change content here, not in code.

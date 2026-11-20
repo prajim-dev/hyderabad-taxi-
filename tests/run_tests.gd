@@ -91,7 +91,7 @@ func _ready() -> void:
 	print("== ride safety")
 	var rs := RideSafety.new()
 	rs.setup("safe", 1.0)
-	car.place(start + Vector3(0, 1.0, 0), home.facing)
+	car.place(Vector3(6000, 1.0, 6000), Vector3.FORWARD)   # open ground, nothing to hit
 	car.throttle = 1.0
 	var road := {"limit": 10, "dist": 0.0, "half_width": 5.0, "tangent": Vector3.FORWARD, "side": 0.0}
 	for i in 300:
