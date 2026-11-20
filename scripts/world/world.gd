@@ -61,6 +61,7 @@ func _ready() -> void:
 		add_child(TouchControls.new())
 	traffic = TrafficManager.new()
 	add_child(traffic)
+	TrafficCar.hazards = city.hazards
 	traffic.setup(city.net, car, int(Settings.preset.get("traffic", 12)))
 	fares = FareManager.new()
 	add_child(fares)
@@ -207,6 +208,8 @@ func _spawn_player() -> void:
 			facing.y = 0
 			facing = facing.normalized()
 	car.place(pos + Vector3(0, 0.8, 0), facing)
+	car.hazards = city.hazards
+	car.hazard_hit.connect(_on_hazard)
 
 
 func _spawn_services() -> void:
@@ -243,8 +246,13 @@ func _process(delta: float) -> void:
 	_limit_t -= delta
 	if _limit_t <= 0.0:
 		_limit_t = 0.25
-		var lim := int(fares.state.get("limit", city.speed_limit_at(car.global_position)))
+		var info := city.net.road_info(car.global_position)
+		var lim := int(info.get("limit", 50))
 		hud.set_limit(lim, car.speed_kmh > lim * 1.1 + 3.0)
+		# dirt verges and kerbs: less grip, more drag, a rumble
+		var off := not info.is_empty() and float(info.dist) > float(info.half_width) + 1.5 and car.global_position.y < 1.0
+		car.surface_grip = 0.8 if off else 1.0
+		car.surface_roll = 0.05 if off else 0.0
 	_update_prompt()
 	_update_route(delta)
 	_update_markers()
@@ -432,6 +440,22 @@ func _on_crash(strength: float, other: Node) -> void:
 		Audio.play_at("bump", car, -2.0, randf_range(0.9, 1.2))
 	if other is TrafficCar and randf() < 0.4:
 		hud.say("Driver", ["Arre bhai! Dekh ke chala!", "Kya kar raha hai?!", "Oye, taxi wale!", "Brake nahi hai kya?"][randi() % 4])
+
+
+func _on_hazard(kind: String, kmh: float) -> void:
+	fares.on_hazard(kind, kmh)
+	match kind:
+		"pothole":
+			cam.shake(clampf(kmh / 70.0, 0.15, 0.8))
+			Audio.play_at("pothole", car, -2.0 + clampf(kmh / 20.0, 0.0, 4.0), randf_range(0.85, 1.1))
+		"breaker":
+			cam.shake(clampf(kmh / 50.0, 0.2, 1.0))
+			Audio.play_at("breaker", car, 0.0, randf_range(0.9, 1.05))
+			if kmh > 50.0 and not fares.busy():
+				hud.toast("Speed breaker! Slow down for them.", "warn")
+		"puddle":
+			Audio.play_at("splash", car, -2.0, randf_range(0.85, 1.15))
+	Effects.burst(self, kind, car.global_position, car.linear_velocity)
 
 
 func _on_totalled() -> void:

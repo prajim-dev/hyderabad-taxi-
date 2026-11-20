@@ -284,6 +284,7 @@ func _spawn_rival(rv: Dictionary, pos: Vector3, dir: Vector3, i: int, ghost: boo
 	car.collision_mask = 1 if ghost else 1 | 2
 	add_child(car)
 	car.setup("rival_sport")
+	car.hazards = city.hazards
 	# body and paint from the rival's description
 	var desc: String = String(rv.get("car", "")).to_lower()
 	var body := "coupe"

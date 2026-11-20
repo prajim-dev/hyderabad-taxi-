@@ -39,6 +39,7 @@ var lakes := []           # [{center: Vector3, radius}]
 var landmarks := {}       # id -> Vector3
 var arterials := []       # [{id, name, pts: PackedVector3Array, width, elevated}]
 var draw_distance := 300.0
+var hazards: RoadHazards
 
 var _blockers := {}       # spatial hash for "can a building go here?"
 const BCELL := 64.0
@@ -95,6 +96,11 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0) -> void:
 	_build_landmarks()
 	_build_lakes()
 	_build_lamps()
+	progress.emit("Digging the potholes", 0.95)
+	hazards = RoadHazards.new()
+	hazards.name = "RoadHazards"
+	add_child(hazards)
+	hazards.build(self)
 	progress.emit("Ready", 1.0)
 
 

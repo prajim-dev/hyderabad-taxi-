@@ -8,6 +8,7 @@ extends RigidBody3D
 signal crashed(strength: float, other: Node)
 signal gear_changed(gear: int)
 signal totalled
+signal hazard_hit(kind: String, kmh: float)
 
 var throttle := 0.0
 var brake := 0.0
@@ -22,6 +23,10 @@ var power_scale := 1.0          # rivals: personality and rubber-banding
 var damage_enabled := true
 var damage_scale := 1.0         # races change this
 var abs_tc := false
+var hazards: RoadHazards = null  # road surface lookups (player and rivals)
+var surface_grip := 1.0         # set by the world: dirt verges, wet roads
+var surface_roll := 0.0         # extra rolling resistance off the road
+var grip_boost := 1.0           # story race mode "superpowers"
 
 var gear := 1
 var rpm := 900.0
@@ -45,6 +50,8 @@ var _crash_cooldown := 0.0
 var _drive_front := false
 var _pending_xf := Transform3D.IDENTITY
 var _has_pending := false
+var _wheel_hazard: Array[int] = []
+var _hazard_cd := {}
 
 
 func setup(id: String, parts := {}, player := false) -> void:
@@ -103,6 +110,7 @@ func _build() -> void:
 		_wheel_local.append(w.position)
 		_wheel_contact.append(false)
 		_wheel_compression.append(0.0)
+		_wheel_hazard.append(-1)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	var L := wb + 1.3
@@ -214,6 +222,19 @@ func _physics_process(delta: float) -> void:
 		var contact: Vector3 = hit.position
 		var at := contact - global_position
 		apply_force(up * normal_force, at)
+		# road surface under this tyre
+		var surf_grip := surface_grip * grip_boost
+		var extra_roll := surface_roll
+		if hazards:
+			var hz := hazards.at(contact)
+			var hid := int(hz.get("i", -1))
+			if hid != _wheel_hazard[i]:
+				_wheel_hazard[i] = hid
+				if hid >= 0:
+					_hazard_enter(String(hz.kind), at, up, fwd)
+			if hz.get("kind", "") == "puddle":
+				surf_grip *= 0.45 if speed_kmh > 55.0 else 0.8   # aquaplaning
+				extra_roll += 0.06
 		# tyre directions
 		var wheel_fwd := fwd
 		var wheel_right := right
@@ -280,6 +301,27 @@ func _physics_process(delta: float) -> void:
 	_prev_velocity = linear_velocity
 	if is_player:
 		_consume(delta)
+
+
+## A tyre has just rolled onto a pothole, speed breaker or puddle.
+func _hazard_enter(kind: String, at: Vector3, up: Vector3, fwd: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	var kmh := speed_kmh
+	if kind == "pothole":
+		# the wheel drops and slams back: a sharp kick at that corner and a twitch
+		var k := clampf(kmh / 50.0, 0.15, 1.4)
+		apply_impulse(up * mass * 0.55 * k, at)
+		apply_torque_impulse(up * mass * randf_range(-0.12, 0.12) * k)
+		if is_player and damage_enabled and kmh > 35.0:
+			GameState.condition = maxf(1.0, GameState.condition - (kmh - 35.0) * 0.035 * RideSafety.difficulty_scale())
+	if now - int(_hazard_cd.get(kind, 0)) < 600:
+		return   # one report per hazard, not one per wheel
+	_hazard_cd[kind] = now
+	if kind == "breaker" and is_player and damage_enabled and kmh > 45.0:
+		GameState.condition = maxf(1.0, GameState.condition - (kmh - 45.0) * 0.05 * RideSafety.difficulty_scale())
+	if kind == "puddle":
+		apply_central_impulse(-fwd * mass * clampf(kmh / 200.0, 0.0, 0.25))
+	hazard_hit.emit(kind, kmh)
 
 
 func _read_player_input(_delta: float) -> void:

@@ -16,6 +16,7 @@ var _wheels: Array = []
 var _spin := 0.0
 var _blocked_time := 0.0
 var lane_offset := 2.2
+static var hazards: RoadHazards = null   # shared: traffic slows for speed breakers
 
 const KINDS := {
 	"auto": {"body": "auto", "mass": 380.0, "speed": 9.0, "weight": 0.45, "colors": {"body": "#3d8b3d", "top": "#f2c230", "trim": "#1d1a24"}, "r": 0.24},
@@ -119,6 +120,8 @@ func _physics_process(delta: float) -> void:
 		_pick_next()
 		return
 	var want := cruise
+	if hazards and hazards.breaker_ahead(global_position, d, 12.0):
+		want = minf(want, 3.5)
 	# look ahead for anything in the way
 	var fwd := -global_transform.basis.z
 	var space := get_world_3d().direct_space_state

@@ -105,6 +105,33 @@ func _ready() -> void:
 	var info := city.net.road_info(city.net.points[hid] + Vector3(0, 0, 0))
 	check(not info.is_empty() and float(info.dist) < 1.0 and int(info.limit) >= 30, "road info knows the limit (%d km/h)" % int(info.get("limit", 0)))
 	car.throttle = 0.0
+	print("== road hazards")
+	var hz := city.hazards
+	print("  %d potholes, %d speed breakers, %d puddles" % [hz.count("pothole"), hz.count("breaker"), hz.count("puddle")])
+	check(hz.count("pothole") > 50 and hz.count("breaker") > 10 and hz.count("puddle") > 10, "potholes, breakers and puddles laid on the roads")
+	var br: Dictionary = {}
+	for it in hz.items:
+		if it.kind == "breaker":
+			br = it
+			break
+	check(hz.at(br.pos).get("kind", "") == "breaker", "a speed breaker is found by position")
+	car.hazards = hz
+	var hits := []
+	car.hazard_hit.connect(func(k, v): hits.append([k, v]))
+	var bt: Vector3 = br.t
+	car.place(br.pos - bt * 40.0 + Vector3(0, 0.8, 0), bt)
+	car.throttle = 1.0
+	var max_y := 0.0
+	for i in 360:
+		await get_tree().physics_frame
+		if car.global_position.distance_to(br.pos) < 6.0:
+			max_y = maxf(max_y, car.global_position.y)
+		if car.global_position.distance_to(br.pos - bt * 40.0) > 60.0:
+			break
+	var kinds := hits.map(func(h): return h[0])
+	check("breaker" in kinds, "driving over a speed breaker is felt (%s, body rose to %.2f m)" % [str(kinds), max_y])
+	car.throttle = 0.0
+	car.hazards = null
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")
