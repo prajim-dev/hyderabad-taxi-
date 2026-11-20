@@ -30,10 +30,18 @@ The owner (Prajim) does not install tools locally: everything is built in the cl
 ```
 GODOT=/tmp/claude-0/godot/Godot_v4.7.2-stable_linux.x86_64   # download from github.com/godotengine/godot/releases if missing
 $GODOT --headless --path . --import
-$GODOT --headless --path . --quit-after 600 res://scenes/city/world.tscn
-$GODOT --headless --path . -s res://tests/run_tests.gd
+$GODOT --headless --path . res://tests/run_tests.tscn     # functional, exit 0 = pass
+$GODOT --headless --path . res://tests/perf_check.tscn    # perf budget, exit 0 = pass
+$GODOT --headless --path . --quit-after 900 res://scenes/city/world.tscn
 ```
-Any `SCRIPT ERROR` or `Parse Error` in the output is a failure.
+Any `SCRIPT ERROR` or `Parse Error` in the output is a failure. For visuals, see `docs/TESTING.md` section 7.
+CI (`.github/workflows/build.yml`) runs the same checks and then exports Windows and Android builds.
+Before calling a phase done, walk its checklist in `docs/TESTING.md` (functionality, gameplay, performance).
+
+## Pitfalls already hit
+- Teleport a RigidBody through `Vehicle.place()`, which applies it in `_integrate_forces`. Setting `global_transform` alone gets undone by physics.
+- Synthesising sounds takes up to 0.6 s each in GDScript. Audio pre-makes them on a worker thread, so never call `Synth` on the main thread in play.
+- Use explicit types where the right-hand side is a Variant (`var x: float = d.get(...)`). Inference fails at parse time.
 
 ## Git workflow
 One branch and PR per chunk of work. Commit small and often so an interrupted session loses little.
