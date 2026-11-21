@@ -180,7 +180,11 @@ func _process(_delta: float) -> void:
 			rev = lerpf(rpm, 2400.0, clampf(throttle, 0.0, 1.0) * 0.6)
 		engine.rpm = rev
 		engine.throttle_load = clampf(throttle, 0.0, 1.0) if (not is_player or GameState.fuel > 0.0) else 0.0
-		engine.slip = clampf(slip, 0.0, 1.0) if on_ground else 0.0
+		var lat_g := absf(angular_velocity.y) * absf(speed) / 9.81
+		var squeal := maxf(slip, clampf((lat_g - 0.55) * 1.5, 0.0, 0.8))
+		if handbrake and speed_kmh > 15.0:
+			squeal = maxf(squeal, 0.7)
+		engine.slip = clampf(squeal, 0.0, 1.0) if on_ground else 0.0
 		engine.speed = absf(speed)
 
 

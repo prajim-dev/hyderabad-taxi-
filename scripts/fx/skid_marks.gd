@@ -53,6 +53,13 @@ func intensity() -> float:
 		k = maxf(k, 0.7)
 	if car.drifting:
 		k = maxf(k, 0.85)
+	# hard cornering burns rubber before the tyres really let go: about 0.6 g
+	var lat_g := absf(car.angular_velocity.y) * absf(car.speed) / 9.81
+	if lat_g > 0.55:
+		k = maxf(k, clampf(0.35 + (lat_g - 0.55) * 1.2, 0.0, 0.9))
+	# a panic stop at speed without ABS
+	if car.brake > 0.8 and car.speed_kmh > 35.0 and not car.abs_tc:
+		k = maxf(k, 0.5)
 	return clampf(k, 0.0, 1.0)
 
 
@@ -77,9 +84,10 @@ func _physics_process(delta: float) -> void:
 			lay(a, p, 0.35 + k * 0.45)
 		_last[i] = p
 	_smoke_t -= delta
-	if k > 0.75 and _smoke_t <= 0.0:
-		_smoke_t = 0.25
-		Effects.burst(get_parent(), "tyre_smoke", pts[0], -car.linear_velocity * 0.2, 0.8)
+	if k > 0.6 and _smoke_t <= 0.0:
+		_smoke_t = lerpf(0.3, 0.12, k)
+		for p in pts:
+			Effects.burst(get_parent(), "tyre_smoke", p, -car.linear_velocity * 0.2, 0.6 + k * 0.6)
 
 
 ## Lay one strip of rubber from a to b.

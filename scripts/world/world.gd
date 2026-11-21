@@ -31,6 +31,7 @@ var _gps_t := 0.0
 var _hotspot_key := "-"
 var gps: GpsLine
 var skids: SkidMarks
+var nitro_fx: NitroFX
 var ambient: AmbientLife
 var props: StreetProps
 var hints: DriveHints
@@ -126,6 +127,10 @@ func _ready() -> void:
 	skids.name = "SkidMarks"
 	add_child(skids)
 	skids.setup(car)
+	nitro_fx = NitroFX.new()
+	nitro_fx.name = "NitroFX"
+	add_child(nitro_fx)
+	nitro_fx.setup(car, cam)
 	gps = GpsLine.new()
 	gps.name = "GpsLine"
 	add_child(gps)
@@ -1061,6 +1066,8 @@ func _switch_car(id: String) -> void:
 func _rebuild_car() -> void:
 	var xf := car.global_transform
 	car.setup(GameState.current_vehicle, GameState.parts_for(GameState.current_vehicle), true)
+	if nitro_fx:
+		nitro_fx.setup(car, cam)
 	car.global_transform = xf
 
 

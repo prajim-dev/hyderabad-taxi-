@@ -182,6 +182,37 @@ func _ready() -> void:
 	check(solid_count >= 10, "garage, home, hospital and the rest are solid (%d colliders)" % solid_count)
 	check(pad_clear, "every stop's pad stays clear to drive onto")
 	car.throttle = 0.0
+	print("== car effects")
+	var nfx := NitroFX.new()
+	add_child(nfx)
+	nfx.setup(car, null)
+	var fx_sk := SkidMarks.new()
+	add_child(fx_sk)
+	fx_sk.setup(car)
+	car.place(Vector3(6000, 1.0, 6000), Vector3.FORWARD)
+	await get_tree().physics_frame
+	car.throttle = 1.0
+	car.nitro = true
+	car.nitro_charge = 1.0
+	for i in 90:
+		await get_tree().physics_frame
+		car.nitro = true
+	await get_tree().process_frame
+	check(nfx.active and nfx.ignitions == 1 and nfx._flames[0].visible, "nitro lights the exhaust flames")
+	car.nitro = false
+	for i in 20:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	check(not nfx.active, "flames go out when the nitro stops")
+	var laid0 := fx_sk.marks_laid
+	car.steer = 1.0
+	for i in 120:
+		await get_tree().physics_frame
+	check(fx_sk.marks_laid > laid0, "a hard turn burns rubber onto the road (%d strips)" % (fx_sk.marks_laid - laid0))
+	car.steer = 0.0
+	car.throttle = 0.0
+	nfx.queue_free()
+	fx_sk.queue_free()
 	print("== pedestrians")
 	car.brake = 1.0
 	car.place(start + Vector3(0, 0.8, 0), home.facing)
