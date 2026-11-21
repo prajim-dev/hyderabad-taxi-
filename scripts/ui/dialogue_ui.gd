@@ -141,10 +141,10 @@ func _show_line() -> void:
 	_typing = 0.0
 	_text.text = ""
 	_sub.text = line.get("sub", "")
-	if Settings.data.get("voice", true) and _voice_id != "" and who != "":
-		DisplayServer.tts_stop()
+	if who != "":
+		# each character speaks in their own voice: gender and age from the story data
 		var spoken: String = line.sub if line.get("sub", "") != "" else line.text
-		DisplayServer.tts_speak(spoken.replace("(", "").replace(")", ""), _voice_id, 70, 1.0, 1.0)
+		Voice.speak(spoken, Voice.from_tag(String(Story.character(who).get("voice", "male_mid")), hash(who)), 70)
 
 
 func _process(delta: float) -> void:

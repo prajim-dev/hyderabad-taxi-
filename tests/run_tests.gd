@@ -570,6 +570,29 @@ func _ready() -> void:
 	check(not bool(intro.get("_done")) and float(intro.get("_t")) < 2.0, "an early click doesn't skip the studio card")
 	intro.set("_done", true)
 	intro.queue_free()
+	# passengers and police have a gender, an age, a mood and a voice to match
+	var pr := RandomNumberGenerator.new()
+	pr.seed = 11
+	var genders := {}
+	for i in 40:
+		var pp := FareManager.make_persona("student", {}, pr)
+		genders[pp.female] = true
+		check(pp.age >= 18 and pp.age <= 23 and pp.name != "", "student persona has a student's age and a name")
+	check(genders.size() == 2, "students come as women and men")
+	var gran := FareManager.make_persona("grandmother_tamil", {}, pr)
+	check(gran.female and gran.age >= 66 and gran.voice.rate < 1.0, "a grandmother is a woman with a slower voice")
+	var rafiq := FareManager.make_persona("elderly", {}, pr, "Ustad Rafiq")
+	check(not rafiq.female and rafiq.age == 68 and rafiq.mood == "nostalgic", "story people keep their own age and mood")
+	var young := Voice.profile(true, 20)
+	var old := Voice.profile(true, 70)
+	check(young.pitch > old.pitch and young.rate > old.rate, "older voices are lower and slower")
+	check(Voice.pitch_for(Voice.profile(true, 30), false) > Voice.pitch_for(Voice.profile(false, 30), false), "women and men differ even with one device voice")
+	for o in DataDB.personas.police.officers:
+		check(not o.start.is_empty() and not o.caught.is_empty() and not o.lost.is_empty(), "officer %s has lines for chase, bust and escape" % o.name)
+	# sticks: a radial deadzone that still reaches full travel
+	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
+	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
+	check(Vehicle.shape_stick(-1.0) < -0.99, "steering deadzone works both ways")
 	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 

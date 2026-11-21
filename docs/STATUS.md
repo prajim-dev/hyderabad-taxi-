@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 2a: whole-map check, softer sound, lifelike people (branch `phase2a/monsoon-story`, in progress, 2026-11-21)
+Done
+- Whole-map audit (`tests/map_audit.tscn`, also in CI): the taxi drives every district on autopilot and the test fails on props inside walls, on the carriageway or floating, people inside walls, cars flipped or sunk, or a stuck taxi. Fixed 735 props on roads, 495 inside stalls and trees, and a pedestrian inside a stall.
+- Softer sound: every synthesised sound is low-passed and gently saturated, engines and squeals lose their rasp, each effect has a level trim, and the mix runs through a compressor and a limiter so nothing spikes.
+- Lifelike passengers and police: each passenger has a gender, an age and a mood (chatty, on a call, in a hurry, grumpy, hungry, full of stories...) that sets how often they talk, how much rough driving bothers them, the tip and how they sound. Four named officers with their own manner chase you. Speech uses the device's Indian English voice where it has one, a woman's or man's voice to match, with pitch and pace by age. Story people keep their own voices.
+- Controls: a radial stick deadzone that still reaches full lock and is gentle near the centre, for steering and camera look. `tools/soak.sh` starts the city several times and calls each run PASS, HANG or CRASH (method from console-skill, MIT).
+
+Next
+- More city (Ameerpet, Kukatpally, Begumpet, Abids–Koti, Dilsukhnagar, airport road), monsoon showers, hand carts and cows, visible damage, rain and thunder, modern story lines.
+
 ## Phase 1c: solid world, car effects, sharper cars, clearer directions (branch `phase1c/world-polish`, 2026-11-21)
 Done
 - Solid world: service stops, trees, lamp posts, stalls, bus shelters, junction boxes, bollards and every landmark part now have colliders, so the taxi can't drive through them. Buildings, trees and stalls are no longer placed on roads, and landmarks clear the roads they used to sit on. Arterials stop at roundabouts instead of crossing them.

@@ -93,6 +93,7 @@ func _ready() -> void:
 	police.setup(city, car)
 	police.wanted_changed.connect(hud.set_wanted)
 	police.busted.connect(_on_busted)
+	police.officer_line.connect(hud.say)
 	police.evaded.connect(_on_evaded)
 	rush = RushMode.new()
 	rush.name = "Rush"
@@ -653,7 +654,10 @@ func _on_crash(strength: float, other: Node) -> void:
 	else:
 		Audio.play_at("bump", car, -2.0, randf_range(0.9, 1.2))
 	if other is TrafficCar and randf() < 0.4:
-		hud.say("Driver", ["Arre bhai! Dekh ke chala!", "Kya kar raha hai?!", "Oye, taxi wale!", "Brake nahi hai kya?"][randi() % 4])
+		var shout: String = ["Arre bhai! Dekh ke chala!", "Kya kar raha hai?!", "Oye, taxi wale!", "Brake nahi hai kya?", "Abba ka road hai kya?", "Insurance tera baap bharega?"][randi() % 6]
+		var fem := randf() < 0.3
+		hud.say("Lady driver" if fem else "Driver", shout)
+		Voice.speak(shout, Voice.profile(fem, randi_range(22, 60), 1.15, randi()))
 
 
 func _on_hazard(kind: String, kmh: float) -> void:

@@ -389,10 +389,21 @@ func _hazard_enter(kind: String, at: Vector3, up: Vector3, fwd: Vector3) -> void
 	hazard_hit.emit(kind, kmh)
 
 
+## Gamepad and touch steering: ignore stick drift under 0.15, rescale so the
+## stick still reaches full lock, and soften the middle so small corrections
+## stay small at speed. Keys (always 0 or 1) pass through unchanged.
+static func shape_stick(x: float, dead := 0.15) -> float:
+	var a := absf(x)
+	if a <= dead:
+		return 0.0
+	var t := minf(1.0, (a - dead) / (1.0 - dead))
+	return signf(x) * lerpf(t, t * t, 0.35)
+
+
 func _read_player_input(_delta: float) -> void:
 	throttle = Input.get_action_strength("accelerate")
 	brake = Input.get_action_strength("brake")
-	steer = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	steer = shape_stick(Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left"))
 	handbrake = Input.is_action_pressed("handbrake")
 	nitro = Input.is_action_pressed("nitro")
 
