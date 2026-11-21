@@ -188,6 +188,8 @@ static func make(name: String) -> AudioStreamWAV:
 			return _arp([784.0, 988.0, 1175.0], 0.07, 0.5)
 		"glass":
 			return _glass(rng)
+		"thunder":
+			return _thunder(rng)
 	return _tone([440.0], 0.2, 0.01, 0.1, 0.5)
 
 
@@ -388,6 +390,8 @@ static func ambience_loop(kind: String) -> AudioStreamWAV:
 			_add_traffic(a, rng, 0.25)
 		"fort":
 			_add_wind(a, rng, 0.55)
+		"rain":
+			_add_rain(a, rng, 0.7)
 		"night":
 			_add_crickets(a, rng, 0.3)
 			_add_traffic(a, rng, 0.15)
@@ -424,6 +428,29 @@ static func _add_water(a: PackedFloat32Array, rng: RandomNumberGenerator, amp: f
 	n = _bandpass(n, 450.0, 0.6)
 	for i in a.size():
 		a[i] += n[i] * amp
+
+
+## Soft, steady rain: a warm wash of filtered noise with a slow swell, plus
+## sparse droplets on the roof. Kept low and round, never a hiss.
+static func _add_rain(a: PackedFloat32Array, rng: RandomNumberGenerator, amp: float) -> void:
+	var n := _buf(float(a.size()) / RATE)
+	for i in n.size():
+		var t := float(i) / RATE
+		n[i] = rng.randf_range(-1, 1) * (0.8 + 0.2 * sin(TAU * 0.13 * t))
+	n = _lowpass(_lowpass(n, 1600.0), 1600.0)
+	for i in a.size():
+		a[i] += n[i] * amp * 2.2
+	# droplets: tiny damped knocks
+	var drops := int(float(a.size()) / RATE * 26.0)
+	for k in drops:
+		var at := rng.randi() % a.size()
+		var f := rng.randf_range(900.0, 1800.0)
+		var dl := int(RATE * 0.03)
+		for j in dl:
+			if at + j >= a.size():
+				break
+			var tt := float(j) / RATE
+			a[at + j] += sin(TAU * f * tt) * exp(-tt * 140.0) * amp * 0.18
 
 
 static func _add_wind(a: PackedFloat32Array, rng: RandomNumberGenerator, amp: float) -> void:
@@ -525,6 +552,21 @@ static func _thud(rng: RandomNumberGenerator, at: Array, f: float, amp: float) -
 			a[i] += (sin(TAU * f * t * (1.0 - t)) * 0.9 + rng.randf_range(-0.4, 0.4)) * _env(t, 0.002, 0.09) * amp
 	a = _lowpass(a, 420.0)
 	return _wav(_normalise(a, 0.85))
+
+
+## Thunder: a soft crack, then a long rolling rumble that swells and fades.
+static func _thunder(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var a := _buf(3.6)
+	for i in a.size():
+		a[i] = rng.randf_range(-1, 1)
+	var low := _lowpass(_lowpass(_lowpass(a.duplicate(), 110.0), 110.0), 160.0)
+	var crack := _lowpass(_lowpass(a.duplicate(), 700.0), 700.0)
+	var out := _buf(3.6)
+	for i in out.size():
+		var t := float(i) / RATE
+		var roll := (0.6 + 0.4 * sin(TAU * 1.7 * t + sin(TAU * 0.6 * t) * 2.0)) * _env(t, 0.25, 2.4)
+		out[i] = low[i] * roll * 9.0 + crack[i] * _env(t, 0.005, 0.18) * 1.2
+	return _wav(_normalise(out, 0.7))
 
 
 static func _splash(rng: RandomNumberGenerator, dur: float, centre: float) -> AudioStreamWAV:

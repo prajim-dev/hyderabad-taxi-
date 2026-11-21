@@ -8,10 +8,11 @@ Done
 - Softer sound: every synthesised sound is low-passed and gently saturated, engines and squeals lose their rasp, each effect has a level trim, and the mix runs through a compressor and a limiter so nothing spikes.
 - Lifelike passengers and police: each passenger has a gender, an age and a mood (chatty, on a call, in a hurry, grumpy, hungry, full of stories...) that sets how often they talk, how much rough driving bothers them, the tip and how they sound. Four named officers with their own manner chase you. Speech uses the device's Indian English voice where it has one, a woman's or man's voice to match, with pitch and pace by age. Story people keep their own voices.
 - More city: Ameerpet · Punjagutta, Kukatpally · KPHB, Begumpet, Abids · Koti, Dilsukhnagar and Airport Road · Shamshabad, joined by NH 65, Punjagutta, Greenlands, Koti, Afzalgunj, Malakpet and the Airport Expressway. New landmarks: two elevated metro stations, the old Begumpet airport, Abids GPO, the Koti Residency, Dilsukhnagar bus station and the Shamshabad terminal. A new "market" district style (dense, stalls, autos and bikes), 11 new stops and 4 new hotspots. 16 districts in all; map audit clean (5,534 props), perf median 6.3 ms.
+- Monsoon showers: now and then (most often on afternoons) the sky greys, rain sweeps in and the light and fog close down. Roads go dark and glossy with standing water, grip drops by up to a fifth, the taxi throws spray, and heavy storms bring lightning and rolling thunder. Roads stay wet for a while after the rain. Fares picked up in the rain pay 15% more and passengers talk about the weather. Settings key `weather` turns it off. (Container perf runs are noisy at 7 to 13 ms; CI measured 3.7 ms on the same code.)
 - Controls: a radial stick deadzone that still reaches full lock and is gentle near the centre, for steering and camera look. `tools/soak.sh` starts the city several times and calls each run PASS, HANG or CRASH (method from console-skill, MIT).
 
 Next
-- Monsoon showers, hand carts and cows, visible damage, rain and thunder, modern story lines.
+- Hand carts and cows, visible damage, rain and thunder, modern story lines.
 
 ## Phase 1c: solid world, car effects, sharper cars, clearer directions (branch `phase1c/world-polish`, 2026-11-21)
 Done

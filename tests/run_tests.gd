@@ -589,6 +589,47 @@ func _ready() -> void:
 	check(Voice.pitch_for(Voice.profile(true, 30), false) > Voice.pitch_for(Voice.profile(false, 30), false), "women and men differ even with one device voice")
 	for o in DataDB.personas.police.officers:
 		check(not o.start.is_empty() and not o.caught.is_empty() and not o.lost.is_empty(), "officer %s has lines for chase, bust and escape" % o.name)
+	# monsoon: showers wet the roads, cut grip and dry out slowly
+	check(Weather.grip_factor(0.0) == 1.0 and absf(Weather.grip_factor(1.0) - Weather.GRIP_WET) < 0.001, "wet roads cut grip, dry roads don't")
+	check(Weather.shower_chance(16.0) > Weather.shower_chance(9.0), "monsoon afternoons are the wettest")
+	var wcam := Camera3D.new()
+	add_child(wcam)
+	var wcar := Vehicle.new()
+	add_child(wcar)
+	wcar.setup("ambassador_classic", {}, false)
+	var wx := Weather.new()
+	add_child(wx)
+	wx.setup(wcam, wcar)
+	var starts := []
+	wx.shower.connect(func(on): starts.append(on))
+	wx.force(1.0, 0.5)
+	for i in 300:
+		wx.step(0.1, 0.0)
+	check(wx.rain > 0.9 and wx.wet > 0.8 and starts == [true], "a shower builds up and soaks the road")
+	wx.force(0.0)
+	for i in 200:
+		wx.step(0.1, 0.0)
+	check(wx.rain < 0.05 and wx.wet > 0.3 and starts == [true, false], "roads stay wet after the rain stops")
+	var env := Environment.new()
+	var sunl := DirectionalLight3D.new()
+	sunl.light_energy = 1.2
+	var skym := ShaderMaterial.new()
+	skym.shader = load("res://shaders/sky.gdshader")
+	skym.set_shader_parameter("top_color", Color("#4a86c6"))
+	skym.set_shader_parameter("horizon_color", Color("#e9dcc6"))
+	wx.force(1.0)
+	for i in 300:
+		wx.step(0.1, 0.0)
+	wx.set("_flash", 0.0)
+	wx.shade(sunl, env, skym)
+	check(sunl.light_energy < 0.7 and env.fog_density > 0.004, "rain dims the sun and thickens the fog")
+	check(Audio.stream("thunder") is AudioStreamWAV and Audio.stream("amb_rain") is AudioStreamWAV, "rain and thunder sounds exist")
+	check(not DataDB.personas.weather.rain.is_empty(), "passengers have rain lines")
+	wx.queue_free()
+	sunl.free()
+	wcar.queue_free()
+	wcam.queue_free()
+	RenderingServer.global_shader_parameter_set("wet", 0.0)
 	# sticks: a radial deadzone that still reaches full travel
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")

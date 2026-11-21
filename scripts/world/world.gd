@@ -34,6 +34,7 @@ var gps: GpsLine
 var skids: SkidMarks
 var nitro_fx: NitroFX
 var ambient: AmbientLife
+var weather: Weather
 var props: StreetProps
 var hints: DriveHints
 var _save_timer := 0.0
@@ -133,6 +134,11 @@ func _ready() -> void:
 	nitro_fx.name = "NitroFX"
 	add_child(nitro_fx)
 	nitro_fx.setup(car, cam)
+	weather = Weather.new()
+	weather.name = "Weather"
+	add_child(weather)
+	weather.setup(cam, car)
+	weather.shower.connect(_on_shower)
 	gps = GpsLine.new()
 	gps.name = "GpsLine"
 	add_child(gps)
@@ -323,6 +329,8 @@ func _process(delta: float) -> void:
 	var alert := GameState.alert_until > GameState.time_of_day and GameState.alert_until - GameState.time_of_day < 6.0
 	GameState.energy = maxf(0.0, GameState.energy - delta * HOURS_PER_SECOND * (1.0 if alert else 2.0))
 	_apply_time()
+	weather.step(delta, delta * HOURS_PER_SECOND)
+	weather.shade(sun, env, sky_mat)
 	cam.set_haze(clampf((25.0 - GameState.energy) / 25.0, 0.0, 1.0))
 	_save_timer += delta
 	if _save_timer > 1.0:
@@ -340,7 +348,7 @@ func _process(delta: float) -> void:
 		hud.set_limit(lim, car.speed_kmh > lim * 1.1 + 3.0)
 		# dirt verges and kerbs: less grip, more drag, a rumble
 		var off := not info.is_empty() and float(info.dist) > float(info.half_width) + 1.5 and car.global_position.y < 1.0
-		car.surface_grip = 0.8 if off else 1.0
+		car.surface_grip = (0.8 if off else 1.0) * Weather.grip_factor(weather.wet)
 		car.surface_roll = 0.05 if off else 0.0
 	_update_rush()
 	_update_prompt()
@@ -400,6 +408,15 @@ func _update_district(force: bool) -> void:
 	if GameState.time_of_day > 21.0 or GameState.time_of_day < 5.0:
 		amb = "night" if amb in ["upscale", "tech"] else amb
 	Audio.ambience(amb)
+
+
+func _on_shower(started: bool) -> void:
+	fares.raining = started
+	fares.rain_pay = Weather.RAIN_PAY if started else 1.0
+	if started:
+		GameState.message.emit("Monsoon shower! Roads get slippery, so brake early. Fares pay 15% more in the rain.", "warn")
+	else:
+		GameState.message.emit("The rain has stopped. Roads stay slick for a while as they dry.", "info")
 
 
 func _low_resource_hints() -> void:

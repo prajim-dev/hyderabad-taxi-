@@ -506,5 +506,17 @@
    38,
    "foodie"
   ]
+ },
+ "weather": {
+  "_note": "Lines any passenger may say while it rains.",
+  "rain": [
+   "Arre, it's pouring! Good thing I didn't take the bike today.",
+   "Careful, anna. The underpass near the metro floods in two minutes flat.",
+   "Every app is showing surge. You're a lifesaver, honestly.",
+   "Hyderabad rain: ten minutes of rain, two hours of traffic.",
+   "Go slow, the roads are like soap right now.",
+   "Smell that? Wet earth and chai. Best part of the monsoon.",
+   "My shoes are completely soaked. Can you put the heater on? Just kidding."
+  ]
  }
 }

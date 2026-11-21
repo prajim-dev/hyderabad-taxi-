@@ -31,7 +31,7 @@ func _ready() -> void:
 	await _wait(1.5)
 	await _shot("05_taxi_old_city")
 	# visit some districts
-	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"]]
+	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"], ["ameerpet", "12_ameerpet"], ["abids_koti", "13_abids_koti"], ["dilsukhnagar", "14_dilsukhnagar"], ["airport_road", "15_airport_road"], ["begumpet", "16_begumpet"], ["kukatpally", "17_kukatpally"]]
 	for p in places:
 		var d := DataDB.district(p[0])
 		var c := Vector3(float(d.center[0]) * 2.0, 0, float(d.center[1]) * 2.0)
@@ -43,6 +43,17 @@ func _ready() -> void:
 		world.cam.snap()
 		await _wait(2.0)
 		await _shot(p[1])
+	# a monsoon shower in full swing
+	GameState.time_of_day = 16.0
+	world.weather.force(1.0, 2.0)
+	world.weather.rain = 1.0
+	world.weather.wet = 1.0
+	car.linear_velocity = -car.global_transform.basis.z * 14.0
+	await _wait(1.2)
+	await _shot("18_monsoon")
+	world.weather.force(0.0)
+	world.weather.rain = 0.0
+	world.weather.wet = 0.0
 	GameState.time_of_day = 21.0
 	await _wait(1.0)
 	await _shot("11_night")

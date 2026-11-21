@@ -11,6 +11,8 @@ signal safety_event(text: String, penalty: float)
 signal ride_summary(summary: Dictionary)
 signal passenger_fled(at: Vector3)
 
+var rain_pay := 1.0       # set by the weather: rides picked up in the rain pay more
+var raining := false
 var city: CityBuilder
 var car: Vehicle
 var rng := RandomNumberGenerator.new()
@@ -241,6 +243,7 @@ func _board(h: Node3D) -> void:
 	safety.calm = 1.0 + GameState.addon_sum("calm")
 	state["safety"] = safety.score
 	state["stars"] = 5
+	state["rain"] = rain_pay if mission == "" else 1.0
 	state["hotspot"] = DataDB.hotspot_pay(String(city.district_at(from).get("id", "")), GameState.time_of_day) if mission == "" else 1.0
 	# a parcel of food bought for whoever got in next: they love it
 	if GameState.treat != "":
@@ -392,7 +395,7 @@ func _arrive() -> void:
 	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
 	var per_km := float(DataDB.passengers.get("base_fare_per_km", 22))
 	var base: float = float(DataDB.passengers.get("base_flag_fare", 40)) + state.distance / 1000.0 * per_km * float(info.get("pay", 1.0))
-	base *= float(state.get("hotspot", 1.0))
+	base *= float(state.get("hotspot", 1.0)) * float(state.get("rain", 1.0))
 	var on_time: bool = state.time_left > 0.0
 	var mult: float = safety.fare_multiplier() if safety else 1.0
 	var fare: float = base * mult
@@ -412,7 +415,7 @@ func _arrive() -> void:
 	var total := int(round(fare + tip))
 	var summary := {"name": state.name, "dest": state.dest_name, "base": int(round(base)), "safety_bonus": int(round(base * mult - base)),
 		"tip": int(round(tip)), "total": total, "stars": stars, "safety": int(safety.score if safety else 100.0),
-		"on_time": on_time, "worst": safety.worst() if safety else "", "hotspot": float(state.get("hotspot", 1.0))}
+		"on_time": on_time, "worst": safety.worst() if safety else "", "hotspot": float(state.get("hotspot", 1.0)), "rain": float(state.get("rain", 1.0))}
 	_say("drop")
 	Audio.play("cash")
 	GameState.add_cash(total, "Fare from %s%s" % [state.name, " + tip" if tip > 1.0 else ""])
@@ -507,6 +510,11 @@ static func intro(p: Dictionary, info: Dictionary) -> String:
 func _say(kind: String) -> void:
 	var info: Dictionary = DataDB.passengers.types.get(state.get("type", ""), {})
 	var lines: Array = info.get("lines", {}).get(kind, [])
+	if kind == "ride" and raining and rng.randf() < 0.3:
+		var wl: Array = DataDB.personas.get("weather", {}).get("rain", [])
+		if not wl.is_empty():
+			_line(state.get("name", "Passenger"), String(wl[rng.randi() % wl.size()]))
+			return
 	if kind == "ride" and state.has("persona") and rng.randf() < 0.45:
 		var ml: Array = DataDB.personas.get("moods", {}).get(String(state.persona.mood), {}).get("lines", [])
 		if not ml.is_empty():

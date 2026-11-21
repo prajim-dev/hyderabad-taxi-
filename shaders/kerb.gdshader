@@ -5,6 +5,7 @@
 //   else      footpath paving: square slabs with dusty joints
 shader_type spatial;
 render_mode cull_disabled;
+global uniform float wet;
 
 varying vec3 wpos;
 varying vec4 col;
@@ -34,6 +35,6 @@ void fragment() {
 		float dust = hash(floor(wpos.xz / 5.0));
 		c = mix(c, vec3(0.62, 0.55, 0.45), step(0.8, dust) * 0.35);
 	}
-	ALBEDO = c;
-	ROUGHNESS = rough;
+	ALBEDO = c * (1.0 - 0.25 * wet);
+	ROUGHNESS = mix(rough, 0.35, wet * 0.6);
 }
