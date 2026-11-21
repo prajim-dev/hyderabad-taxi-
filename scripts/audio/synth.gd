@@ -763,6 +763,8 @@ const STREET := {
 	"highway": {"raga": "bhupali", "root": 116.54, "bpm": 126.0, "taal": "keherwa", "lead": "sitar", "pulse": true, "snare": true},
 	"chase": {"raga": "todi", "root": 138.59, "bpm": 152.0, "taal": "keherwa", "lead": "shehnai", "pulse": true, "snare": true, "nagara": true},
 	"rush": {"raga": "bhupali", "root": 146.83, "bpm": 138.0, "taal": "keherwa", "lead": "brass", "pulse": true, "claps": true},
+	# festival processions: teenmaar on the dappu frame drums with a shehnai over it
+	"teenmaar": {"raga": "bhupali", "root": 146.83, "bpm": 132.0, "taal": "keherwa", "lead": "shehnai", "dappu": true, "claps": true},
 }
 
 
@@ -800,6 +802,15 @@ static func street_loop(kind: String) -> AudioStreamWAV:
 			_noise_hit(a, at, rng, 0.12, 0.25)
 		if cfg.get("nagara", false) and b % theka.size() == 0:
 			_hit(a, at, 0.8, func(t): return sin(TAU * (55.0 + 25.0 * exp(-t * 10.0)) * t) * exp(-t * 3.5) * 0.7)
+		if cfg.get("dappu", false):
+			# teenmaar: eight quick slaps per bar, accented 3 + 3 + 2
+			for q in 2:
+				var slot := (b % 4) * 2 + q
+				var at3 := at + int(q * beat * 0.5 * RATE)
+				var accent := slot in [0, 3, 6]
+				_hit(a, at3, 0.18, func(t): return sin(TAU * (210.0 + 90.0 * exp(-t * 40.0)) * t) * exp(-t * 26.0) * (0.34 if accent else 0.16))
+				if accent:
+					_noise_hit(a, at3, rng, 0.05, 0.18)
 		if cfg.get("pulse", false):
 			for half in 2:
 				var at2 := at + int(half * beat * 0.5 * RATE)

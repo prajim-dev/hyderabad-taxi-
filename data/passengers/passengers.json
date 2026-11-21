@@ -746,8 +746,30 @@
    "You've knocked the poor man's tomatoes everywhere!",
    "Anna, that vendor's whole day was on that cart.",
    "Wah. Now we owe him a kilo of bananas."
+  ],
+  "crowd": [
+   "Arre! That was a procession, bhai, not a speed breaker!",
+   "Have you gone mad? People are dancing there!",
+   "Next time just wait, na. My heart stopped."
   ]
  },
  "_note_safety": "safety_lines are spoken when the ride safety system catches a mistake. Ride safety changes the fare by -25% to +10% (wider on Hard) and scales the tip.",
- "_note_newcomers": "Types with newcomer=true are people new to Hyderabad. They have personal names, a hometown, and ride lines written as 'question||Sameer's answer', so Sameer introduces them to the city."
+ "_note_newcomers": "Types with newcomer=true are people new to Hyderabad. They have personal names, a hometown, and ride lines written as 'question||Sameer's answer', so Sameer introduces them to the city.",
+ "event_lines": {
+  "procession": [
+   "Ganpati season, no? The whole city is on the road.",
+   "These processions go on till midnight. Take the side road, anna.",
+   "My nephew is in one of these with the dappu. Loudest boy in the gully."
+  ],
+  "baraat": [
+   "Someone's getting married! Look at the lights.",
+   "These baraats take an hour to cross one junction.",
+   "Arre, the band is playing the old hits. Nice."
+  ],
+  "convoy": [
+   "VIP movement again. Whole road shut for one car.",
+   "Some minister, must be. We wait, what else.",
+   "Every week a convoy. The traffic police must be tired."
+  ]
+ }
 }

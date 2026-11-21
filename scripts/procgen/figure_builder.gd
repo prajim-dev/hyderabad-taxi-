@@ -278,5 +278,45 @@ static func flail_pose(fig: Node3D, t: float) -> void:
 	fig.get_node("ArmR").rotation.x = -1.6 + sin(t * 21.0 + 2.0) * 1.2
 
 
+## Dancing in a procession or a baraat: arms up and swaying, a bounce on
+## every beat, the hips turning. `t` runs in seconds, `beat` in beats per second.
+static func dance_pose(fig: Node3D, t: float, beat := 2.2, style := 0) -> void:
+	var hips := fig.get_node_or_null("Hips")
+	if hips == null:
+		return
+	var ph := t * beat * TAU
+	var bounce := absf(sin(ph * 0.5))
+	hips.get_node("LegL").rotation.x = sin(ph * 0.5) * 0.35
+	hips.get_node("LegR").rotation.x = -sin(ph * 0.5) * 0.35
+	var arm_l: Node3D = fig.get_node("ArmL")
+	var arm_r: Node3D = fig.get_node("ArmR")
+	if style == 0:
+		# both hands up, wrists turning: the teenmaar step
+		arm_l.rotation.x = -2.5 + sin(ph) * 0.3
+		arm_r.rotation.x = -2.5 - sin(ph) * 0.3
+		arm_l.rotation.z = -0.5 + sin(ph * 0.5) * 0.25
+		arm_r.rotation.z = 0.5 + sin(ph * 0.5) * 0.25
+	elif style == 2:
+		# beating a drum held at the chest: forearms forward, sticks alternating
+		arm_l.rotation.x = -1.3 + maxf(0.0, sin(ph * 2.0)) * 0.45
+		arm_r.rotation.x = -1.3 + maxf(0.0, -sin(ph * 2.0)) * 0.45
+		arm_l.rotation.z = -0.25
+		arm_r.rotation.z = 0.25
+	else:
+		# one hand up, one at the hip: the baraat bhangra-and-nagin mix
+		arm_l.rotation.x = -2.8 + sin(ph) * 0.2
+		arm_r.rotation.x = -0.6 + sin(ph * 0.5) * 0.5
+		arm_l.rotation.z = -0.2
+		arm_r.rotation.z = 0.7
+	hips.position.y = 0.82 + bounce * 0.05
+	var body := fig.get_node_or_null("Baked")
+	if body:
+		body.position.y = bounce * 0.05
+		body.rotation.z = sin(ph * 0.5) * 0.08
+		arm_l.position.y = 1.44 + bounce * 0.05
+		arm_r.position.y = 1.44 + bounce * 0.05
+	fig.rotation.x = 0.0
+
+
 static func _pick(arr: Array, rng: RandomNumberGenerator) -> String:
 	return String(arr[rng.randi() % arr.size()])

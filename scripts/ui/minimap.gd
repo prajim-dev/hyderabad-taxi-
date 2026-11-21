@@ -165,7 +165,8 @@ func _draw_ring(at: Vector2, r: float, col: Color) -> void:
 const LEGEND := [
 	["Passenger", "#7fd0c8"], ["Story passenger / drop-off", "#f2c230"], ["Rival challenge", "#c4473e"],
 	["Fuel", "#e8513a"], ["Chai and food", "#f2c230"], ["Garage", "#3e6fc4"], ["Home", "#4f9d4a"],
-	["Hospital", "#f4f4f4"], ["Safe house", "#8a5ac4"], ["Police", "#3e6fc4"], ["Hotspot", "#ff9a3c"], ["GPS route", "#7fd0ff"],
+	["Hospital", "#f4f4f4"], ["Safe house", "#8a5ac4"], ["Police", "#3e6fc4"], ["Hotspot", "#ff9a3c"],
+	["Festival or baraat", "#e05ab0"], ["Road closed", "#ff4d4d"], ["GPS route", "#7fd0ff"],
 ]
 
 

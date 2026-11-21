@@ -36,6 +36,8 @@ var nitro_fx: NitroFX
 var ambient: AmbientLife
 var weather: Weather
 var life: StreetLife
+var events: CityEvents
+var _event_remarked := false
 var look: CarLook
 var props: StreetProps
 var hints: DriveHints
@@ -146,6 +148,17 @@ func _ready() -> void:
 	life.setup(city, car, hud)
 	life.bumped.connect(func(kind, kmh, _at): fares.on_hazard(kind, kmh))
 	life.commotion.connect(func(at): peds.alarm(at, 26.0))
+	events = CityEvents.new()
+	events.name = "CityEvents"
+	add_child(events)
+	events.setup(city, car, traffic)
+	TrafficCar.events = events
+	events.started.connect(_on_event_started)
+	events.ended.connect(_on_event_ended)
+	events.line.connect(hud.say)
+	events.offence.connect(func(reason, heat): police.add_heat(heat, reason))
+	events.rude.connect(func(kmh, at): fares.on_hazard("crowd", kmh); peds.alarm(at, 20.0))
+	events.blessed.connect(func(text): GameState.message.emit(text, "rep"))
 	weather = Weather.new()
 	weather.name = "Weather"
 	add_child(weather)
@@ -360,6 +373,7 @@ func _process(delta: float) -> void:
 		_update_district(false)
 		_low_resource_hints()
 		_check_hotspots()
+		_update_events()
 		_update_area_music()
 	_limit_t -= delta
 	if _limit_t <= 0.0:
@@ -391,6 +405,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_interact()
 	elif e.is_action_pressed("horn"):
 		life.on_horn(car.global_position)
+		events.on_horn(car.global_position)
 		if GameState.has_addon("air_horn"):
 			Audio.play_at("air_horn", car, 0.0)
 			TrafficCar.horn_from = car
@@ -490,6 +505,9 @@ func music_for(p: Vector3) -> String:
 		return "street_chase"
 	if rush.active:
 		return "street_rush"
+	# a procession or baraat close by brings its own band
+	if events and events.music_near(p):
+		return ""
 	if not bool(Settings.data.get("drive_music", true)):
 		return ""
 	var d := city.district_at(p)
@@ -500,6 +518,28 @@ func music_for(p: Vector3) -> String:
 	if kind == "":
 		return "street_highway"
 	return "street_" + kind
+
+
+## City events wait while a race or a story scene has the player's attention,
+## and the passenger remarks on one the first time the taxi comes close.
+func _update_events() -> void:
+	events.paused = races.active or Story.is_busy()
+	if not events.active():
+		_event_remarked = false
+		return
+	if not _event_remarked and events.distance_to(car.global_position) < 150.0:
+		_event_remarked = true
+		fares.remark(String(events.ev.type))
+
+
+func _on_event_started(info: Dictionary) -> void:
+	GameState.message.emit("%s: %s" % [info.title, info.alert], "warn")
+	Audio.play("chime", -8.0, 0.9)
+
+
+func _on_event_ended(kind: String) -> void:
+	var title: String = events.kinds().get(kind, {}).get("title", "The event")
+	GameState.message.emit("%s has passed. The road is open again." % title, "info")
 
 
 ## Tell the player when a new hotspot opens up (rush hour, dinner time).
@@ -639,6 +679,7 @@ func _update_markers() -> void:
 	if t != null:
 		m.append({"pos": t, "color": Color("#ffffff"), "size": 6.0})
 	m.append_array(police.marker_positions())
+	m.append_array(events.marker_positions())
 	for hs in DataDB.hotspots_at(GameState.time_of_day):
 		for d in city.districts:
 			if d.id == hs.district:

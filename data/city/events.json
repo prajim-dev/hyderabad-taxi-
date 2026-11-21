@@ -1,0 +1,67 @@
+{
+	"_note": "City events (Phase 2c): festival processions, wedding baraats and VIP convoys. One runs at a time, somewhere ahead of the taxi. hours are game hours [from, to); days_mod7 limits a kind to some days of the week (day % 7). crowd is the head count on the High preset (lower presets scale it down). Lines are spoken by the crowd, the constable or a bystander.",
+	"first_delay": 75,
+	"gap": [140, 240],
+	"kinds": {
+		"ganesh": {
+			"type": "procession",
+			"title": "Ganesh procession",
+			"hours": [[15, 24], [0, 1]],
+			"weight": 1.0,
+			"music": "street_teenmaar",
+			"speed": 1.1,
+			"length": 240,
+			"crowd": 16,
+			"alert": "Ganesh procession in {district}. Traffic is crawling; the GPS will take you around it.",
+			"shouts": ["Ganpati Bappa Morya!", "Mangal Murti Morya!", "Arre, slowly anna, Bappa is passing!", "Abbe, horn mat bajao, miya!"],
+			"angry": ["Oye! Can't you see the procession?", "Arre, are you mad? People are dancing here!", "Slow down, bhai, have some sense!"],
+			"bless": {"text": "Someone passes a laddu through the window. Energy +10.", "energy": 10, "rep": 2},
+			"outfits": [["#f2a630", "#e8513a", "#f4f1ea", "#f2c230"], ["#f4f1ea", "#26232e", "#2c2f3a"]]
+		},
+		"bonalu": {
+			"type": "procession",
+			"title": "Bonalu procession",
+			"hours": [[8, 15]],
+			"days_mod7": [0, 6],
+			"weight": 1.6,
+			"music": "street_teenmaar",
+			"speed": 1.0,
+			"length": 220,
+			"crowd": 16,
+			"alert": "Bonalu procession for the goddess in {district}. Women carrying bonam pots; take it slow or go around.",
+			"shouts": ["Jai Mahankali!", "Bonalu, amma, Bonalu!", "Slowly, anna, the pots will fall!"],
+			"angry": ["Ayyo! Watch the bonam pots!", "Have some respect, it's Bonalu!", "Slow down, anna, people are walking!"],
+			"bless": {"text": "An aunty sprinkles turmeric water on the bonnet for luck. Street cred +3.", "rep": 3},
+			"outfits": [["#e8513a", "#f2c230", "#4f9d4a", "#c9408f"], ["#f4f1ea", "#e8513a"]]
+		},
+		"baraat": {
+			"type": "baraat",
+			"title": "Wedding baraat",
+			"hours": [[18, 24], [0, 1]],
+			"weight": 1.1,
+			"music": "street_band",
+			"speed": 0.8,
+			"length": 180,
+			"crowd": 14,
+			"alert": "A wedding baraat is dancing down the road in {district}. The GPS will route you around it.",
+			"shouts": ["Dulha aa gaya!", "Arre, nacho, nacho!", "Mubarak ho, mubarak!", "Ek aur gaana, band master!"],
+			"angry": ["Arre miya, it's a wedding! Wait two minutes!", "Oye taxi, don't spoil the baraat!", "Uncle, look, this fellow almost hit the band!"],
+			"bless": {"text": "The groom's uncle tips you ₹100 for waiting so nicely.", "cash": 100, "rep": 1},
+			"outfits": [["#c9408f", "#f2c230", "#3e6fc4", "#e8513a", "#f4f1ea"], ["#26232e", "#f4f1ea", "#8a2f2f"]]
+		},
+		"vip": {
+			"type": "convoy",
+			"title": "VIP convoy",
+			"hours": [[8, 21]],
+			"weight": 0.9,
+			"length": 230,
+			"warn_seconds": 22,
+			"hold_seconds": 25,
+			"speed": 15.0,
+			"alert": "VIP movement: the road in {district} is closed for a few minutes. The GPS will route you around it.",
+			"shouts": ["Road closed, anna! Two minutes only.", "Stop here, stop here! Minister's convoy coming.", "Wait, wait, saab is passing."],
+			"angry": ["Oye! You can't go in there! Pull over!", "Stop! VIP route is closed!"],
+			"bless": {"text": "The constable nods: 'Thank you, anna. Patience is rare.' Street cred +1.", "rep": 1}
+		}
+	}
+}

@@ -734,12 +734,151 @@ func _ready() -> void:
 	GameState.condition = keep_cond
 	lk.queue_free()
 	dcar.queue_free()
+	_test_city_events(city)
 	# sticks: a radial deadzone that still reaches full travel
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
 	check(Vehicle.shape_stick(-1.0) < -0.99, "steering deadzone works both ways")
 	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Festival processions, baraats and VIP convoys: they start where the
+## roads allow, shut their stretch for the GPS, hold up traffic, reward
+## patience, punish ploughing through, and tidy up after themselves.
+func _test_city_events(city: CityBuilder) -> void:
+	# road closures on a tiny net: A-B-C and A-D-C, close B and go round by D
+	var rn := RoadNet.new()
+	var ra := rn.add_point(Vector3(0, 0, 0), 12.0)
+	var rb := rn.add_point(Vector3(50, 0, 0), 12.0)
+	var rc := rn.add_point(Vector3(100, 0, 0), 12.0)
+	var rd := rn.add_point(Vector3(50, 0, 60), 12.0)
+	rn.connect_points(ra, rb)
+	rn.connect_points(rb, rc)
+	rn.connect_points(ra, rd)
+	rn.connect_points(rd, rc)
+	check(rn.route(Vector3(0, 0, 0), Vector3(100, 0, 0)).size() == 3, "routes take the short way when the road is open")
+	rn.set_closed("t", [rb])
+	var round_path := rn.route(Vector3(0, 0, 0), Vector3(100, 0, 0))
+	check(round_path.size() == 3 and round_path[1].z > 50.0, "the GPS goes around a closed road")
+	rn.set_closed("t", [rb, rd])
+	check(rn.route(Vector3(0, 0, 0), Vector3(100, 0, 0)).size() == 3, "with no way round, the route still gets through")
+	rn.set_closed("t", [])
+	check(rn.closed_ids().is_empty() and not rn.is_closed(rb), "closures lift cleanly")
+	# which event suits the hour and the day
+	var evs := CityEvents.new()
+	var ecar := Vehicle.new()
+	add_child(ecar)
+	ecar.setup("ambassador_classic", {}, false)
+	var oc: Dictionary = city.districts[0]
+	var cid: int = city.net.nearest(oc.center, 200.0)
+	ecar.global_position = city.net.points[cid]
+	add_child(evs)
+	evs.setup(city, ecar)
+	evs.enabled = false
+	check(evs.pick_kind(10.0, 3) == "vip", "a weekday morning brings VIP convoys")
+	check(evs.pick_kind(10.0, 0) in ["vip", "bonalu"], "Bonalu processions come on Sunday mornings")
+	check(evs.pick_kind(21.0, 3) in ["ganesh", "baraat"], "evenings bring Ganesh processions and wedding baraats")
+	check(evs.pick_kind(4.0, 3) == "", "nothing blocks the roads at 4 in the morning")
+	# a Ganesh procession on a wide road a few hundred metres off
+	var sid := -1
+	for i in city.net.points.size():
+		var q: Vector3 = city.net.points[i]
+		var dq := q.distance_to(ecar.global_position)
+		if dq > 250.0 and dq < 420.0 and q.y < 1.0 and city.net.widths[i] >= 12.0 and evs._length(evs._trace(i, 240.0)) > 200.0:
+			sid = i
+			break
+	check(sid >= 0, "there is a road for a procession")
+	if sid < 0:
+		evs.queue_free()
+		ecar.queue_free()
+		return
+	var started := []
+	var ended := []
+	var rude := []
+	var blessed := []
+	var offences := []
+	evs.started.connect(func(info): started.append(info.kind))
+	evs.ended.connect(func(k): ended.append(k))
+	evs.rude.connect(func(kmh, _at): rude.append(kmh))
+	evs.blessed.connect(func(t): blessed.append(t))
+	evs.offence.connect(func(r, _h): offences.append(r))
+	check(evs.start("ganesh", sid) and started == ["ganesh"], "a Ganesh procession starts")
+	var ev: Dictionary = evs.ev
+	check(ev.members.size() >= 10 and is_instance_valid(ev.focus), "drummers, dancers and the idol's float walk in it (%d)" % ev.members.size())
+	check(not city.net.closed_ids().is_empty(), "the procession shuts its stretch of road for the GPS")
+	check(String(ev.alert).contains(String(ev.district)), "the alert names the district")
+	var hd := float(ev.head)
+	var tf := evs.tangent(hd)
+	check(evs.blocking(evs.at(hd) + tf * 10.0, -tf, 14.0), "oncoming traffic stops for the procession")
+	check(not evs.blocking(evs.at(hd) + tf * 60.0, -tf, 14.0), "traffic far from it keeps moving")
+	check(evs.marker_positions().size() >= 4, "the minimap shows the procession")
+	check(Audio.stream("street_teenmaar") is AudioStreamWAV, "the teenmaar band tune exists")
+	# waiting patiently by the float earns a laddu
+	GameState.energy = 50.0
+	var fpos: Vector3 = ev.focus.global_position
+	ecar.global_position = fpos + Vector3(0, 0, 0) + Vector3(tf.z, 0, -tf.x) * (float(ev.half) + 3.0)
+	ecar.speed_kmh = 0.0
+	for i in 420:
+		evs._physics_process(1.0 / 60.0)
+	check(float(evs.ev.head) > hd + 5.0, "the procession moves along the road")
+	check(blessed.size() == 1 and GameState.energy > 55.0, "waiting patiently earns a laddu (energy %d)" % int(GameState.energy))
+	# ploughing through the dancers is rude
+	var rep0 := GameState.reputation
+	GameState.reputation = maxi(rep0, 50)
+	var rep1 := GameState.reputation
+	var dancer: Dictionary = {}
+	for m in evs.ev.members:
+		if m.role == "dance":
+			dancer = m
+			break
+	ecar.global_position = dancer.node.position
+	ecar.speed_kmh = 40.0
+	evs._column_step(1.0 / 60.0)
+	check(rude.size() == 1 and GameState.reputation < rep1, "driving into the dancers costs street cred")
+	check(float(dancer.dodge) > 0.0, "the dancers leap out of the way")
+	check(offences.size() == 1, "ploughing through at speed brings the police")
+	GameState.reputation = rep0
+	ecar.speed_kmh = 0.0
+	evs.stop()
+	check(ended == ["ganesh"] and city.net.closed_ids().is_empty(), "when it ends the road reopens")
+	check(evs.get_child_count() == 0 or evs.get_child(0).is_queued_for_deletion(), "the procession tidies itself away")
+	# a wedding baraat: band, lights, the groom on a white horse
+	check(evs.start("baraat", sid), "a wedding baraat starts")
+	var roles := {}
+	for m in evs.ev.members:
+		roles[m.role] = int(roles.get(m.role, 0)) + 1
+	check(roles.get("band", 0) == 6 and roles.get("horse", 0) == 1 and roles.get("light", 0) >= 4, "the baraat has a band, light bearers and the groom's horse")
+	check(evs.ev.focus.get_node_or_null("Groom") != null, "the groom rides the horse")
+	evs.stop()
+	# a VIP convoy: barricades and constables, a closure, then the cars
+	ecar.global_position = city.net.points[cid]
+	check(evs.start("vip", sid), "a VIP convoy closes a road")
+	ev = evs.ev
+	check(ev.barricades.size() == 4 and ev.cops.size() == 2, "barricades and constables at both ends")
+	check(city.net.closed_ids().size() == ev.ids.size(), "the whole stretch is shut while the convoy comes")
+	ev.phase_t = 0.0
+	evs._physics_process(1.0 / 60.0)
+	check(ev.phase == "pass" and ev.cars.size() == 5, "the convoy drives through: pilot, VIP cars and escort")
+	var mid := evs.at(float(ev.total) * 0.5)
+	ecar.global_position = mid
+	evs._physics_process(1.0 / 60.0)
+	check(offences.size() == 2 and offences[1].contains("closure"), "driving into a VIP closure brings the police")
+	ecar.global_position = city.net.points[cid]
+	var steps := 0
+	while evs.active() and steps < 60 * 90:
+		evs._physics_process(1.0 / 30.0)
+		steps += 1
+	check(not evs.active() and ended.size() == 3 and city.net.closed_ids().is_empty(), "the convoy passes and the road reopens (%d s)" % int(steps / 30.0))
+	# biryani rush hour
+	var tod := GameState.time_of_day
+	GameState.time_of_day = 21.0
+	check(FareManager.biryani_rush("old_city"), "biryani rush in the Old City at dinner time")
+	GameState.time_of_day = 10.0
+	check(not FareManager.biryani_rush("old_city"), "no biryani rush mid-morning")
+	GameState.time_of_day = tod
+	evs.queue_free()
+	ecar.queue_free()
 
 
 ## Drive flat out at a collider from the nearest road and report whether the

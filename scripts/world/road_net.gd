@@ -9,6 +9,7 @@ var widths: Array[float] = []
 var district_of: Array[String] = []
 var limits: Array[int] = []      # speed limit in km/h per point (set by CityBuilder)
 var _next_id := 0
+var _closures := {}      # tag -> Array[int]: road points shut by a city event
 var _grid := {}          # spatial hash: Vector2i -> Array[int]
 const CELL := 60.0
 
@@ -96,10 +97,53 @@ func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var b := nearest(to)
 	if a == -1 or b == -1:
 		return PackedVector3Array([from, to])
+	# start and end always count as open, so a taxi standing in a closure
+	# (or a fare dropped inside one) still gets a way out
+	var a_shut := astar.is_point_disabled(a)
+	var b_shut := astar.is_point_disabled(b)
+	astar.set_point_disabled(a, false)
+	astar.set_point_disabled(b, false)
 	var path := astar.get_point_path(a, b)
+	astar.set_point_disabled(a, a_shut)
+	astar.set_point_disabled(b, b_shut)
+	if path.is_empty() and not _closures.is_empty():
+		# no way around: go through the closure rather than nowhere
+		_apply_closures(false)
+		path = astar.get_point_path(a, b)
+		_apply_closures(true)
 	if path.is_empty():
 		return PackedVector3Array([from, to])
 	return path
+
+
+## Shut (or reopen, with an empty list) the road points an event is using.
+## GPS routes go around them; traffic avoids turning into them.
+func set_closed(tag: String, ids: Array) -> void:
+	_apply_closures(false)
+	if ids.is_empty():
+		_closures.erase(tag)
+	else:
+		_closures[tag] = ids.duplicate()
+	_apply_closures(true)
+
+
+func is_closed(id: int) -> bool:
+	return id >= 0 and id < points.size() and astar.is_point_disabled(id)
+
+
+func closed_ids() -> Array:
+	var out := []
+	for tag in _closures:
+		for id in _closures[tag]:
+			if not id in out:
+				out.append(id)
+	return out
+
+
+func _apply_closures(on: bool) -> void:
+	for tag in _closures:
+		for id in _closures[tag]:
+			astar.set_point_disabled(int(id), on)
 
 
 ## Resample a path into evenly spaced points (for checkpoints and AI lines).
