@@ -30,8 +30,22 @@ func _ready() -> void:
 	var car: Vehicle = world.car
 	await _wait(1.5)
 	await _shot("05_taxi_old_city")
+	# a cow and a hand cart on an Old City street
+	for i in 30:
+		world.life._recycle()
+	for kind in ["cow", "cart"]:
+		var an: Array = world.life.animals.filter(func(x): return x.kind == kind)
+		if an.is_empty():
+			continue
+		var b: Node3D = an[0].body
+		var f: Vector3 = an[0].dir
+		car.place(b.global_position - f * 11.0 + Vector3(0, 0.8, 0), f)
+		await get_tree().physics_frame
+		world.cam.snap()
+		await _wait(1.0)
+		await _shot("19_" + kind)
 	# visit some districts
-	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"]]
+	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"], ["ameerpet", "12_ameerpet"], ["abids_koti", "13_abids_koti"], ["dilsukhnagar", "14_dilsukhnagar"], ["airport_road", "15_airport_road"], ["begumpet", "16_begumpet"], ["kukatpally", "17_kukatpally"]]
 	for p in places:
 		var d := DataDB.district(p[0])
 		var c := Vector3(float(d.center[0]) * 2.0, 0, float(d.center[1]) * 2.0)
@@ -43,9 +57,25 @@ func _ready() -> void:
 		world.cam.snap()
 		await _wait(2.0)
 		await _shot(p[1])
+	# a monsoon shower in full swing
+	GameState.time_of_day = 16.0
+	world.weather.force(1.0, 2.0)
+	world.weather.rain = 1.0
+	world.weather.wet = 1.0
+	car.linear_velocity = -car.global_transform.basis.z * 14.0
+	await _wait(1.2)
+	await _shot("18_monsoon")
+	world.weather.force(0.0)
+	world.weather.rain = 0.0
+	world.weather.wet = 0.0
 	GameState.time_of_day = 21.0
 	await _wait(1.0)
 	await _shot("11_night")
+	# a battered taxi: scrapes, dents and a smoking bonnet, headlights on
+	GameState.condition = 22.0
+	world.cam.orbit_yaw = 2.3
+	await _wait(1.5)
+	await _shot("20_damaged_night")
 	print("shots saved to ", ProjectSettings.globalize_path("user://shots"))
 	get_tree().quit()
 

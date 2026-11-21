@@ -140,6 +140,10 @@ func on_hazard(kind: String, kmh: float) -> void:
 		_hit("breaker", clampf((kmh - 15.0) * 0.18, 2.0, 10.0), "Speed breaker at %d km/h" % int(kmh), true)
 	elif kind == "puddle" and kmh > 40.0:
 		_hit("puddle", 2.0, "Splashed through a puddle", true)
+	elif kind == "cow":
+		_hit("cow", clampf(kmh * 0.18, 3.0, 12.0), "Bumped into a cow at %d km/h" % int(kmh), true)
+	elif kind == "cart":
+		_hit("cart", clampf(kmh * 0.14, 2.0, 9.0), "Clipped a vendor's hand cart", true)
 	elif kind == "prop":
 		_hit("prop", clampf(kmh * 0.08, 1.5, 6.0), "Knocked over a roadside stall item", true)
 

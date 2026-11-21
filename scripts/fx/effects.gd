@@ -16,6 +16,7 @@ const KINDS := {
 	"smoke": [12, 2.2, 1.2, 25.0, 1.5, 0.9, ["#4a4646", "#6a6464"]],
 	"tyre_smoke": [6, 1.2, 1.0, 40.0, 1.0, 0.5, ["#e6e2da", "#c9c4ba"]],
 	"knock": [16, 0.8, 3.5, 70.0, -9.0, 0.18, ["#e8513a", "#f2c230", "#c9c2b0", "#4f9d4a"]],
+	"fruit": [22, 1.0, 4.0, 60.0, -10.0, 0.2, ["#e8513a", "#f2c230", "#4f9d4a", "#ff9a3c"]],
 	"confetti": [60, 2.0, 7.0, 60.0, -4.0, 0.15, ["#e8513a", "#f2c230", "#4f9d4a", "#c9408f", "#3e6fc4"]],
 }
 
@@ -46,7 +47,7 @@ static func burst(parent: Node, kind: String, pos: Vector3, vel := Vector3.ZERO,
 	if cols.size() > 2:
 		grad.add_point(0.5, Color(cols[1]))
 	p.color_ramp = grad
-	p.color_initial_ramp = grad if kind in ["splat", "confetti", "sparks"] else null
+	p.color_initial_ramp = grad if kind in ["splat", "confetti", "sparks", "fruit"] else null
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	p.mesh = quad

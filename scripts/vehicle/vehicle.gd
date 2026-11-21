@@ -24,6 +24,7 @@ var damage_enabled := true
 var damage_scale := 1.0         # races change this
 var abs_tc := false
 var hazards: RoadHazards = null  # road surface lookups (player and rivals)
+const MAX_SPEED_MS := 85.0          # 306 km/h: above any tuned car with nitro, stops physics flings
 var surface_grip := 1.0         # set by the world: dirt verges, wet roads
 var surface_roll := 0.0         # extra rolling resistance off the road
 var grip_boost := 1.0           # story race mode "superpowers"
@@ -140,7 +141,7 @@ func _build() -> void:
 		engine.name = "EngineSound"
 		engine.kind = EngineSound.kind_for_body(String(stats.get("body", "sedan")))
 		engine.full = is_player
-		engine.volume_db = -3.0 if is_player else -6.0
+		engine.volume_db = -4.0 if is_player else -8.0
 		add_child(engine)
 	_wheel_pivots = visual.get_meta("wheels")
 	_wheel_local.clear()
@@ -389,10 +390,21 @@ func _hazard_enter(kind: String, at: Vector3, up: Vector3, fwd: Vector3) -> void
 	hazard_hit.emit(kind, kmh)
 
 
+## Gamepad and touch steering: ignore stick drift under 0.15, rescale so the
+## stick still reaches full lock, and soften the middle so small corrections
+## stay small at speed. Keys (always 0 or 1) pass through unchanged.
+static func shape_stick(x: float, dead := 0.15) -> float:
+	var a := absf(x)
+	if a <= dead:
+		return 0.0
+	var t := minf(1.0, (a - dead) / (1.0 - dead))
+	return signf(x) * lerpf(t, t * t, 0.35)
+
+
 func _read_player_input(_delta: float) -> void:
 	throttle = Input.get_action_strength("accelerate")
 	brake = Input.get_action_strength("brake")
-	steer = Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	steer = shape_stick(Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left"))
 	handbrake = Input.is_action_pressed("handbrake")
 	nitro = Input.is_action_pressed("nitro")
 
@@ -442,6 +454,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.transform = _pending_xf
 		state.linear_velocity = Vector3.ZERO
 		state.angular_velocity = Vector3.ZERO
+	# safety net: a solver glitch (a body teleported into the car) must never
+	# fling it across the city. No car here goes faster than ~250 km/h.
+	if state.linear_velocity.length() > MAX_SPEED_MS:
+		state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED_MS)
+	if state.angular_velocity.length() > 12.0:
+		state.angular_velocity = state.angular_velocity.limit_length(12.0)
 
 
 func _detect_impact(_delta: float) -> void:

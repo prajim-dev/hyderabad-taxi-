@@ -21,7 +21,7 @@ func _ready() -> void:
 		var s = load(path)
 		check(s != null and s.can_instantiate() if s is GDScript else s != null, path)
 	print("== data")
-	check(DataDB.districts.size() == 10, "10 districts")
+	check(DataDB.districts.size() == 16, "16 districts")
 	check(DataDB.rivals.size() == 30, "30 rivals")
 	check(DataDB.crews.size() == 6, "6 crews")
 	check(DataDB.passengers.get("types", {}).size() >= 19, "19+ passenger types (incl. newcomers)")
@@ -38,7 +38,7 @@ func _ready() -> void:
 	city.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/city/hyderabad.json")), 300.0)
 	print("  city built in %d ms, %d road points" % [Time.get_ticks_msec() - t0, city.net.points.size()])
 	check(city.net.points.size() > 500, "road graph has points")
-	check(city.services.size() == 21, "21 services placed")
+	check(city.services.size() == 32, "32 services placed")
 	var a: Vector3 = city.districts[0].center
 	var b: Vector3 = city.districts[8].center
 	var route := city.net.route(a, b)
@@ -532,6 +532,18 @@ func _ready() -> void:
 			var w: AudioStreamWAV = Audio.stream("eng_%s_%s" % [k, l])
 			eng_ok = eng_ok and w != null and w.loop_mode == AudioStreamWAV.LOOP_FORWARD and w.data.size() > Synth.RATE
 	check(eng_ok, "four engine voices (taxi, auto, diesel, bike), each a low and high loop")
+	# soft sound: no hissy top end, no clipped peaks, no clicks at the start
+	var harsh := []
+	for n in ["crash", "glass", "scrape", "whistle", "siren", "horn", "whoosh", "skid", "eng_auto_high", "tyre_squeal"]:
+		var w: AudioStreamWAV = Audio.stream(n)
+		var hf := _hiss_ratio(w)
+		var pk := _peak(w)
+		var limit := 0.75 if n in ["glass", "scrape", "whistle", "whoosh"] else 0.35
+		if hf > limit or pk > 0.93:
+			harsh.append("%s (hiss %.2f, peak %.2f)" % [n, hf, pk])
+	check(harsh.is_empty(), "effects are smooth, not raspy or clipped: %s" % ", ".join(harsh))
+	check(Audio.level("crash", 6.0) <= Audio.LOUDEST and Audio.level("glass", 0.0) < -5.0, "loud effects are trimmed and capped")
+	check(AudioServer.get_bus_effect_count(0) >= 2, "master bus has a compressor and limiter")
 	check(EngineSound.kind_for_body("auto") == "auto" and EngineSound.kind_for_body("bus") == "diesel" and EngineSound.kind_for_body("classic") == "petrol", "each vehicle gets the right engine voice")
 	var es := EngineSound.new()
 	es.full = true
@@ -558,6 +570,133 @@ func _ready() -> void:
 	check(not bool(intro.get("_done")) and float(intro.get("_t")) < 2.0, "an early click doesn't skip the studio card")
 	intro.set("_done", true)
 	intro.queue_free()
+	# passengers and police have a gender, an age, a mood and a voice to match
+	var pr := RandomNumberGenerator.new()
+	pr.seed = 11
+	var genders := {}
+	for i in 40:
+		var pp := FareManager.make_persona("student", {}, pr)
+		genders[pp.female] = true
+		check(pp.age >= 18 and pp.age <= 23 and pp.name != "", "student persona has a student's age and a name")
+	check(genders.size() == 2, "students come as women and men")
+	var gran := FareManager.make_persona("grandmother_tamil", {}, pr)
+	check(gran.female and gran.age >= 66 and gran.voice.rate < 1.0, "a grandmother is a woman with a slower voice")
+	var rafiq := FareManager.make_persona("elderly", {}, pr, "Ustad Rafiq")
+	check(not rafiq.female and rafiq.age == 68 and rafiq.mood == "nostalgic", "story people keep their own age and mood")
+	var young := Voice.profile(true, 20)
+	var old := Voice.profile(true, 70)
+	check(young.pitch > old.pitch and young.rate > old.rate, "older voices are lower and slower")
+	check(Voice.pitch_for(Voice.profile(true, 30), false) > Voice.pitch_for(Voice.profile(false, 30), false), "women and men differ even with one device voice")
+	for o in DataDB.personas.police.officers:
+		check(not o.start.is_empty() and not o.caught.is_empty() and not o.lost.is_empty(), "officer %s has lines for chase, bust and escape" % o.name)
+	# monsoon: showers wet the roads, cut grip and dry out slowly
+	check(Weather.grip_factor(0.0) == 1.0 and absf(Weather.grip_factor(1.0) - Weather.GRIP_WET) < 0.001, "wet roads cut grip, dry roads don't")
+	check(Weather.shower_chance(16.0) > Weather.shower_chance(9.0), "monsoon afternoons are the wettest")
+	var wcam := Camera3D.new()
+	add_child(wcam)
+	var wcar := Vehicle.new()
+	add_child(wcar)
+	wcar.setup("ambassador_classic", {}, false)
+	var wx := Weather.new()
+	add_child(wx)
+	wx.setup(wcam, wcar)
+	var starts := []
+	wx.shower.connect(func(on): starts.append(on))
+	wx.force(1.0, 0.5)
+	for i in 300:
+		wx.step(0.1, 0.0)
+	check(wx.rain > 0.9 and wx.wet > 0.8 and starts == [true], "a shower builds up and soaks the road")
+	wx.force(0.0)
+	for i in 200:
+		wx.step(0.1, 0.0)
+	check(wx.rain < 0.05 and wx.wet > 0.3 and starts == [true, false], "roads stay wet after the rain stops")
+	var env := Environment.new()
+	var sunl := DirectionalLight3D.new()
+	sunl.light_energy = 1.2
+	var skym := ShaderMaterial.new()
+	skym.shader = load("res://shaders/sky.gdshader")
+	skym.set_shader_parameter("top_color", Color("#4a86c6"))
+	skym.set_shader_parameter("horizon_color", Color("#e9dcc6"))
+	wx.force(1.0)
+	for i in 300:
+		wx.step(0.1, 0.0)
+	wx.set("_flash", 0.0)
+	wx.shade(sunl, env, skym)
+	check(sunl.light_energy < 0.7 and env.fog_density > 0.004, "rain dims the sun and thickens the fog")
+	check(Audio.stream("thunder") is AudioStreamWAV and Audio.stream("amb_rain") is AudioStreamWAV, "rain and thunder sounds exist")
+	check(not DataDB.personas.weather.rain.is_empty(), "passengers have rain lines")
+	wx.queue_free()
+	sunl.free()
+	wcar.queue_free()
+	wcam.queue_free()
+	RenderingServer.global_shader_parameter_set("wet", 0.0)
+	# cows and hand carts: spawn near the taxi in the right districts, react
+	# to the horn and to being bumped, and never stand inside buildings
+	var lcar := Vehicle.new()
+	add_child(lcar)
+	lcar.setup("ambassador_classic", {}, false)
+	var oc: Dictionary = city.districts[0]
+	var lid: int = city.net.nearest(oc.center, 200.0)
+	lcar.global_position = city.net.points[lid]
+	var life := StreetLife.new()
+	add_child(life)
+	life.setup(city, lcar)
+	life.rng.seed = 5
+	for i in 40:
+		life._recycle()
+	check(life.count("cow") > 0 and life.count("cart") > 0, "cows and hand carts appear in the Old City (%d cows, %d carts)" % [life.count("cow"), life.count("cart")])
+	var inside := 0
+	for an in life.animals:
+		if city.in_building(an.body.global_position, 0.2):
+			inside += 1
+	check(inside == 0, "no cow or cart stands inside a building")
+	var cow: Dictionary = life.animals.filter(func(x): return x.kind == "cow")[0]
+	var shooed := life.on_horn(cow.body.global_position + Vector3(5, 0, 0))
+	check(shooed >= 1 and cow.state == "walk", "a honk sends cows off the road")
+	var cart: Dictionary = life.animals.filter(func(x): return x.kind == "cart")[0]
+	var got := []
+	life.bumped.connect(func(k, _kmh, _at): got.append(k))
+	life.on_hit(cart.body, 20.0)
+	check(cart.state == "stopped" and got == ["cart"], "clipping a cart stops it and counts as a safety hit")
+	var c0: Vector3 = cart.body.global_position
+	for i in 300:
+		life._physics_process(1.0 / 60.0)
+	check(cart.body.global_position.distance_to(c0) > 0.5, "the vendor pushes on after a bump")
+	check(Audio.stream("moo") is AudioStreamWAV, "cows moo")
+	life.queue_free()
+	lcar.queue_free()
+	# the taxi wears its damage, steams when hurt and lights up at night
+	check(CarLook.marks_for(100.0) == 0 and CarLook.marks_for(50.0) == 3 and CarLook.marks_for(5.0) == 7, "more scrapes and dents as condition drops")
+	var keep_cond := GameState.condition
+	var dcar := Vehicle.new()
+	add_child(dcar)
+	dcar.setup("hatchback_cab", {}, true)
+	var lk := CarLook.new()
+	add_child(lk)
+	GameState.condition = 100.0
+	lk.setup(dcar)
+	check(lk.mark_count() == 0 and not lk._smoke.emitting, "a healthy car is clean")
+	GameState.condition = 20.0
+	lk._process(0.016)
+	check(lk.mark_count() == 6 and lk._smoke.emitting, "a battered car shows scrapes and smokes from the bonnet")
+	GameState.condition = 100.0
+	lk._process(0.016)
+	check(lk.mark_count() == 0 and not lk._smoke.emitting, "a repair wipes the damage away")
+	lk.night = 1.0
+	lk._process(0.016)
+	check(lk._lights.size() == 2 and lk._lights[0].visible, "headlights come on at night")
+	dcar.brake = 1.0
+	dcar.linear_velocity = Vector3(0, 0, -8)
+	dcar.speed_kmh = 28.0
+	lk._process(0.016)
+	check(lk._brake[0].visible, "brake lights flare when braking")
+	GameState.condition = keep_cond
+	lk.queue_free()
+	dcar.queue_free()
+	# sticks: a radial deadzone that still reaches full travel
+	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
+	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
+	check(Vehicle.shape_stick(-1.0) < -0.99, "steering deadzone works both ways")
 	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -600,3 +739,29 @@ func _files(dir: String, ext: String) -> Array:
 	for sub in d.get_directories():
 		out.append_array(_files(dir + "/" + sub, ext))
 	return out
+
+
+## Share of energy in the sample-to-sample differences: a cheap measure of
+## high-frequency hiss and grain (white noise scores about 2, a soft tone near 0).
+func _hiss_ratio(w: AudioStreamWAV) -> float:
+	return _diff_ratio(w.data, w.data.size() / 2)
+
+
+func _diff_ratio(d: PackedByteArray, n: int) -> float:
+	var e := 0.0
+	var de := 0.0
+	var prev := 0.0
+	for i in n:
+		var v := d.decode_s16(i * 2) / 32768.0
+		e += v * v
+		de += (v - prev) * (v - prev)
+		prev = v
+	return de / maxf(e, 0.000001)
+
+
+func _peak(w: AudioStreamWAV) -> float:
+	var d := w.data
+	var m := 0.0
+	for i in d.size() / 2:
+		m = maxf(m, absf(d.decode_s16(i * 2) / 32768.0))
+	return m

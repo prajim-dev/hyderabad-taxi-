@@ -16,6 +16,7 @@ const STYLE := {
 	"hills": {"street": 10.0, "jitter": 0.22, "bw": [12.0, 20.0], "bd": [12.0, 18.0], "gap": [8.0, 18.0], "shader": 3, "ground": "#9fae7f", "trees": 0.9, "stalls": false, "bend": 0.18},
 	"tech": {"street": 14.0, "jitter": 0.03, "bw": [18.0, 34.0], "bd": [16.0, 28.0], "gap": [6.0, 14.0], "shader": 2, "ground": "#9a9a96", "trees": 0.3, "stalls": false, "bend": 0.0},
 	"campus": {"street": 14.0, "jitter": 0.08, "bw": [20.0, 40.0], "bd": [15.0, 30.0], "gap": [15.0, 30.0], "shader": 2, "ground": "#a8b090", "trees": 0.8, "stalls": false, "bend": 0.08},
+	"market": {"street": 10.0, "jitter": 0.12, "bw": [7.0, 14.0], "bd": [9.0, 15.0], "gap": [0.5, 2.0], "shader": 1, "ground": "#bdb294", "trees": 0.15, "stalls": true, "bend": 0.03},
 	"fort": {"street": 9.0, "jitter": 0.2, "bw": [5.0, 9.0], "bd": [6.0, 10.0], "gap": [2.0, 8.0], "shader": 4, "ground": "#b8a07a", "trees": 0.4, "stalls": true, "bend": 0.1},
 }
 
@@ -27,6 +28,8 @@ const LANDMARK_OFFSET := {
 	"kbr_park": [0, -90], "checkpost": [0, 0], "durgam_cheruvu": [0, 110], "cable_bridge": [0, 110],
 	"cyber_towers": [80, -40], "mindspace": [-120, 20], "stadium": [60, -90], "fd_towers": [60, -60],
 	"golconda_fort": [0, 140], "qutb_shahi_tombs": [-60, 60],
+	"ameerpet_metro": [40, 30], "kphb_metro": [-40, 30], "begumpet_airport": [0, -70], "abids_gpo": [-50, -40],
+	"koti_residency": [60, 50], "dsnr_bus_station": [50, -50], "rgia_terminal": [0, 90],
 }
 ## Footpaths and kerbs per district style: [paving, kerb paint, striped kerb, footpath width].
 ## Old City kerbs wear the black-and-yellow bands, cantonment ones black-and-white.
@@ -34,6 +37,7 @@ const FOOTPATH := {
 	"heritage": ["#b9a68a", "#f2c230", true, 1.7],
 	"fort": ["#b49a78", "#f2c230", true, 1.7],
 	"colonial": ["#b8b1a4", "#f1eee6", true, 1.9],
+	"market": ["#b7ad9d", "#f2c230", true, 1.9],
 	"lakefront": ["#c4b9a6", "#f1eee6", true, 1.9],
 	"hills": ["#b3ad9c", "#d8d4c8", false, 1.8],
 	"tech": ["#a9a8a6", "#c8c6c0", false, 1.9],
@@ -147,6 +151,7 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	hazards.name = "RoadHazards"
 	add_child(hazards)
 	hazards.build(self)
+	_tidy_prop_spots()
 	progress.emit("Ready", 1.0)
 
 
@@ -824,8 +829,14 @@ func _build_buildings(d: Dictionary, edges: Array) -> void:
 	if _road_grid.is_empty():
 		_index_roads()
 	list = list.filter(func(it): return not _box_on_road(it[0].origin, it[3], it[2], 1.2))
+	for it in list:
+		_hash_building(it[0].origin, it[3], it[2])
 	trees = trees.filter(func(p): return not _box_on_road(p, Basis(), Vector3(0.6, 1, 0.6), 0.4))
 	stalls = stalls.filter(func(st): return not _box_on_road(st[0], st[1], Vector3(1.0, 1, 2.6), 0.2))
+	for st in stalls:
+		_hash_building(st[0], st[1], Vector3(1.0, 1, 2.6))
+	for tp in trees:
+		_hash_building(tp, Basis(), Vector3(0.6, 1, 0.6))
 	if list.is_empty():
 		_build_trees(trees, d)
 		return
@@ -948,7 +959,8 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 				var size := Vector3(depth, h, width)
 				var pos := Vector3(centre.x, h * 0.5, centre.z)
 				list.append([Transform3D(basis.scaled(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis, -left * side])
-				var kerb: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.0)
+				# stalls back onto the shopfronts, leaving the kerb side of the footpath for people
+				var kerb: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.5)
 				if style.stalls and rng.randf() < 0.55:
 					stalls.append([kerb, basis, rng.randi()])
 					# crates of fruit and a clay water pot beside the stall
@@ -962,7 +974,7 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 					prop_spots.append(["drum", basis, kerb + t * rng.randf_range(-2.0, 2.0)])
 				# everyday clutter on the footpath in front of shops and houses
 				var roll := rng.randf()
-				var along: Vector3 = kerb + left * side * 0.3 + t * rng.randf_range(-width * 0.35, width * 0.35)
+				var along: Vector3 = kerb - left * side * 0.3 + t * rng.randf_range(-width * 0.35, width * 0.35)
 				var turn := basis.rotated(Vector3.UP, rng.randf_range(-0.4, 0.4))
 				if roll < 0.14:
 					prop_spots.append(["dustbin", turn, along])
@@ -1194,6 +1206,42 @@ func _index_roads() -> void:
 			if pi.y > 2.0 and pj.y > 2.0:
 				continue   # flyover decks: buildings may stand beneath
 			_hash_seg(_road_grid, pi, pj, maxf(net.widths[i], net.widths[j]), 0)
+
+
+var _bld_grid := {}   # Vector2i -> [[centre, inverse basis, half extents]]
+
+
+func _hash_building(centre: Vector3, basis: Basis, size: Vector3) -> void:
+	var inv := basis.orthonormalized().inverse()
+	var r := Vector2(size.x, size.z).length() * 0.5
+	var item := [centre, inv, Vector3(size.x * 0.5, 0, size.z * 0.5)]
+	for x in range(floori((centre.x - r) / SEG_CELL), floori((centre.x + r) / SEG_CELL) + 1):
+		for z in range(floori((centre.z - r) / SEG_CELL), floori((centre.z + r) / SEG_CELL) + 1):
+			var k := Vector2i(x, z)
+			if not _bld_grid.has(k):
+				_bld_grid[k] = []
+			_bld_grid[k].append(item)
+
+
+## True if p (with a little clearance) lies inside any building's footprint.
+func in_building(p: Vector3, pad := 0.3) -> bool:
+	for it in _bld_grid.get(Vector2i(floori(p.x / SEG_CELL), floori(p.z / SEG_CELL)), []):
+		var l: Vector3 = it[1] * (p - it[0])
+		var h: Vector3 = it[2]
+		if absf(l.x) < h.x + pad and absf(l.z) < h.z + pad:
+			return true
+	return false
+
+
+## Roadside clutter is placed street by street, so some of it lands on a cross
+## street or inside a building from the next street. Drop those. Cones and
+## barricades stand on the road on purpose (police checkpoints).
+func _tidy_prop_spots() -> void:
+	prop_spots = prop_spots.filter(func(sp):
+		if sp[0] in ["cone", "barricade"]:
+			return true
+		var at: Vector3 = sp[2]
+		return not in_building(at) and not _box_on_road(at, Basis(), Vector3(0.5, 1, 0.5), 0.15))
 
 
 ## True if an oriented box (centre, unscaled basis, size) comes within margin

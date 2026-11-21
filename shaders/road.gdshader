@@ -6,6 +6,7 @@ render_mode cull_disabled;
 uniform vec3 asphalt : source_color = vec3(0.24, 0.23, 0.25);
 uniform int lanes = 2;
 uniform float worn = 0.3;
+global uniform float wet;
 
 varying vec3 wpos;
 
@@ -55,6 +56,12 @@ void fragment() {
 	col = mix(col, vec3(0.92, 0.9, 0.84), paint);
 	// dusty kerb edges
 	col = mix(col, vec3(0.55, 0.5, 0.44), (smoothstep(0.03, 0.0, uv.x) + smoothstep(0.97, 1.0, uv.x)) * ends);
+	// monsoon: wet asphalt goes darker and glossy, with standing water in the
+	// wheel tracks and dips first
+	float pool = smoothstep(0.55, 0.8, noise(w * 0.35)) * wet;
+	col *= 1.0 - 0.26 * wet;
+	col = mix(col, vec3(0.16, 0.17, 0.19), pool * 0.5);
 	ALBEDO = col;
-	ROUGHNESS = 0.92 - paint * 0.3 - track * 0.12;
+	ROUGHNESS = mix(0.92 - paint * 0.3 - track * 0.12, 0.26, clamp(wet * 0.75 + pool * 0.4 + track * wet * 0.2, 0.0, 0.95));
+	SPECULAR = 0.5 + 0.3 * wet;
 }

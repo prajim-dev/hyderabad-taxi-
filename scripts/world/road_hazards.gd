@@ -11,9 +11,9 @@ extends Node3D
 ## Old City and Golconda lanes have the most potholes; HITEC City the fewest.
 
 const CELL := 20.0
-const POTHOLE_CHANCE := {"heritage": 0.16, "fort": 0.14, "colonial": 0.08, "lakefront": 0.05, "hills": 0.05, "campus": 0.03, "tech": 0.02}
-const BREAKER_CHANCE := {"heritage": 0.05, "fort": 0.05, "colonial": 0.05, "lakefront": 0.04, "hills": 0.06, "campus": 0.07, "tech": 0.03}
-const PUDDLE_CHANCE := {"heritage": 0.05, "fort": 0.03, "colonial": 0.04, "lakefront": 0.06, "hills": 0.03, "campus": 0.03, "tech": 0.02}
+const POTHOLE_CHANCE := {"market": 0.1, "heritage": 0.16, "fort": 0.14, "colonial": 0.08, "lakefront": 0.05, "hills": 0.05, "campus": 0.03, "tech": 0.02}
+const BREAKER_CHANCE := {"market": 0.06, "heritage": 0.05, "fort": 0.05, "colonial": 0.05, "lakefront": 0.04, "hills": 0.06, "campus": 0.07, "tech": 0.03}
+const PUDDLE_CHANCE := {"market": 0.05, "heritage": 0.05, "fort": 0.03, "colonial": 0.04, "lakefront": 0.06, "hills": 0.03, "campus": 0.03, "tech": 0.02}
 
 var items: Array = []            # [{kind, pos: Vector3, r: float, t: Vector3}]
 var breaker_body: StaticBody3D

@@ -2,6 +2,7 @@
 // grass, in broad painterly patches. Drawn from world position so the huge
 // plane needs no texture. base is the district's own ground colour.
 shader_type spatial;
+global uniform float wet;
 
 uniform vec3 base : source_color = vec3(0.62, 0.58, 0.46);
 uniform float scrub = 0.5;
@@ -28,6 +29,6 @@ void fragment() {
 	vec3 c = mix(base, grass, smoothstep(0.45, 0.75, big) * scrub);
 	c = mix(c, earth, smoothstep(0.7, 0.95, 1.0 - big) * 0.45);
 	c *= 0.88 + 0.22 * fine;
-	ALBEDO = c;
-	ROUGHNESS = 1.0;
+	ALBEDO = c * (1.0 - 0.22 * wet);
+	ROUGHNESS = 1.0 - 0.3 * wet;
 }

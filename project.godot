@@ -55,6 +55,11 @@ environment/defaults/default_clear_color=Color(0.05, 0.04, 0.08, 1)
 
 [shader_globals]
 
+wet={
+"type": "float",
+"value": 0.0
+}
+
 night={
 "type": "float",
 "value": 0.0

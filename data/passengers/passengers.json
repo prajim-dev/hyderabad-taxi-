@@ -19,15 +19,22 @@
    "lines": {
     "pickup": [
      "Cyber Towers, boss. Stand-up is in fifteen minutes.",
-     "Mindspace please, and take the fast route."
+     "Mindspace please, and take the fast route.",
+     "Raheja Mindspace, anna. I'm joining the stand-up from your back seat, sorry in advance.",
+     "HITEC City, please. Hybrid week, so of course everyone's in office today."
     ],
     "ride": [
      "My manager will kill me if I'm late again.",
-     "Can you go a little faster? Just a little."
+     "Can you go a little faster? Just a little.",
+     "Hold on, my laptop's at four percent. Is there a charging point? No? Okay, okay.",
+     "Our startup just raised funding. I still can't afford a flat in Kondapur.",
+     "My Slack is blowing up and the flyover is jammed. Classic Monday."
     ],
     "drop": [
      "Made it. You're a lifesaver.",
-     "Keep the change, anna."
+     "Keep the change, anna.",
+     "UPI done, anna. Check your phone.",
+     "Perfect. I'll make it before the client joins. Five stars."
     ]
    }
   },
@@ -46,15 +53,22 @@
    "lines": {
     "pickup": [
      "Is it far to the Charminar? I want to see it at sunset.",
-     "Golconda Fort please. Is it true about the clapping echo?"
+     "Golconda Fort please. Is it true about the clapping echo?",
+     "I saw this place on a travel reel. Can you take me to the Charminar lanes?",
+     "Salar Jung Museum first, then the best Irani chai you know. Deal?"
     ],
     "ride": [
      "What is that smell? It's amazing.",
-     "Can we pass the Buddha statue on the way?"
+     "Can we pass the Buddha statue on the way?",
+     "Everyone here switches between Telugu, Urdu and English in one sentence. I love it.",
+     "Is it safe to eat pani puri on the street? My stomach says no, my heart says yes.",
+     "Google Maps keeps saying 'turn right' into a wall."
     ],
     "drop": [
      "Thank you! Best ride of my trip.",
-     "Shukriya! Did I say it right?"
+     "Shukriya! Did I say it right?",
+     "I'll leave you a review. What's your name for the app?",
+     "Shukriya! I'm coming back for Ramzan night food."
     ]
    }
   },
@@ -74,15 +88,22 @@
    "lines": {
     "pickup": [
      "Bro, Gachibowli campus. Student discount na?",
-     "Quick, the exam starts at ten!"
+     "Quick, the exam starts at ten!",
+     "Bhai, Ameerpet. My coaching batch starts at seven and I'm already late.",
+     "Campus, bro. I'll pay by UPI, I've got exactly three hundred rupees."
     ],
     "ride": [
      "Put on some music, bhai.",
-     "This is better than the bus."
+     "This is better than the bus.",
+     "Placement season, bhai. Twelve interviews, zero offers. Pray for me.",
+     "Can you play the new Telugu song? The one from the reels.",
+     "My hostel food is so bad I eat at the canteen outside. Every day."
     ],
     "drop": [
      "Thanks bro, I'll review you five stars.",
-     "Bas, bas, right here."
+     "Bas, bas, right here.",
+     "Bro, you're a legend. Rating you five.",
+     "Scan and pay, done. Bye, bhai!"
     ]
    }
   },
@@ -102,15 +123,22 @@
    "lines": {
     "pickup": [
      "Financial District. Drive smoothly, I'm on a call.",
-     "Banjara Hills, Road No. 12. Don't bounce my coffee."
+     "Banjara Hills, Road No. 12. Don't bounce my coffee.",
+     "Financial District. And keep the AC on. I have a client call in ten.",
+     "Begumpet airport side, the old terminal. Don't ask."
     ],
     "ride": [
      "Yes, yes, the board will approve it.",
-     "Careful. These are new shoes."
+     "Careful. These are new shoes.",
+     "Yes, send me the term sheet. No, not on WhatsApp, on email.",
+     "These Hyderabad land prices. I should have bought in Kokapet ten years ago.",
+     "Can you avoid the metro construction? It's been two years."
     ],
     "drop": [
      "Adequate. Here.",
-     "You drive better than my chauffeur."
+     "You drive better than my chauffeur.",
+     "Corporate account, I'll expense it. Good driving.",
+     "Here. Don't spend it on petrol, buy something nice."
     ]
    }
   },
@@ -129,15 +157,22 @@
    "lines": {
     "pickup": [
      "Beta, Mecca Masjid. Slowly, slowly.",
-     "Take me to the station, my grandson arrives today."
+     "Take me to the station, my grandson arrives today.",
+     "Beta, Koti. My pension is there and the bank won't do it on the phone.",
+     "Take me to the doctor in Abids, beta. My grandson booked it on the app, I don't know how."
     ],
     "ride": [
      "In my time this was all fields.",
-     "Your father also drove a taxi? Which car?"
+     "Your father also drove a taxi? Which car?",
+     "Now everybody is looking at the phone. In my day we looked at each other.",
+     "My grandson says I should try the metro. I said, who will talk to me on the metro?",
+     "This city has grown so big. I don't recognise Hitech City at all."
     ],
     "drop": [
      "Jeete raho, beta. God bless you.",
-     "Here, have some sweets for your sister."
+     "Here, have some sweets for your sister.",
+     "Jeete raho. Phone ki dukaan hai na? Show me how to do this UPI next time.",
+     "God bless you, beta. Drive safely, always."
     ]
    }
   },
@@ -157,15 +192,22 @@
    "lines": {
     "pickup": [
      "Paradise for biryani, all of us! The kids are hungry.",
-     "Tank Bund please, we want to see the lake lights."
+     "Tank Bund please, we want to see the lake lights.",
+     "Inorbit Mall, please. The kids want the new movie and the parents want peace.",
+     "Shilparamam, all of us! It's a holiday and we're doing everything."
     ],
     "ride": [
      "Kids, sit properly!",
-     "Are we there yet? Are we there yet?"
+     "Are we there yet? Are we there yet?",
+     "Beta, no screens in the car. Look outside, this is our city.",
+     "Arre, did anyone lock the gate? Ammi, call the neighbour.",
+     "Kids, do you know Charminar is more than four hundred years old?"
     ],
     "drop": [
      "Say thank you to uncle.",
-     "Very safe driving, thank you."
+     "Very safe driving, thank you.",
+     "Kids, say thank you to uncle. Properly.",
+     "Five stars from all four of us."
     ]
    }
   },
@@ -184,15 +226,22 @@
    "lines": {
     "pickup": [
      "Necklace Road, I have a gig at the lakefront.",
-     "Careful with the tabla case, it's older than you."
+     "Careful with the tabla case, it's older than you.",
+     "Jubilee Hills, the café with the open mic. My set is at eight.",
+     "Shilpakala Vedika, please. Soundcheck in twenty."
     ],
     "ride": [
      "Listen to this qawwali line... beautiful, no?",
-     "The city has a rhythm. Can you hear it?"
+     "The city has a rhythm. Can you hear it?",
+     "I post covers online, but nothing beats a live crowd.",
+     "Hyderabadi indie scene is underrated. Rap in Dakhni, rock in Telugu, everything.",
+     "Can you hear that? The auto horn and the temple bell are in the same key."
     ],
     "drop": [
      "Come to the show tonight, I'll get you in free.",
-     "Thank you, ustad."
+     "Thank you, ustad.",
+     "Here, I'll put you on the guest list. Bring a friend.",
+     "Thanks, ustad. You drive in good rhythm."
     ]
    }
   },
@@ -211,15 +260,22 @@
    "lines": {
     "pickup": [
      "Hey guys, we're in a real Hyderabadi taxi! Take us to the best biryani.",
-     "Irani chai spot, the famous one. Go go go!"
+     "Irani chai spot, the famous one. Go go go!",
+     "We're going on a midnight biryani crawl. Three places, one night!",
+     "Take us to the famous haleem street, my audience voted for it."
     ],
     "ride": [
      "Say hi to my followers!",
-     "Rate this city's food out of ten, bhai."
+     "Rate this city's food out of ten, bhai.",
+     "Bhai, quick, say 'Hyderabad ka biryani best hai' for the camera!",
+     "Is that a mirchi bajji cart? Stop, stop! No, keep going, we're late.",
+     "My last reel got two lakh views. The comments were all arguing about biryani."
     ],
     "drop": [
      "Smash that like button for our driver!",
-     "I'm tagging you in the video."
+     "I'm tagging you in the video.",
+     "Tagging you in the vlog, what's your handle?",
+     "Driver of the day! Subscribe, everyone!"
     ]
    }
   },
@@ -238,15 +294,22 @@
    "lines": {
     "pickup": [
      "Sorry, I don't know where I'm going. The address is on this paper.",
-     "My phone died. Is this the way to the station?"
+     "My phone died. Is this the way to the station?",
+     "My cab cancelled three times. Please, just take me to Secunderabad station.",
+     "My phone's at one percent and the map is spinning. Can you help me?"
     ],
     "ride": [
      "Everything looks the same in the dark.",
-     "You're very kind to help me."
+     "You're very kind to help me.",
+     "Every lane looks the same and every shop is called 'New Grand Hotel'.",
+     "Is this still Hyderabad or is it another city already?",
+     "You know the roads without Google. That's a superpower."
     ],
     "drop": [
      "I would have been lost all night. Thank you.",
-     "Please, take a little extra."
+     "Please, take a little extra.",
+     "I'd have been lost till morning. Here, keep a little extra.",
+     "Thank you. I'm saving your number."
     ]
    }
   },
@@ -265,15 +328,22 @@
    "lines": {
     "pickup": [
      "Drive. Don't look in the mirror.",
-     "Jubilee Hills. If anyone follows us, lose them."
+     "Jubilee Hills. If anyone follows us, lose them.",
+     "Drive. And switch off your phone's location.",
+     "Not the main road. Take the gullies."
     ],
     "ride": [
      "You've driven for Vikram Rao before?",
-     "Turn left. Now."
+     "Turn left. Now.",
+     "You've heard the name Vikram Rao? Good. Forget it.",
+     "Someone's been following us since the flyover. Lose them.",
+     "My driver quit this morning. You'll do."
     ],
     "drop": [
      "You never saw me.",
-     "Rafiq trained you well."
+     "Rafiq trained you well.",
+     "This conversation never happened.",
+     "Here. For the ride, and for your silence."
     ]
    }
   },
@@ -600,7 +670,7 @@
    "name": "Nawab Saab",
    "type": "elderly",
    "home": "old_city",
-   "story": "A retired poet who knew Sameer's father. Each ride he shares a verse and a memory of 1998."
+   "story": "A retired poet who knew Sameer's father. Each ride he shares a verse and a memory of 2007."
   },
   {
    "id": "deepa",
@@ -621,7 +691,7 @@
    "name": "Inspector Naidu",
    "type": "business",
    "home": "banjara_hills",
-   "story": "Off duty, he rides in silence. He knows the 1998 crash was never investigated."
+   "story": "Off duty, he rides in silence. He knows the 2007 crash was never investigated."
   }
  ],
  "safety_lines": {
@@ -666,6 +736,16 @@
    "You nearly killed that man!",
    "Stop the car! Is she hurt?",
    "I have children, bhai. Drive like a human."
+  ],
+  "cow": [
+   "Arre! The cow was there the whole time, anna!",
+   "Careful! Hitting a gau mata in this city? People will gather in two minutes.",
+   "She was just chewing, yaar. Slow down near the cows."
+  ],
+  "cart": [
+   "You've knocked the poor man's tomatoes everywhere!",
+   "Anna, that vendor's whole day was on that cart.",
+   "Wah. Now we owe him a kilo of bananas."
   ]
  },
  "_note_safety": "safety_lines are spoken when the ride safety system catches a mistake. Ride safety changes the fare by -25% to +10% (wider on Hard) and scales the tip.",

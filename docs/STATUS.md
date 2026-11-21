@@ -2,6 +2,23 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 2a: whole-map check, softer sound, lifelike people (branch `phase2a/monsoon-story`, 2026-11-21)
+Done
+- Whole-map audit (`tests/map_audit.tscn`, also in CI): the taxi drives every district on autopilot and the test fails on props inside walls, on the carriageway or floating, people inside walls, cars flipped or sunk, or a stuck taxi. Fixed 735 props on roads, 495 inside stalls and trees, and a pedestrian inside a stall.
+- Softer sound: every synthesised sound is low-passed and gently saturated, engines and squeals lose their rasp, each effect has a level trim, and the mix runs through a compressor and a limiter so nothing spikes.
+- Lifelike passengers and police: each passenger has a gender, an age and a mood (chatty, on a call, in a hurry, grumpy, hungry, full of stories...) that sets how often they talk, how much rough driving bothers them, the tip and how they sound. Four named officers with their own manner chase you. Speech uses the device's Indian English voice where it has one, a woman's or man's voice to match, with pitch and pace by age. Story people keep their own voices.
+- More city: Ameerpet · Punjagutta, Kukatpally · KPHB, Begumpet, Abids · Koti, Dilsukhnagar and Airport Road · Shamshabad, joined by NH 65, Punjagutta, Greenlands, Koti, Afzalgunj, Malakpet and the Airport Expressway. New landmarks: two elevated metro stations, the old Begumpet airport, Abids GPO, the Koti Residency, Dilsukhnagar bus station and the Shamshabad terminal. A new "market" district style (dense, stalls, autos and bikes), 11 new stops and 4 new hotspots. 16 districts in all; map audit clean (5,534 props), perf median 6.3 ms.
+- Monsoon showers: now and then (most often on afternoons) the sky greys, rain sweeps in and the light and fog close down. Roads go dark and glossy with standing water, grip drops by up to a fifth, the taxi throws spray, and heavy storms bring lightning and rolling thunder. Roads stay wet for a while after the rain. Fares picked up in the rain pay 15% more and passengers talk about the weather. Settings key `weather` turns it off. (Container perf runs are noisy at 7 to 13 ms; CI measured 3.7 ms on the same code.)
+- Cows and hand carts: zebu cows with painted horns stand, lie and chew at the road edge and sometimes amble across; a honk sends them off at a trot. Fruit carts are pushed along the left kerb by their vendors. Both are solid and other traffic brakes for them. Bumping a cow makes it moo and walk off; clipping a cart spills fruit and gets you an earful; both cost ride safety. Map audit checks them too.
+- The taxi wears its day: scrapes and dents appear on the panels as condition drops, the bonnet steams below 35% and smokes black when it's nearly gone, and a repair wipes it clean. Headlights throw real light from dusk and in heavy rain; brake lights flare when you brake. Cows now and then moo in the bazaar and fort soundscapes.
+- Modern story and chats: new lines for ten passenger types (UPI, metro, startups, placements, reels, coaching classes, hybrid work), rain lines, and the backstory crash moved from 1998 to 2007 so today is the present (Sameer 24, Ayesha 19, Vikram 39 all line up). The first shower brings back Sameer's memory of his father's last night.
+- Controls: a radial stick deadzone that still reaches full lock and is gentle near the centre, for steering and camera look. `tools/soak.sh` starts the city several times and calls each run PASS, HANG or CRASH (method from console-skill, MIT).
+- Physics safety net: a car can never go faster than 306 km/h or spin faster than 12 rad/s, so a solver glitch can't fling it across the city (seen once in CI). Cows and carts are placed before they enter the scene, so they never jump into place.
+
+Next
+- Prajim tests against the Phase 2a checklist in docs/TESTING.md.
+- Then: festivals and baraats blocking roads, VIP convoys, painted portraits, the OSM Old City slice, Uppal, LB Nagar and Mehdipatnam.
+
 ## Phase 1c: solid world, car effects, sharper cars, clearer directions (branch `phase1c/world-polish`, 2026-11-21)
 Done
 - Solid world: service stops, trees, lamp posts, stalls, bus shelters, junction boxes, bollards and every landmark part now have colliders, so the taxi can't drive through them. Buildings, trees and stalls are no longer placed on roads, and landmarks clear the roads they used to sit on. Arterials stop at roundabouts instead of crossing them.

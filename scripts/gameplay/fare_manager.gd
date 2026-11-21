@@ -11,6 +11,8 @@ signal safety_event(text: String, penalty: float)
 signal ride_summary(summary: Dictionary)
 signal passenger_fled(at: Vector3)
 
+var rain_pay := 1.0       # set by the weather: rides picked up in the rain pay more
+var raining := false
 var city: CityBuilder
 var car: Vehicle
 var rng := RandomNumberGenerator.new()
@@ -230,10 +232,10 @@ func _board(h: Node3D) -> void:
 	var limit := maxf(60.0, dist / 9.0 * (1.0 + float(info.get("patience", 80)) / 300.0))
 	if mission != "":
 		limit = float(h.get_meta("time", 240.0))
-	var pname: String = h.get_meta("name", info.get("name", "Passenger"))
-	if not h.has_meta("name"):
-		pname = passenger_name(info, rng)
-	state = {"type": type, "name": pname, "dest": dest, "dest_name": dest_name, "distance": dist,
+	var given: String = h.get_meta("name", "")
+	var persona := make_persona(type, info, rng, "" if given == "Passenger" else given)
+	var pname: String = persona.name
+	state = {"type": type, "name": pname, "persona": persona, "dest": dest, "dest_name": dest_name, "distance": dist,
 		"time_left": limit, "time_total": limit, "comfort": 1.0, "mission": mission, "meter": float(DataDB.passengers.get("base_flag_fare", 40))}
 	safety = RideSafety.new()
 	safety.setup(String(info.get("wants", "")), float(info.get("comfort", 0.5)))
@@ -241,20 +243,22 @@ func _board(h: Node3D) -> void:
 	safety.calm = 1.0 + GameState.addon_sum("calm")
 	state["safety"] = safety.score
 	state["stars"] = 5
+	state["rain"] = rain_pay if mission == "" else 1.0
 	state["hotspot"] = DataDB.hotspot_pay(String(city.district_at(from).get("id", "")), GameState.time_of_day) if mission == "" else 1.0
 	# a parcel of food bought for whoever got in next: they love it
 	if GameState.treat != "":
 		var dish: Dictionary = _dishes().get(GameState.treat, {})
 		state["treat"] = String(dish.get("name", "a snack"))
 		GameState.treat = ""
-		passenger_line.emit(pname, "For me? %s! Bhai, you are too good." % state.treat)
+		_line(pname, "For me? %s! Bhai, you are too good." % state.treat)
 	hails.erase(h)
 	h.queue_free()
 	dest_marker.global_position = dest
 	dest_marker.visible = true
 	Audio.play("pickup")
+	GameState.message.emit(intro(persona, info), "info")
 	_say("pickup")
-	_chat_timer = rng.randf_range(15.0, 25.0)
+	_chat_timer = rng.randf_range(15.0, 25.0) * float(persona.chat)
 	fare_changed.emit(state)
 
 
@@ -291,7 +295,7 @@ func _pick_destination(type: String, from: Vector3) -> Array:
 func _update_ride(delta: float) -> void:
 	state.time_left -= delta
 	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
-	var comfort_k := float(info.get("comfort", 0.5))
+	var comfort_k := float(info.get("comfort", 0.5)) * float(state.get("persona", {}).get("comfort", 1.0))
 	# rough driving annoys sensitive passengers
 	var lat := car.angular_velocity.y * car.speed
 	var soft := 1.0 - clampf(GameState.addon_sum("comfort"), 0.0, 0.6)   # seat covers
@@ -314,7 +318,7 @@ func _update_ride(delta: float) -> void:
 	state["remaining_km"] = km
 	_chat_timer -= delta
 	if _chat_timer <= 0.0:
-		_chat_timer = rng.randf_range(20.0, 35.0)
+		_chat_timer = rng.randf_range(20.0, 35.0) * float(state.get("persona", {}).get("chat", 1.0))
 		_say("ride")
 	if car.global_position.distance_to(state.dest) < 12.0 and absf(car.speed) < 3.0:
 		_arrive()
@@ -335,13 +339,13 @@ func _on_crash(strength: float, _other: Node) -> void:
 		_bail()
 		return
 	if rng.randf() < 0.5:
-		passenger_line.emit(state.name, ["Arre! Careful!", "Bhai, slowly!", "My back!", "Are you trying to kill me?"][rng.randi() % 4])
+		_line(state.name, ["Arre! Careful!", "Bhai, slowly!", "My back!", "Are you trying to kill me?"][rng.randi() % 4])
 		_complain_t = 6.0
 
 
 func _bail() -> void:
 	var who: String = state.name
-	passenger_line.emit(who, ["That's it, I'm getting out! Keep your fare!", "Ya Allah! Let me out, let me OUT!", "I'm walking. Don't follow me!"][rng.randi() % 3])
+	_line(who, ["That's it, I'm getting out! Keep your fare!", "Ya Allah! Let me out, let me OUT!", "I'm walking. Don't follow me!"][rng.randi() % 3])
 	Audio.play("door_slam")
 	GameState.add_ride_rating(1)
 	GameState.add_reputation(-2, "%s fled after the crash" % who)
@@ -365,7 +369,7 @@ func on_pedestrian(info: Dictionary) -> void:
 	if severe and state.mission == "" and (kmh > 28.0 or rng.randf() < 0.4):
 		_bail()
 	elif rng.randf() < 0.7:
-		passenger_line.emit(state.name, ["Stop! You hit someone!", "Ya Allah! Is he OK?!", "Bhai, what are you doing?!", "I'm reporting this ride!"][rng.randi() % 4])
+		_line(state.name, ["Stop! You hit someone!", "Ya Allah! Is he OK?!", "Bhai, what are you doing?!", "I'm reporting this ride!"][rng.randi() % 4])
 		_complain_t = 6.0
 
 
@@ -384,14 +388,14 @@ func _on_safety_event(kind: String, penalty: float, text: String) -> void:
 	if lines.is_empty() or rng.randf() > 0.6:
 		return
 	_complain_t = 8.0
-	passenger_line.emit(state.get("name", "Passenger"), lines[rng.randi() % lines.size()])
+	_line(state.get("name", "Passenger"), lines[rng.randi() % lines.size()])
 
 
 func _arrive() -> void:
 	var info: Dictionary = DataDB.passengers.types.get(state.type, {})
 	var per_km := float(DataDB.passengers.get("base_fare_per_km", 22))
 	var base: float = float(DataDB.passengers.get("base_flag_fare", 40)) + state.distance / 1000.0 * per_km * float(info.get("pay", 1.0))
-	base *= float(state.get("hotspot", 1.0))
+	base *= float(state.get("hotspot", 1.0)) * float(state.get("rain", 1.0))
 	var on_time: bool = state.time_left > 0.0
 	var mult: float = safety.fare_multiplier() if safety else 1.0
 	var fare: float = base * mult
@@ -399,7 +403,7 @@ func _arrive() -> void:
 		fare *= 0.7
 	var tip_share: float = float(info.get("tip", 0.1)) * state.comfort * (safety.tip_factor() if safety else 1.0)
 	# extras: music, roof carrier, fog lamps at night, a treat on the back seat
-	var tip_k := 1.0 + GameState.addon_sum("tip")
+	var tip_k := (1.0 + GameState.addon_sum("tip")) * float(state.get("persona", {}).get("tip", 1.0))
 	if GameState.time_of_day >= 19.0 or GameState.time_of_day < 6.0:
 		tip_k += GameState.addon_sum("night_tip")
 	if state.has("treat"):
@@ -411,7 +415,7 @@ func _arrive() -> void:
 	var total := int(round(fare + tip))
 	var summary := {"name": state.name, "dest": state.dest_name, "base": int(round(base)), "safety_bonus": int(round(base * mult - base)),
 		"tip": int(round(tip)), "total": total, "stars": stars, "safety": int(safety.score if safety else 100.0),
-		"on_time": on_time, "worst": safety.worst() if safety else "", "hotspot": float(state.get("hotspot", 1.0))}
+		"on_time": on_time, "worst": safety.worst() if safety else "", "hotspot": float(state.get("hotspot", 1.0)), "rain": float(state.get("rain", 1.0))}
 	_say("drop")
 	Audio.play("cash")
 	GameState.add_cash(total, "Fare from %s%s" % [state.name, " + tip" if tip > 1.0 else ""])
@@ -434,7 +438,7 @@ func _arrive() -> void:
 func cancel() -> void:
 	if state.is_empty():
 		return
-	passenger_line.emit(state.name, "Stop here, I'll walk!")
+	_line(state.name, "Stop here, I'll walk!")
 	state = {}
 	safety = null
 	dest_marker.visible = false
@@ -460,17 +464,69 @@ static func split_line(line: String) -> PackedStringArray:
 	return parts
 
 
+## A spoken line: shown on screen and, with voices on, read out in the
+## speaker's own voice (the passenger's, or Sameer's).
+func _line(who: String, text: String) -> void:
+	passenger_line.emit(who, text)
+	if who == "Sameer":
+		Voice.speak(text, Voice.sameer())
+	elif not state.is_empty() and state.has("persona"):
+		Voice.speak(text, state.persona.voice)
+
+
+## Who got in: a name, gender, age and mood for this passenger. The mood
+## changes how much they talk, how rough driving bothers them and the tip.
+static func make_persona(type: String, info: Dictionary, r: RandomNumberGenerator, given_name := "") -> Dictionary:
+	var who: Dictionary = DataDB.personas.get("who", {}).get(type, {"female": 0.5, "age": [25, 50], "moods": ["chatty", "quiet"]})
+	var female: bool = r.randf() < float(who.get("female", 0.5))
+	var ages: Array = who.get("age", [25, 50])
+	var age := r.randi_range(int(ages[0]), int(ages[1]))
+	var moods: Array = who.get("moods", ["quiet"])
+	var mood_id: String = moods[r.randi() % moods.size()]
+	var known: Array = DataDB.personas.get("known", {}).get(given_name, [])
+	if known.size() == 3:
+		female = bool(known[0])
+		age = int(known[1])
+		mood_id = String(known[2])
+	var mood: Dictionary = DataDB.personas.get("moods", {}).get(mood_id, {})
+	var name := given_name
+	if name == "":
+		if not info.get("names", []).is_empty():
+			name = passenger_name(info, r)
+		else:
+			var band := "young" if age < 30 else ("elder" if age >= 60 else "adult")
+			var pool: Array = DataDB.personas.get("names", {}).get(("f_" if female else "m_") + band, [])
+			name = pool[r.randi() % pool.size()] if not pool.is_empty() else String(info.get("name", "Passenger"))
+	return {"name": name, "female": female, "age": age, "mood": mood_id, "mood_label": String(mood.get("label", mood_id)),
+		"chat": float(mood.get("chat", 1.0)), "comfort": float(mood.get("comfort", 1.0)), "tip": float(mood.get("tip", 1.0)),
+		"voice": Voice.profile(female, age, float(mood.get("rate", 1.0)), r.randi())}
+
+
+## One-line introduction for the pickup toast: "Priya, 27 · Office worker · on a call".
+static func intro(p: Dictionary, info: Dictionary) -> String:
+	return "%s, %d · %s · %s" % [String(p.name).get_slice(" (", 0), int(p.age), String(info.get("name", "Passenger")), p.mood_label]
+
+
 func _say(kind: String) -> void:
 	var info: Dictionary = DataDB.passengers.types.get(state.get("type", ""), {})
 	var lines: Array = info.get("lines", {}).get(kind, [])
+	if kind == "ride" and raining and rng.randf() < 0.3:
+		var wl: Array = DataDB.personas.get("weather", {}).get("rain", [])
+		if not wl.is_empty():
+			_line(state.get("name", "Passenger"), String(wl[rng.randi() % wl.size()]))
+			return
+	if kind == "ride" and state.has("persona") and rng.randf() < 0.45:
+		var ml: Array = DataDB.personas.get("moods", {}).get(String(state.persona.mood), {}).get("lines", [])
+		if not ml.is_empty():
+			lines = ml
 	if lines.is_empty():
 		return
 	var who: String = state.get("name", "Passenger")
 	var parts := split_line(String(lines[rng.randi() % lines.size()]))
-	passenger_line.emit(who, parts[0])
+	_line(who, parts[0])
 	if parts.size() > 1:
 		# Sameer answers newcomers' questions about the city a moment later
 		var answer := parts[1]
 		get_tree().create_timer(3.2).timeout.connect(func():
 			if not state.is_empty() and state.get("name", "") == who:
-				passenger_line.emit("Sameer", answer))
+				_line("Sameer", answer))

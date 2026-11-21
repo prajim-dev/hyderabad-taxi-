@@ -18,6 +18,8 @@ const FOOTPRINT := {
 	"kbr_park": 90.0, "checkpost": 28.0, "durgam_cheruvu": 0.0, "cable_bridge": 0.0,
 	"cyber_towers": 60.0, "mindspace": 70.0, "stadium": 95.0, "fd_towers": 70.0,
 	"golconda_fort": 120.0, "qutb_shahi_tombs": 70.0,
+	"ameerpet_metro": 44.0, "kphb_metro": 44.0, "begumpet_airport": 70.0, "abids_gpo": 34.0,
+	"koti_residency": 46.0, "dsnr_bus_station": 50.0, "rgia_terminal": 110.0,
 }
 
 ## Lakes: landmark id -> radius in metres (before city scale).
@@ -49,6 +51,12 @@ static func build(id: String) -> Node3D:
 		"fd_towers": _tower_cluster(n, 6, 110.0)
 		"golconda_fort": _golconda(n)
 		"qutb_shahi_tombs": _tombs(n)
+		"ameerpet_metro", "kphb_metro": _metro(n)
+		"begumpet_airport": _old_airport(n)
+		"abids_gpo": _gpo(n)
+		"koti_residency": _residency(n)
+		"dsnr_bus_station": _bus_station(n)
+		"rgia_terminal": _terminal(n)
 	return n
 
 
@@ -416,3 +424,110 @@ static func _tombs(n: Node3D) -> void:
 			_arch_face(n, p + Vector3(sin(ang), 0, cos(ang)) * (size * 0.5 + 0.05) + Vector3(0, 3, 0), ang, size * 0.3, size * 0.4, d)
 		Paint.part(n, Paint.cyl(size * 0.32, size * 0.36, 2, 16), s, p + Vector3(0, 4 + size * 0.7, 0))
 		Paint.part(n, Paint.sphere(size * 0.34, size * 0.6, 16), s, p + Vector3(0, 5 + size * 0.7 + size * 0.15, 0))
+
+
+## An elevated metro station: a long concourse on paired piers, a curved
+## roof, the stair towers at each end and a short run of viaduct either side.
+static func _metro(n: Node3D) -> void:
+	var conc := Paint.world(Color("#d9d6cf"), 0.8)
+	var blue := Paint.world(Color("#2f6fa8"), 0.6)
+	var glass := Paint.world(Color("#8fb3c9"), 0.2, 0.3)
+	for x in [-30, -10, 10, 30]:
+		for z in [-5, 5]:
+			Paint.part(n, Paint.cyl(0.9, 1.0, 9.0, 12), conc, Vector3(x, 4.5, z))
+	Paint.part(n, Paint.box(Vector3(72, 1.4, 16)), conc, Vector3(0, 9.7, 0))
+	Paint.part(n, Paint.box(Vector3(64, 4.0, 14)), glass, Vector3(0, 12.4, 0))
+	Paint.part(n, Paint.cyl(9.0, 9.0, 66, 16), blue, Vector3(0, 13.2, 0), Vector3(0, 0, PI / 2), Vector3(1, 1, 0.9))
+	# viaduct runs, held up by single piers
+	for side in [-1, 1]:
+		Paint.part(n, Paint.box(Vector3(40, 1.2, 9)), conc, Vector3(side * 56, 9.6, 0))
+		Paint.part(n, Paint.cyl(1.1, 1.2, 9.0, 12), conc, Vector3(side * 58, 4.5, 0))
+	# stair and lift towers down to the footpath
+	for x in [-34, 34]:
+		Paint.part(n, Paint.box(Vector3(5, 10, 6)), blue, Vector3(x, 5, 11))
+		Paint.part(n, Paint.box(Vector3(5.4, 0.5, 6.4)), conc, Vector3(x, 10.2, 11))
+	Paint.part(n, Paint.box(Vector3(14, 1.6, 0.3)), Paint.glow(Color("#f2f2f2"), 0.6), Vector3(0, 11.2, 8.2))
+
+
+## The old Begumpet terminal: a low white block, a control tower with a
+## glass cab, and a parked twin-prop on the apron.
+static func _old_airport(n: Node3D) -> void:
+	var w := Paint.world(Color("#efece4"), 0.85)
+	var glass := Paint.world(Color("#6f9fb8"), 0.2, 0.3)
+	Paint.part(n, Paint.box(Vector3(90, 9, 22)), w, Vector3(0, 4.5, 0))
+	Paint.part(n, Paint.box(Vector3(86, 2.4, 0.3)), glass, Vector3(0, 5.5, 11.1))
+	Paint.part(n, Paint.box(Vector3(96, 0.6, 26)), Paint.world(Color("#c8c2b6")), Vector3(0, 9.3, 0))
+	Paint.part(n, Paint.cyl(3.2, 3.6, 24, 16), w, Vector3(38, 12, -4))
+	Paint.part(n, Paint.cyl(5.0, 4.2, 3.4, 12), glass, Vector3(38, 25.7, -4))
+	Paint.part(n, Paint.cyl(5.4, 5.4, 0.5, 12), w, Vector3(38, 27.6, -4))
+	# apron and a parked plane behind the terminal
+	Paint.part(n, Paint.box(Vector3(80, 0.05, 40)), Paint.world(Color("#8d8b86")), Vector3(0, 0.03, -36))
+	var body := Paint.world(Color("#f4f4f0"), 0.5)
+	Paint.part(n, Paint.cyl(1.4, 1.4, 22, 14), body, Vector3(-10, 2.6, -36), Vector3(0, 0, PI / 2))
+	Paint.part(n, Paint.box(Vector3(3, 0.35, 26)), body, Vector3(-10, 2.8, -36))
+	Paint.part(n, Paint.box(Vector3(0.3, 4, 3)), Paint.world(Color("#c23b2e")), Vector3(-20, 4.6, -36))
+
+
+## Abids General Post Office: a stone block with a colonnade and a dome.
+static func _gpo(n: Node3D) -> void:
+	var s := Paint.world(Color("#d9c3a0"), 0.9)
+	var w := Paint.world(Color("#f3ead8"), 0.8)
+	Paint.part(n, Paint.box(Vector3(46, 14, 18)), s, Vector3(0, 7, 0))
+	for i in 10:
+		Paint.part(n, Paint.cyl(0.6, 0.7, 10, 10), w, Vector3(-18 + i * 4, 5, 9.8))
+	Paint.part(n, Paint.box(Vector3(44, 1.4, 3)), w, Vector3(0, 10.7, 9.8))
+	Paint.part(n, Paint.cyl(6, 6, 4, 18), s, Vector3(0, 16, 0))
+	Paint.part(n, Paint.sphere(6.0, 6.0), Paint.world(Color("#8a6b4e")), Vector3(0, 18, 0))
+	Paint.part(n, Paint.box(Vector3(1.2, 1.6, 1.0)), Paint.world(Color("#c23b2e")), Vector3(14, 0.8, 13))
+
+
+## The British Residency (Koti): a white Palladian front with tall columns
+## and a pediment, set back in its garden.
+static func _residency(n: Node3D) -> void:
+	var w := Paint.world(Color("#f2ede2"), 0.7)
+	var y := Paint.world(Color("#e9d9a8"), 0.8)
+	Paint.part(n, Paint.cyl(40, 40, 0.2, 20), Paint.world(Color("#6f9a5a")), Vector3(0, 0.1, 0))
+	Paint.part(n, Paint.box(Vector3(56, 18, 20)), y, Vector3(0, 9, -6))
+	Paint.part(n, Paint.box(Vector3(26, 2, 8)), w, Vector3(0, 1, 8))
+	for i in 6:
+		Paint.part(n, Paint.cyl(0.9, 1.0, 16, 12), w, Vector3(-10 + i * 4, 10, 10))
+	Paint.part(n, Paint.prism(Vector3(28, 6, 8)), w, Vector3(0, 21, 8))
+	Paint.part(n, Paint.box(Vector3(28, 1.2, 8.6)), w, Vector3(0, 18.4, 8))
+
+
+## Dilsukhnagar bus station: a long saw-tooth canopy over the bays, a ticket
+## block and red-and-cream buses waiting in a row.
+static func _bus_station(n: Node3D) -> void:
+	var c := Paint.world(Color("#d6d2c8"), 0.85)
+	var roof := Paint.world(Color("#b8614a"), 0.8)
+	Paint.part(n, Paint.box(Vector3(70, 0.05, 30)), Paint.world(Color("#7c7a76")), Vector3(0, 0.03, 0))
+	for x in range(-30, 31, 10):
+		Paint.part(n, Paint.cyl(0.4, 0.4, 6, 8), c, Vector3(x, 3, -8))
+		Paint.part(n, Paint.box(Vector3(10, 0.4, 12)), roof, Vector3(x, 6.4, -12), Vector3(-0.12, 0, 0))
+	Paint.part(n, Paint.box(Vector3(18, 7, 8)), c, Vector3(0, 3.5, -20))
+	Paint.part(n, Paint.box(Vector3(12, 1.6, 0.3)), Paint.glow(Color("#f2c230"), 0.8), Vector3(0, 6, -15.8))
+	var red := Paint.world(Color("#b83a2e"), 0.6)
+	var cream := Paint.world(Color("#efe2c0"), 0.6)
+	for i in 4:
+		var x := -24 + i * 14
+		Paint.part(n, Paint.box(Vector3(2.5, 1.6, 11)), red, Vector3(x, 1.2, 4))
+		Paint.part(n, Paint.box(Vector3(2.5, 1.2, 11)), cream, Vector3(x, 2.6, 4))
+
+
+## The Shamshabad terminal: a long glass hall under a wave roof, a drop-off
+## canopy at the kerb and a tall control tower.
+static func _terminal(n: Node3D) -> void:
+	var glass := Paint.world(Color("#7fa9c2"), 0.15, 0.4)
+	var roof := Paint.world(Color("#e7e6e2"), 0.5, 0.2)
+	var c := Paint.world(Color("#d2d0ca"), 0.8)
+	Paint.part(n, Paint.box(Vector3(150, 16, 40)), glass, Vector3(0, 8, 0))
+	_static_box(n, Vector3(150, 16, 40), Vector3(0, 8, 0))
+	for i in 6:
+		Paint.part(n, Paint.cyl(14, 14, 26, 18), roof, Vector3(-62.5 + i * 25, 14.5, 0), Vector3(PI / 2, 0, 0), Vector3(1, 1, 1.0))
+	Paint.part(n, Paint.box(Vector3(130, 0.8, 12)), roof, Vector3(0, 7.5, 26))
+	for x in range(-60, 61, 20):
+		Paint.part(n, Paint.cyl(0.5, 0.5, 7.5, 8), c, Vector3(x, 3.75, 31))
+	Paint.part(n, Paint.box(Vector3(60, 2, 0.3)), Paint.glow(Color("#f2f2f2"), 0.5), Vector3(0, 13, 20.2))
+	Paint.part(n, Paint.cyl(4, 5, 46, 16), c, Vector3(90, 23, -30))
+	Paint.part(n, Paint.cyl(8, 6, 6, 14), glass, Vector3(90, 49, -30))
+	Paint.part(n, Paint.cyl(8.6, 8.6, 0.8, 14), roof, Vector3(90, 52.4, -30))

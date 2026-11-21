@@ -7,6 +7,7 @@ var upgrades := {}
 var rivals := []
 var crews := []
 var passengers := {}
+var personas := {}
 var districts := []
 var services := []
 var story := {}
@@ -23,6 +24,7 @@ func _ready() -> void:
 	crews = r.get("crews", [])
 	rivals = r.get("rivals", [])
 	passengers = _load("res://data/passengers/passengers.json", {})
+	personas = _load("res://data/passengers/personas.json", {})
 	var c: Dictionary = _load("res://data/city/hyderabad.json", {})
 	districts = c.get("districts", [])
 	services = c.get("services", [])

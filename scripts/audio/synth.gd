@@ -7,6 +7,7 @@ const RATE := 22050
 
 
 static func _wav(samples: PackedFloat32Array, loop := false) -> AudioStreamWAV:
+	samples = _soften(samples, loop)
 	var bytes := PackedByteArray()
 	bytes.resize(samples.size() * 2)
 	for i in samples.size():
@@ -21,6 +22,55 @@ static func _wav(samples: PackedFloat32Array, loop := false) -> AudioStreamWAV:
 		w.loop_begin = 0
 		w.loop_end = samples.size()
 	return w
+
+
+## Every sound passes through here before it is stored: a gentle low-pass takes
+## the hiss and grain off the top, a soft saturator rounds any peaks instead of
+## clipping them, and one-shots get a few milliseconds of fade so nothing clicks.
+static func _soften(a: PackedFloat32Array, loop: bool) -> PackedFloat32Array:
+	var n := a.size()
+	if n == 0:
+		return a
+	# a Butterworth low-pass at 4.2 kHz, run twice (24 dB per octave): smooth,
+	# but bells, chimes and horns keep their shine
+	var w0 := TAU * 4200.0 / RATE
+	var al := sin(w0) / (2.0 * 0.7071)
+	var cw := cos(w0)
+	var a0 := 1.0 + al
+	var b0 := (1.0 - cw) * 0.5 / a0
+	var b1 := (1.0 - cw) / a0
+	var a1 := -2.0 * cw / a0
+	var a2 := (1.0 - al) / a0
+	for pass_i in 2:
+		var x1 := 0.0
+		var x2 := 0.0
+		var y1 := 0.0
+		var y2 := 0.0
+		if loop:
+			# prime the filter with the loop's tail so the seam stays clean
+			for i in range(maxi(0, n - 256), n):
+				var y := b0 * a[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2
+				x2 = x1
+				x1 = a[i]
+				y2 = y1
+				y1 = y
+		for i in n:
+			var x := a[i]
+			var y := b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2
+			x2 = x1
+			x1 = x
+			y2 = y1
+			y1 = y
+			a[i] = y
+	for i in n:
+		a[i] = tanh(a[i] * 1.1) * 0.9
+	if not loop:
+		var f := mini(int(0.004 * RATE), n / 4)
+		for i in f:
+			var g := float(i) / f
+			a[i] *= g
+			a[n - 1 - i] *= g
+	return a
 
 
 static func _buf(seconds: float) -> PackedFloat32Array:
@@ -138,6 +188,10 @@ static func make(name: String) -> AudioStreamWAV:
 			return _arp([784.0, 988.0, 1175.0], 0.07, 0.5)
 		"glass":
 			return _glass(rng)
+		"thunder":
+			return _thunder(rng)
+		"moo":
+			return _moo()
 	return _tone([440.0], 0.2, 0.01, 0.1, 0.5)
 
 
@@ -338,6 +392,8 @@ static func ambience_loop(kind: String) -> AudioStreamWAV:
 			_add_traffic(a, rng, 0.25)
 		"fort":
 			_add_wind(a, rng, 0.55)
+		"rain":
+			_add_rain(a, rng, 0.7)
 		"night":
 			_add_crickets(a, rng, 0.3)
 			_add_traffic(a, rng, 0.15)
@@ -374,6 +430,29 @@ static func _add_water(a: PackedFloat32Array, rng: RandomNumberGenerator, amp: f
 	n = _bandpass(n, 450.0, 0.6)
 	for i in a.size():
 		a[i] += n[i] * amp
+
+
+## Soft, steady rain: a warm wash of filtered noise with a slow swell, plus
+## sparse droplets on the roof. Kept low and round, never a hiss.
+static func _add_rain(a: PackedFloat32Array, rng: RandomNumberGenerator, amp: float) -> void:
+	var n := _buf(float(a.size()) / RATE)
+	for i in n.size():
+		var t := float(i) / RATE
+		n[i] = rng.randf_range(-1, 1) * (0.8 + 0.2 * sin(TAU * 0.13 * t))
+	n = _lowpass(_lowpass(n, 1600.0), 1600.0)
+	for i in a.size():
+		a[i] += n[i] * amp * 2.2
+	# droplets: tiny damped knocks
+	var drops := int(float(a.size()) / RATE * 26.0)
+	for k in drops:
+		var at := rng.randi() % a.size()
+		var f := rng.randf_range(900.0, 1800.0)
+		var dl := int(RATE * 0.03)
+		for j in dl:
+			if at + j >= a.size():
+				break
+			var tt := float(j) / RATE
+			a[at + j] += sin(TAU * f * tt) * exp(-tt * 140.0) * amp * 0.18
 
 
 static func _add_wind(a: PackedFloat32Array, rng: RandomNumberGenerator, amp: float) -> void:
@@ -477,6 +556,35 @@ static func _thud(rng: RandomNumberGenerator, at: Array, f: float, amp: float) -
 	return _wav(_normalise(a, 0.85))
 
 
+## Thunder: a soft crack, then a long rolling rumble that swells and fades.
+static func _thunder(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var a := _buf(3.6)
+	for i in a.size():
+		a[i] = rng.randf_range(-1, 1)
+	var low := _lowpass(_lowpass(_lowpass(a.duplicate(), 110.0), 110.0), 160.0)
+	var crack := _lowpass(_lowpass(a.duplicate(), 700.0), 700.0)
+	var out := _buf(3.6)
+	for i in out.size():
+		var t := float(i) / RATE
+		var roll := (0.6 + 0.4 * sin(TAU * 1.7 * t + sin(TAU * 0.6 * t) * 2.0)) * _env(t, 0.25, 2.4)
+		out[i] = low[i] * roll * 9.0 + crack[i] * _env(t, 0.005, 0.18) * 1.2
+	return _wav(_normalise(out, 0.7))
+
+
+## A cow's low "mmmoooo": a gliding hum through a nasal vowel, soft at both ends.
+static func _moo() -> AudioStreamWAV:
+	var a := _buf(1.4)
+	var ph := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var f := 118.0 + 26.0 * sin(clampf(t / 1.2, 0.0, 1.0) * PI) - t * 12.0
+		ph += TAU * f / RATE
+		var v := sin(ph) * 0.6 + sin(ph * 2.0) * 0.3 + sin(ph * 3.0) * 0.18 + sin(ph * 4.0) * 0.08
+		var open := clampf(t / 0.35, 0.0, 1.0)   # "mm" opens into "oo"
+		a[i] = v * (0.4 + 0.6 * open) * _env(t, 0.12, 0.7) * (1.0 - smoothstep(1.1, 1.4, t))
+	return _wav(_normalise(_lowpass(a, 900.0), 0.6))
+
+
 static func _splash(rng: RandomNumberGenerator, dur: float, centre: float) -> AudioStreamWAV:
 	var a := _buf(dur)
 	for i in a.size():
@@ -507,7 +615,7 @@ static func _glass(rng: RandomNumberGenerator) -> AudioStreamWAV:
 	var a := _buf(0.6)
 	for k in 14:
 		var s0 := int(rng.randf_range(0.0, 0.35) * RATE)
-		var f := rng.randf_range(2500.0, 6000.0)
+		var f := rng.randf_range(1800.0, 4000.0)
 		for i in range(s0, mini(a.size(), s0 + 4000)):
 			var t := float(i - s0) / RATE
 			a[i] += sin(TAU * f * t) * _env(t, 0.001, 0.05) * 0.4
@@ -655,10 +763,10 @@ static func _note(a: PackedFloat32Array, at: int, dur: float, f: float, voice: S
 ## Engine voices: [firing Hz at the low layer, at the high layer, exhaust
 ## resonance in cycles per firing (low, high), rasp noise, roughness].
 const ENGINES := {
-	"petrol": [32.0, 118.0, 5.5, 3.2, 0.25, 0.10],   # four-cylinder taxis and cars
-	"auto": [42.0, 95.0, 4.0, 2.6, 0.55, 0.30],      # two-stroke auto-rickshaw putt-putt
-	"diesel": [22.0, 64.0, 7.0, 4.5, 0.35, 0.18],    # buses and trucks
-	"bike": [48.0, 160.0, 3.5, 2.2, 0.35, 0.12],     # 125 cc motorbikes
+	"petrol": [32.0, 118.0, 5.5, 3.2, 0.12, 0.06],   # four-cylinder taxis and cars
+	"auto": [42.0, 95.0, 4.0, 2.6, 0.3, 0.18],      # two-stroke auto-rickshaw putt-putt
+	"diesel": [22.0, 64.0, 7.0, 4.5, 0.18, 0.1],    # buses and trucks
+	"bike": [48.0, 160.0, 3.5, 2.2, 0.18, 0.08],     # 125 cc motorbikes
 }
 
 
@@ -693,8 +801,8 @@ static func engine_loop(kind: String, layer: String) -> AudioStreamWAV:
 			noise_lp += 0.25 * (rng.randf_range(-1.0, 1.0) - noise_lp)
 			v += noise_lp * rasp * exp(-p * 3.0)
 			a[c * per + j] = v * amp
-	a = _lowpass(a, 2600.0 if high else 1400.0)
-	return _wav(_normalise(a, 0.7), true)
+	a = _lowpass(a, 2000.0 if high else 1100.0)
+	return _wav(_normalise(a, 0.65), true)
 
 
 ## Tyre squeal: a narrow band of noise around 1 kHz with a wavering pitch.
@@ -708,7 +816,7 @@ static func squeal_loop() -> AudioStreamWAV:
 	for i in a.size():
 		var t := float(i) / RATE
 		a[i] *= 0.8 + 0.2 * sin(TAU * 5.0 * t)
-	return _wav(_normalise(_seam(a, 0.2), 0.6), true)
+	return _wav(_normalise(_seam(a, 0.2), 0.45), true)
 
 
 ## Road and wind roar that rises with speed.

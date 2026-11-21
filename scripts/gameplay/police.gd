@@ -18,6 +18,9 @@ extends Node3D
 signal wanted_changed(level: float, state: String)
 signal busted(fine: int)
 signal evaded(cred: int)
+signal officer_line(who: String, text: String)
+
+var officer := {}   # the officer leading the current chase (see data/passengers/personas.json)
 
 var city: CityBuilder
 var player: Vehicle
@@ -254,6 +257,10 @@ func _spawn_cop() -> bool:
 	_drivers.append(ai)
 	if cops.size() == 1:
 		GameState.message.emit("Police on your tail! Lose them or pull over.", "warn")
+		var list: Array = DataDB.personas.get("police", {}).get("officers", [])
+		if not list.is_empty():
+			officer = list[randi() % list.size()]
+			officer_say("start")
 	return true
 
 
@@ -290,6 +297,7 @@ func _bust() -> void:
 		GameState.add_cash(-fine, "Challan paid to the traffic police")
 	GameState.add_reputation(-1, "Pulled over by the police")
 	Audio.play("whistle")
+	officer_say("caught")
 	busted.emit(fine)
 	clear_heat()
 
@@ -298,6 +306,7 @@ func _evade() -> void:
 	var cred := 1 + level()
 	GameState.add_reputation(cred, "Lost the police")
 	Audio.play("win", -6.0)
+	officer_say("lost")
 	evaded.emit(cred)
 	clear_heat()
 
@@ -394,3 +403,15 @@ func marker_positions() -> Array:
 	for k in constables:
 		out.append({"pos": k.pos, "color": Color("#b39b6a"), "size": 3.5})
 	return out
+
+
+## The chasing officer says one of their lines, in their own voice.
+func officer_say(kind: String) -> void:
+	if officer.is_empty():
+		return
+	var lines: Array = officer.get(kind, [])
+	if lines.is_empty():
+		return
+	var text: String = lines[randi() % lines.size()]
+	officer_line.emit(String(officer.name), text)
+	Voice.speak(text, Voice.profile(bool(officer.female), int(officer.age), 1.05, hash(officer.name)))

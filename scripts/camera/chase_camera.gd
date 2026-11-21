@@ -133,6 +133,8 @@ func _physics_process(delta: float) -> void:
 	var stick := Vector2(Input.get_action_strength("look_right") - Input.get_action_strength("look_left"),
 		Input.get_action_strength("look_down") - Input.get_action_strength("look_up"))
 	if stick.length() > 0.15:
+		# radial deadzone, rescaled so a light push gives a slow, smooth look
+		stick = stick.normalized() * pow(minf(1.0, (stick.length() - 0.15) / 0.85), 1.6)
 		orbit_yaw -= stick.x * delta * 2.5
 		orbit_pitch = clampf(orbit_pitch - stick.y * delta * 1.5, -0.9, 0.45)
 		_idle = 0.0

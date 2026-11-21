@@ -1,0 +1,522 @@
+{
+ "_note": "Who passengers and police are. 'who' gives each passenger type a gender mix (share female), an age range and the moods they can be in. Each mood changes how often they chat, how much rough driving bothers them, the tip, and how they sound (voice rate). Names are picked by gender and age when a type has no names of its own. Lines are modern Hyderabad: UPI, metro, apps, startups, Telugu, Dakhni Urdu and English mixed the way people really talk.",
+ "who": {
+  "office_worker": {
+   "female": 0.5,
+   "age": [
+    23,
+    38
+   ],
+   "moods": [
+    "on_a_call",
+    "anxious",
+    "chatty",
+    "quiet"
+   ]
+  },
+  "tourist": {
+   "female": 0.5,
+   "age": [
+    22,
+    60
+   ],
+   "moods": [
+    "chatty",
+    "cheerful",
+    "foodie"
+   ]
+  },
+  "student": {
+   "female": 0.5,
+   "age": [
+    18,
+    23
+   ],
+   "moods": [
+    "chatty",
+    "cheerful",
+    "anxious",
+    "foodie"
+   ]
+  },
+  "business": {
+   "female": 0.4,
+   "age": [
+    32,
+    58
+   ],
+   "moods": [
+    "on_a_call",
+    "quiet",
+    "grumpy"
+   ]
+  },
+  "elderly": {
+   "female": 0.55,
+   "age": [
+    62,
+    82
+   ],
+   "moods": [
+    "nostalgic",
+    "chatty",
+    "grumpy"
+   ]
+  },
+  "family": {
+   "female": 0.6,
+   "age": [
+    28,
+    45
+   ],
+   "moods": [
+    "cheerful",
+    "anxious",
+    "chatty"
+   ]
+  },
+  "musician": {
+   "female": 0.4,
+   "age": [
+    22,
+    40
+   ],
+   "moods": [
+    "cheerful",
+    "chatty",
+    "quiet"
+   ]
+  },
+  "food_vlogger": {
+   "female": 0.5,
+   "age": [
+    21,
+    34
+   ],
+   "moods": [
+    "foodie",
+    "chatty",
+    "cheerful"
+   ]
+  },
+  "lost_traveler": {
+   "female": 0.5,
+   "age": [
+    20,
+    55
+   ],
+   "moods": [
+    "anxious",
+    "quiet"
+   ]
+  },
+  "vip": {
+   "female": 0.35,
+   "age": [
+    40,
+    65
+   ],
+   "moods": [
+    "quiet",
+    "grumpy",
+    "on_a_call"
+   ]
+  },
+  "nurse_kerala": {
+   "female": 1.0,
+   "age": [
+    23,
+    30
+   ],
+   "moods": [
+    "cheerful",
+    "quiet",
+    "anxious"
+   ]
+  },
+  "student_bengal": {
+   "female": 0.5,
+   "age": [
+    19,
+    24
+   ],
+   "moods": [
+    "chatty",
+    "foodie"
+   ]
+  },
+  "engineer_korea": {
+   "female": 0.5,
+   "age": [
+    26,
+    36
+   ],
+   "moods": [
+    "quiet",
+    "chatty",
+    "on_a_call"
+   ]
+  },
+  "student_nigeria": {
+   "female": 0.5,
+   "age": [
+    20,
+    26
+   ],
+   "moods": [
+    "cheerful",
+    "chatty"
+   ]
+  },
+  "gulf_uncle": {
+   "female": 0.0,
+   "age": [
+    50,
+    66
+   ],
+   "moods": [
+    "chatty",
+    "nostalgic"
+   ]
+  },
+  "supervisor_odisha": {
+   "female": 0.2,
+   "age": [
+    35,
+    50
+   ],
+   "moods": [
+    "quiet",
+    "on_a_call"
+   ]
+  },
+  "grandmother_tamil": {
+   "female": 1.0,
+   "age": [
+    66,
+    80
+   ],
+   "moods": [
+    "nostalgic",
+    "cheerful"
+   ]
+  },
+  "chef_nagaland": {
+   "female": 0.5,
+   "age": [
+    25,
+    40
+   ],
+   "moods": [
+    "foodie",
+    "cheerful"
+   ]
+  },
+  "wheelchair_traveller": {
+   "female": 0.5,
+   "age": [
+    24,
+    60
+   ],
+   "moods": [
+    "cheerful",
+    "quiet"
+   ]
+  }
+ },
+ "names": {
+  "f_young": [
+   "Priya",
+   "Sana",
+   "Kavya",
+   "Farheen",
+   "Sneha",
+   "Ayesha",
+   "Harika",
+   "Tanvi",
+   "Divya",
+   "Zoya",
+   "Meghana",
+   "Nikhita"
+  ],
+  "f_adult": [
+   "Lakshmi",
+   "Shabana",
+   "Swathi",
+   "Rehana",
+   "Padma",
+   "Anitha",
+   "Nazia",
+   "Sravani",
+   "Madhavi",
+   "Rubina"
+  ],
+  "f_elder": [
+   "Shanta aunty",
+   "Zubeda Bi",
+   "Kamala amma",
+   "Ammi jaan",
+   "Sarojini garu",
+   "Rukhsana khala"
+  ],
+  "m_young": [
+   "Arjun",
+   "Imran",
+   "Karthik",
+   "Salman",
+   "Rohit",
+   "Faizan",
+   "Vamsi",
+   "Aditya",
+   "Sai Teja",
+   "Ayaan",
+   "Rahul",
+   "Tariq"
+  ],
+  "m_adult": [
+   "Ravi",
+   "Shafi",
+   "Srinivas",
+   "Mohsin",
+   "Venkat",
+   "Irfan",
+   "Prakash",
+   "Abdul",
+   "Naveen",
+   "Sudheer"
+  ],
+  "m_elder": [
+   "Ramulu garu",
+   "Hakeem saab",
+   "Mirza saab",
+   "Satyanarayana garu",
+   "Bade Abba",
+   "Krishna Murthy uncle"
+  ]
+ },
+ "moods": {
+  "chatty": {
+   "label": "chatty",
+   "chat": 0.6,
+   "comfort": 1.0,
+   "tip": 1.1,
+   "rate": 1.08,
+   "lines": [
+    "Anna, which route are you taking? Maps is showing red everywhere.",
+    "You've been driving long? You know every gully, no?",
+    "My cousin drives for an app. He says the commission is killing him.",
+    "Have you tried the new metro line? I still prefer a proper taxi, honestly.",
+    "Saw a reel of this exact road yesterday. Two lakh views!"
+   ]
+  },
+  "quiet": {
+   "label": "quiet",
+   "chat": 1.8,
+   "comfort": 1.0,
+   "tip": 1.0,
+   "rate": 0.95,
+   "lines": [
+    "Mm. Fine.",
+    "Could you keep the music low? Thanks.",
+    "Just wake me if I doze off."
+   ]
+  },
+  "on_a_call": {
+   "label": "on a call",
+   "chat": 0.8,
+   "comfort": 1.2,
+   "tip": 1.05,
+   "rate": 1.12,
+   "lines": [
+    "Haan, I'm in the cab. Send me the deck, I'll review it on the way.",
+    "No, no, the sprint can't slip. Push the release to Friday.",
+    "Amma, I'll call you back. Yes, I've eaten. Bye, bye.",
+    "Can you hear me? The network keeps dropping near this flyover.",
+    "Just put it on the group, I'll check after the meeting."
+   ]
+  },
+  "anxious": {
+   "label": "in a hurry",
+   "chat": 0.9,
+   "comfort": 1.3,
+   "tip": 1.0,
+   "rate": 1.15,
+   "lines": [
+    "Are we close? Google is saying eight more minutes.",
+    "Please, please, no traffic at this signal.",
+    "I said I'd be there by now. Okay. Okay, breathe.",
+    "Can you take the left? Actually no, stay. Stay straight."
+   ]
+  },
+  "cheerful": {
+   "label": "cheerful",
+   "chat": 0.8,
+   "comfort": 0.9,
+   "tip": 1.2,
+   "rate": 1.05,
+   "lines": [
+    "What a day, no? Even the traffic looks happy.",
+    "You have the best playlist of any driver, I swear.",
+    "I'll give you five stars and a big tip. Deal?",
+    "Hyderabad weather is a vibe today."
+   ]
+  },
+  "grumpy": {
+   "label": "grumpy",
+   "chat": 1.2,
+   "comfort": 1.4,
+   "tip": 0.8,
+   "rate": 0.96,
+   "lines": [
+    "Why is everyone honking? Nobody is going anywhere.",
+    "Last driver took me through Ameerpet at six. Never again.",
+    "Is the AC even on?",
+    "Don't take the long route. I can see the map."
+   ]
+  },
+  "foodie": {
+   "label": "hungry",
+   "chat": 0.8,
+   "comfort": 1.0,
+   "tip": 1.1,
+   "rate": 1.05,
+   "lines": [
+    "Best biryani in the city, go. Paradise, Shah Ghouse or Bawarchi? Choose wisely.",
+    "After this I'm getting Irani chai and Osmania biscuits. Non-negotiable.",
+    "Is that haleem I smell? It's not even Ramzan.",
+    "If you know a good mirchi bajji place, I'll tip double."
+   ]
+  },
+  "nostalgic": {
+   "label": "full of stories",
+   "chat": 0.7,
+   "comfort": 1.2,
+   "tip": 1.15,
+   "rate": 0.86,
+   "lines": [
+    "In my day this whole stretch was rocks and fields. Now see, glass towers.",
+    "We used to take the double-decker bus past Tank Bund. One rupee, imagine.",
+    "Your Ambassador reminds me of my brother's. White, with a lace cover on the seats.",
+    "Drive slowly, beta. The city isn't going anywhere."
+   ]
+  }
+ },
+ "police": {
+  "_note": "Officers who come after you. Each has a voice (gender and age) and their own way of talking at the start of a chase, when you're caught and when you get away.",
+  "officers": [
+   {
+    "name": "Head Constable Khaja Pasha",
+    "female": false,
+    "age": 48,
+    "manner": "Old Hyderabadi, unhurried, dry humour",
+    "start": [
+     "Arre, kaiku itna bhaag rein miyan? Ruko!",
+     "Taxi wale! Side mein lagao. Abhi ke abhi!"
+    ],
+    "caught": [
+     "Hau, bas. Licence, RC, sab nikaalo. Challan banta hai.",
+     "Itna drama kaiku? Seedha ruk jaate toh chhota challan."
+    ],
+    "lost": [
+     "Chhodo. Kal milta hai woh. Chai peeteyn."
+    ]
+   },
+   {
+    "name": "SI Lavanya Reddy",
+    "female": true,
+    "age": 31,
+    "manner": "By the book, sharp, polite but firm",
+    "start": [
+     "Vehicle TS 09, pull over to the left. Now.",
+     "Taxi, stop the vehicle. This is your only warning."
+    ],
+    "caught": [
+     "Licence and RC, please. Over-speeding and reckless driving. I'm issuing an e-challan.",
+     "You could have hurt someone. Pay the fine, and drive like you have a family."
+    ],
+    "lost": [
+     "Control, suspect vehicle lost near the flyover. Flag the number."
+    ]
+   },
+   {
+    "name": "Constable Yadagiri",
+    "female": false,
+    "age": 54,
+    "manner": "Tired, wants his chai, not a chase",
+    "start": [
+     "Ayyo, malli chase aa? Oye, aapu!",
+     "Stop, stop! My knees can't do this again."
+    ],
+    "caught": [
+     "Thank God. Fine kattandi, and let me finish my chai.",
+     "Next time just stop, okay? Saves both of us the trouble."
+    ],
+    "lost": [
+     "Poni. Too old for this."
+    ]
+   },
+   {
+    "name": "Constable Shabana",
+    "female": true,
+    "age": 27,
+    "manner": "Young, quick, a little cheeky",
+    "start": [
+     "Nice try, taxi! The interceptor is faster.",
+     "Pull over, anna. Don't make me put this on Instagram."
+    ],
+    "caught": [
+     "Gotcha. Fine on the spot, UPI only.",
+     "Licence please. And maybe slow down near the school?"
+    ],
+    "lost": [
+     "Ugh! Next time, taxi. Next time."
+    ]
+   }
+  ]
+ },
+ "known": {
+  "_note": "Story people keep their own gender, age and mood: [female, age, mood].",
+  "Ustad Rafiq": [
+   false,
+   68,
+   "nostalgic"
+  ],
+  "Deepa": [
+   true,
+   29,
+   "anxious"
+  ],
+  "Imran": [
+   false,
+   34,
+   "chatty"
+  ],
+  "Inspector Naidu": [
+   false,
+   52,
+   "quiet"
+  ],
+  "Nawab Saab": [
+   false,
+   76,
+   "nostalgic"
+  ],
+  "Chef Yusuf": [
+   false,
+   38,
+   "foodie"
+  ]
+ },
+ "weather": {
+  "_note": "Lines any passenger may say while it rains.",
+  "rain": [
+   "Arre, it's pouring! Good thing I didn't take the bike today.",
+   "Careful, anna. The underpass near the metro floods in two minutes flat.",
+   "Every app is showing surge. You're a lifesaver, honestly.",
+   "Hyderabad rain: ten minutes of rain, two hours of traffic.",
+   "Go slow, the roads are like soap right now.",
+   "Smell that? Wet earth and chai. Best part of the monsoon.",
+   "My shoes are completely soaked. Can you put the heater on? Just kidding."
+  ]
+ }
+}
