@@ -49,6 +49,8 @@ Before calling a phase done, walk its checklist in `docs/TESTING.md` (functional
 - Teleport a RigidBody through `Vehicle.place()`, which applies it in `_integrate_forces`. Setting `global_transform` alone gets undone by physics.
 - Synthesising sounds takes up to 0.6 s each in GDScript. Audio pre-makes them on a worker thread, so never call `Synth` on the main thread in play.
 - On the OpenGL fallback renderer, CPUParticles3D draws not-yet-born particles as black discs. Keep continuous emitters emitting (with `preprocess`) and show or hide them; give one-shot bursts `explosiveness = 1`.
+- Soft shadow filters (and PCSS from `light_angular_distance`) rotate their samples with per-pixel noise that only TAA hides. The Mobile renderer has no TAA, so keep shadow filtering hard and give the map more resolution instead.
+- Road closures go through `RoadNet.set_closed(tag, ids)`. Never disable AStar points directly, or routes can't reopen them.
 - Use explicit types where the right-hand side is a Variant (`var x: float = d.get(...)`). Inference fails at parse time.
 
 ## Git workflow

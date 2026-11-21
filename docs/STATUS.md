@@ -2,6 +2,22 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 2c: festivals, baraats, VIP convoys, Hinglish voices, detail pass (branch `phase2c/festivals`, 2026-11-21)
+Done
+- City events (`scripts/world/city_events.gd`, content in `data/city/events.json`): one at a time, a few hundred metres from the taxi. Ganesh processions (evenings) with dappu drummers, dancers and a decorated float carrying a stylised idol; Bonalu processions (weekend mornings) led by a Potharaju dancer, with women carrying lit bonam pots and the goddess's ghatam; wedding baraats (evenings) with a red-coated brass band, light bearers, dancing relatives and the groom on a white horse; VIP convoys (daytime) that shut a stretch behind barricades and constables, then race through with beacons and sirens.
+- Each event shuts the road points it covers (`RoadNet.set_closed`): the GPS routes around them, traffic queues behind and turns back after a wait, and avoids turning into closed roads. The minimap shows the column in pink and a closure in red (legend updated). A toast names the event and district; the passenger remarks on it; processions bring their own band (teenmaar on dappu drums, or the wedding brass) and the area tune steps aside nearby.
+- Waiting patiently earns a reward (a laddu for energy, turmeric water for street cred, a ₹100 tip from the groom's uncle, a nod from the constable). Driving into a crowd makes people leap aside and costs street cred and ride safety; at speed, or by breaking or blocking a VIP closure, the police get involved.
+- Biryani rush hotspots (Old City and Kukatpally dinners, Secunderabad lunch) pay more, and families and food vloggers wave more often there.
+- Voices: lines are mostly English with Hyderabadi and Indian slang (Hinglish) instead of whole Hindi sentences. Speech prefers Indian-English neural or "natural" device voices, uses gentler pitch and speed changes, and reads rupees, initialisms and pauses as people say them.
+- Reverse is about a third quicker off the line, with a soft limit near 31 km/h.
+- Detail: cars have five-spoke rims, wing mirrors, door shut-lines, handles and wipers (merged, cached meshes, so three draws a car). People have eyes, brows, noses, necks, rounded shoulders, plaits and belts (baked into the body mesh). Cows, dogs and goats have rounded bodies, eyes, patches and collars. Buildings have AC units, balconies, lit shop signboards and monsoon weathering, drawn in the shader.
+- Rendering fixes: far or grazing walls fade the window grid to its average instead of dotted moire; ambient occlusion compares opposite samples so flat walls don't self-shadow; shadows use hard filtering with a larger map, because the soft filters' per-pixel noise showed as grain without TAA on the Mobile renderer.
+- Checks: functional tests (new event, closure, voice-text and reverse tests), vehicle bench and smoke run pass locally. Local perf is noisy here (main measured 10.1 ms, this branch 9.5 ms on the same machine); CI is the reference.
+
+Next
+- Prajim tests against the Phase 2c checklist in docs/TESTING.md.
+- Then: Ramzan nights, painted portraits for the story characters, the OSM Old City slice, Uppal, LB Nagar and Mehdipatnam.
+
 ## Phase 2b: new 3D look, breakable carts, animals, musical streets (branch `phase2b/street-life`, 2026-11-21)
 Done
 - Glitches: the taxi's yellow pillars read as three stray lines, so they now take the body colour. Continuous particles (bonnet smoke, rain spray, nitro trail) drew a solid black disc for their first lifetime on the OpenGL fallback renderer; they now keep emitting and are shown or hidden instead. Dents are flush marks, not spheres poking out of the panels.
