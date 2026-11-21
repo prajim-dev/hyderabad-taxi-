@@ -278,8 +278,11 @@ func _build_environment() -> void:
 	sun.directional_shadow_max_distance = float(Settings.preset.get("shadow_dist", 120.0))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.5
-	sun.shadow_normal_bias = 1.2
-	sun.light_angular_distance = 0.6   # soft penumbra, like a hazy Deccan sun
+	sun.shadow_bias = 0.12
+	sun.shadow_normal_bias = 3.0
+	# no PCSS: its random samples speckle the walls with black grain when the
+	# sun is low; the blur above keeps the edges soft instead
+	sun.light_angular_distance = 0.0
 	sun.light_energy = 1.2
 	add_child(sun)
 	_apply_time()
