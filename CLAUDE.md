@@ -53,6 +53,9 @@ Before calling a phase done, walk its checklist in `docs/TESTING.md` (functional
 - Road closures go through `RoadNet.set_closed(tag, ids)`. Never disable AStar points directly, or routes can't reopen them.
 - Use explicit types where the right-hand side is a Variant (`var x: float = d.get(...)`). Inference fails at parse time.
 
+- Size a turned box with `basis.scaled_local(size)`, never `basis.scaled(size)`: `scaled` stretches along world axes, so the drawn box comes out skewed and no longer matches its collider. `tests/collider_audit.tscn` catches any mismatch.
+- A landmark part removed for a road must lose its collider too (`_clear_roads`), whatever the collider's shape.
+
 ## Git workflow
 One branch and PR per chunk of work. Commit small and often so an interrupted session loses little.
 Update `docs/STATUS.md` in the same commit as the work it describes.

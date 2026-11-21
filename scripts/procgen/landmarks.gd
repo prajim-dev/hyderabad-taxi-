@@ -119,8 +119,9 @@ static func _meshes(n: Node, xf: Transform3D) -> Array:
 	return out
 
 
-static func _static_box(n: Node3D, size: Vector3, pos: Vector3) -> void:
+static func _static_box(n: Node3D, size: Vector3, pos: Vector3, yaw := 0.0) -> void:
 	var body := StaticBody3D.new()
+	body.rotation.y = yaw
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = size
@@ -307,7 +308,7 @@ static func _tree(n: Node3D, pos: Vector3, h: float, rng: RandomNumberGenerator)
 static func _checkpost(n: Node3D) -> void:
 	var s := Paint.world(Color("#d9cbb4"))
 	Paint.part(n, Paint.cyl(16, 16, 0.6, 20), Paint.world(Color("#6f9a5a")), Vector3(0, 0.3, 0))
-	_static_cyl(n, 16, 0.8, Vector3(0, 0.4, 0))
+	_static_cyl(n, 16, 0.6, Vector3(0, 0.3, 0))   # exactly the drawn lawn kerb
 	Paint.part(n, Paint.cyl(1.5, 2.0, 12, 8), s, Vector3(0, 6, 0))
 	Paint.part(n, Paint.sphere(2.0), Paint.world(Color("#d9a441"), 0.3, 0.6), Vector3(0, 13, 0))
 
@@ -365,7 +366,7 @@ static func _stadium(n: Node3D) -> void:
 		var p := Vector3(cos(a) * 78, 0, sin(a) * 56)
 		var seg := Paint.part(n, Paint.box(Vector3(20, 14, 10)), seats if i % 2 == 0 else s, p + Vector3(0, 7, 0))
 		seg.rotation.y = -a + PI / 2
-		_static_box(n, Vector3(18, 14, 10), p + Vector3(0, 7, 0))
+		_static_box(n, Vector3(20, 14, 10), p + Vector3(0, 7, 0), seg.rotation.y)   # turned with the stand
 	for i in 4:
 		var a2 := TAU * i / 4 + PI / 4
 		Paint.part(n, Paint.box(Vector3(1.5, 40, 1.5)), s, Vector3(cos(a2) * 90, 20, sin(a2) * 66))
@@ -418,7 +419,9 @@ static func _tombs(n: Node3D) -> void:
 		var size := 18.0 + i * 2.0
 		Paint.part(n, Paint.box(Vector3(size + 8, 3, size + 8)), s, p + Vector3(0, 1.5, 0))
 		Paint.part(n, Paint.box(Vector3(size, size * 0.7, size)), s, p + Vector3(0, 3 + size * 0.35, 0))
-		_static_box(n, Vector3(size + 8, 3 + size * 0.7, size + 8), p + Vector3(0, (3 + size * 0.7) * 0.5, 0))
+		# the plinth and the tomb above it, each exactly as drawn
+		_static_box(n, Vector3(size + 8, 3, size + 8), p + Vector3(0, 1.5, 0))
+		_static_box(n, Vector3(size, size * 0.7, size), p + Vector3(0, 3 + size * 0.35, 0))
 		for f in 4:
 			var ang := f * PI * 0.5
 			_arch_face(n, p + Vector3(sin(ang), 0, cos(ang)) * (size * 0.5 + 0.05) + Vector3(0, 3, 0), ang, size * 0.3, size * 0.4, d)

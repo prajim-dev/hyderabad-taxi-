@@ -14,6 +14,11 @@ var zoom := 1.0           # map pixels per screen pixel inverse
 var markers := []         # [{pos: Vector3, color: Color, size: float}]
 var route := PackedVector3Array()
 var route_color := Color("#7fd0ff")
+# full map view: zoom (1 = whole city fits) and the map pixel at the centre
+var view_zoom := 1.0
+var view_centre := Vector2(-1, -1)
+var pin = null            # Vector3: the player's own waypoint, drawn as a pin
+var show_legend := true
 
 
 static func texture_for(c: CityBuilder) -> ImageTexture:
@@ -116,8 +121,8 @@ func _draw() -> void:
 	var fwd := -player.global_transform.basis.z
 	var heading := atan2(fwd.x, -fwd.z)
 	if full:
-		var scale_f := minf(sz.x / tex.get_width(), sz.y / tex.get_height())
-		var off := (sz - Vector2(tex.get_width(), tex.get_height()) * scale_f) * 0.5
+		var scale_f := full_scale()
+		var off := full_offset()
 		draw_texture_rect(tex, Rect2(off, Vector2(tex.get_width(), tex.get_height()) * scale_f), false)
 		_draw_route(func(p: Vector3): return off + world_to_map(p) * scale_f, 3.0)
 		for m in markers:
@@ -125,11 +130,17 @@ func _draw() -> void:
 				_draw_ring(off + world_to_map(m.pos) * scale_f, float(m.ring) / MPP * scale_f, m.color)
 			else:
 				draw_circle(off + world_to_map(m.pos) * scale_f, float(m.get("size", 5.0)), m.color)
+		var font := get_theme_default_font()
+		var fs := int(clampf(12.0 + view_zoom * 1.5, 13.0, 22.0))
 		for d in city.districts:
 			var lp: Vector2 = off + world_to_map(d.center) * scale_f
-			draw_string(get_theme_default_font(), lp + Vector2(-60, 4), d.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, Color(1, 1, 1, 0.85))
-		_draw_arrow(off + me * scale_f, heading, 9.0)
-		_draw_legend()
+			draw_string_outline(font, lp + Vector2(-90, 4), d.name, HORIZONTAL_ALIGNMENT_CENTER, 180, fs, 4, Color(0, 0, 0, 0.7))
+			draw_string(font, lp + Vector2(-90, 4), d.name, HORIZONTAL_ALIGNMENT_CENTER, 180, fs, Color(1, 1, 1, 0.9))
+		if pin != null:
+			_draw_pin(off + world_to_map(pin) * scale_f)
+		_draw_arrow(off + me * scale_f, heading, 9.0 + minf(view_zoom, 4.0))
+		if show_legend:
+			_draw_legend()
 		return
 	var centre := sz * 0.5
 	var k := 1.6 * zoom   # screen px per map px
@@ -155,6 +166,37 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, sz), Color(UIKit.SAFFRON, 0.6), false, 2.0)
 
 
+## Screen pixels per map pixel on the full map.
+func full_scale() -> float:
+	var tex := texture_for(city)
+	return maxf(minf(size.x / tex.get_width(), size.y / tex.get_height()), 0.0001) * view_zoom
+
+
+## Where the map image's top-left corner sits on screen.
+func full_offset() -> Vector2:
+	var tex := texture_for(city)
+	var c := view_centre
+	if c.x < 0.0:
+		c = Vector2(tex.get_width(), tex.get_height()) * 0.5
+	return size * 0.5 - c * full_scale()
+
+
+## Screen point on the full map -> world position on the ground.
+func screen_to_world(sp: Vector2) -> Vector3:
+	var m := (sp - full_offset()) / full_scale()
+	return Vector3(m.x * MPP + _origin.x, 0.0, m.y * MPP + _origin.y)
+
+
+func _draw_pin(at: Vector2) -> void:
+	var bob := sin(Time.get_ticks_msec() * 0.005) * 2.0
+	var tip := at + Vector2(0, bob)
+	var head := tip + Vector2(0, -22)
+	draw_colored_polygon(PackedVector2Array([tip, head + Vector2(-8, 4), head + Vector2(8, 4)]), Color("#ff5fa2"))
+	draw_circle(head, 10.0, Color("#ff5fa2"))
+	draw_circle(head, 4.0, Color.WHITE)
+	draw_arc(at, 9.0, 0, TAU, 20, Color("#ff5fa2", 0.7), 2.0)
+
+
 ## A pulsing hotspot ring.
 func _draw_ring(at: Vector2, r: float, col: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
@@ -167,6 +209,7 @@ const LEGEND := [
 	["Fuel", "#e8513a"], ["Chai and food", "#f2c230"], ["Garage", "#3e6fc4"], ["Home", "#4f9d4a"],
 	["Hospital", "#f4f4f4"], ["Safe house", "#8a5ac4"], ["Police", "#3e6fc4"], ["Hotspot", "#ff9a3c"],
 	["Festival or baraat", "#e05ab0"], ["Road closed", "#ff4d4d"], ["GPS route", "#7fd0ff"],
+	["Your waypoint", "#ff5fa2"],
 ]
 
 
@@ -185,7 +228,7 @@ func _draw_legend() -> void:
 		else:
 			draw_circle(Vector2(box.position.x + 16, y - 4), 5, col)
 		draw_string(font, Vector2(box.position.x + 32, y), LEGEND[i][0], HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color(1, 1, 1, 0.9))
-	draw_string(font, Vector2(16, 30), "City map  ·  M to close", HORIZONTAL_ALIGNMENT_LEFT, 300, 16, UIKit.SAFFRON)
+	draw_string(font, Vector2(16, 30), "City map", HORIZONTAL_ALIGNMENT_LEFT, 300, 18, UIKit.SAFFRON)
 
 
 func _draw_route(f: Callable, w: float) -> void:

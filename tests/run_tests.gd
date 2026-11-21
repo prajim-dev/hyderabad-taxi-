@@ -793,6 +793,7 @@ func _ready() -> void:
 	lk.queue_free()
 	dcar.queue_free()
 	_test_city_events(city)
+	await _test_city_map(city, car)
 	# sticks: a radial deadzone that still reaches full travel
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
@@ -804,6 +805,56 @@ func _ready() -> void:
 ## Festival processions, baraats and VIP convoys: they start where the
 ## roads allow, shut their stretch for the GPS, hold up traffic, reward
 ## patience, punish ploughing through, and tidy up after themselves.
+func _test_city_map(city: CityBuilder, car: Vehicle) -> void:
+	print("== city map")
+	var cm := CityMap.new()
+	add_child(cm)
+	await get_tree().process_frame
+	cm.map.set_deferred("size", Vector2(1280, 720))
+	await get_tree().process_frame
+	cm.city = city
+	cm.player = car
+	cm.open()
+	check(cm.visible and get_tree().paused, "the city map opens full screen and pauses the game")
+	var w0 := car.global_position
+	var back := cm.map.screen_to_world(cm.map.size * 0.5)
+	check(Vector2(back.x - w0.x, back.z - w0.z).length() < 10.0, "the map opens centred on the taxi")
+	var z0 := cm.map.view_zoom
+	cm.zoom_by(2.0)
+	check(cm.map.view_zoom > z0 * 1.9, "the map zooms in")
+	cm.zoom_by(100.0)
+	check(cm.map.view_zoom <= CityMap.ZOOM_MAX, "zoom stops at the closest view")
+	var c0 := cm.map.view_centre
+	cm.pan_by(Vector2(200, 0))
+	check(cm.map.view_centre.x < c0.x, "dragging pans the map")
+	cm.centre_on(car.global_position)
+	var got := []
+	cm.waypoint_set.connect(func(p, lbl): got.append([p, lbl]))
+	# a tap near a road a few hundred metres away drops a pin on that road
+	var far_id := city.net.nearest(car.global_position + Vector3(300, 0, 200), 400.0)
+	var far_p := city.net.points[far_id]
+	cm.centre_on(far_p)
+	var ok_pick := cm.pick_at(cm.map.size * 0.5 + Vector2(6, -4))
+	check(ok_pick and got.size() == 1 and (got[0][0] as Vector3).distance_to(far_p) < 40.0 and cm.map.pin != null, "tapping the map sets a waypoint on the nearest road (%s)" % (got[0][1] if got.size() > 0 else "none"))
+	var cleared := []
+	cm.waypoint_cleared.connect(func(): cleared.append(true))
+	cm.clear_waypoint()
+	check(cleared.size() == 1 and cm.map.pin == null, "the waypoint can be cleared")
+	cm.close()
+	check(not cm.visible and not get_tree().paused, "closing the map resumes the game")
+	cm.queue_free()
+	# landing from a kerb hop or a bump is not a crash
+	var crashes := []
+	var on_c := func(dv, _o): crashes.append(dv)
+	car.crashed.connect(on_c)
+	var spot := city.net.points[city.net.nearest(car.global_position, 200.0)]
+	car.place(spot + Vector3(0, 2.2, 0), Vector3.FORWARD)
+	for i in 120:
+		await get_tree().physics_frame
+	car.crashed.disconnect(on_c)
+	check(crashes.is_empty(), "dropping onto the road from a kerb-hop height is not a crash (%s)" % str(crashes))
+
+
 func _test_city_events(city: CityBuilder) -> void:
 	# road closures on a tiny net: A-B-C and A-D-C, close B and go round by D
 	var rn := RoadNet.new()

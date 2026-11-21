@@ -125,7 +125,7 @@ func _kites(city: CityBuilder, rng: RandomNumberGenerator) -> void:
 	var mm := _mmi("Kites", kite_mesh(), n, 1)
 	for i in n:
 		var b := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.35, -0.1))
-		mm.set_instance_transform(i, Transform3D(b.scaled(Vector3(1.6, 1.0, 1.6) * rng.randf_range(0.9, 1.2)), spots[i]))
+		mm.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(1.6, 1.0, 1.6) * rng.randf_range(0.9, 1.2)), spots[i]))
 		mm.set_instance_color(i, cols[rng.randi() % cols.size()])
 		mm.set_instance_custom_data(i, Color(0, 0, rng.randf(), 0))
 	kite_count = n
@@ -172,7 +172,7 @@ func _bunting(city: CityBuilder, rng: RandomNumberGenerator) -> void:
 		var l: Array = lines[i]
 		var sx: float = float(l[2]) / 14.0
 		# local x runs across the street
-		mm.set_instance_transform(i, Transform3D(l[1].scaled(Vector3(sx, 1, 1)), l[0]))
+		mm.set_instance_transform(i, Transform3D(l[1].scaled_local(Vector3(sx, 1, 1)), l[0]))
 		mm.set_instance_color(i, Color.WHITE)
 		mm.set_instance_custom_data(i, Color(0, 0, rng.randf(), 0))
 	pennant_count = lines.size()

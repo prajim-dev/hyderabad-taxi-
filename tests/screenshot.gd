@@ -99,6 +99,13 @@ func _ready() -> void:
 	world.cam.orbit_yaw = 2.3
 	await _wait(1.5)
 	await _shot("20_damaged_night")
+	# the explorable city map, zoomed in a little, with a waypoint pin
+	world.hud.open_map()
+	world.hud.bigmap.zoom_by(1.6)
+	world.hud.bigmap.pick_at(world.hud.bigmap.map.size * 0.5 + Vector2(120, -60))
+	await _wait(0.4)
+	await _shot("22_city_map")
+	world.hud.bigmap.close()
 	print("shots saved to ", ProjectSettings.globalize_path("user://shots"))
 	get_tree().quit()
 

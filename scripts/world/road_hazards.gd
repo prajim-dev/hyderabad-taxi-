@@ -131,9 +131,9 @@ func _build_visuals(draw_distance: float) -> void:
 			var it: Dictionary = pots[i]
 			var r: float = it.r
 			var rot := Basis(Vector3.UP, rng.randf() * TAU)
-			mm.set_instance_transform(i * 2, Transform3D(rot.scaled(Vector3(r * 1.25, 1, r)), it.pos + Vector3(0, 0.1, 0)))
+			mm.set_instance_transform(i * 2, Transform3D(rot.scaled_local(Vector3(r * 1.25, 1, r)), it.pos + Vector3(0, 0.1, 0)))
 			mm.set_instance_color(i * 2, Color(0.42, 0.38, 0.34))
-			mm.set_instance_transform(i * 2 + 1, Transform3D(rot.scaled(Vector3(r * 0.9, 1, r * 0.75)), it.pos + Vector3(0, 0.11, 0)))
+			mm.set_instance_transform(i * 2 + 1, Transform3D(rot.scaled_local(Vector3(r * 0.9, 1, r * 0.75)), it.pos + Vector3(0, 0.11, 0)))
 			mm.set_instance_color(i * 2 + 1, Color(0.12, 0.11, 0.1))
 		_mm(mm, Paint.vertex_colored(1.0), draw_distance * 0.5)
 	# puddles: glossy, sky-reflecting water
@@ -145,7 +145,7 @@ func _build_visuals(draw_distance: float) -> void:
 		for i in puddles.size():
 			var it2: Dictionary = puddles[i]
 			var r2: float = it2.r
-			mm2.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(r2 * 1.4, 1, r2)), it2.pos + Vector3(0, 0.105, 0)))
+			mm2.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(r2 * 1.4, 1, r2)), it2.pos + Vector3(0, 0.105, 0)))
 		var water := StandardMaterial3D.new()
 		water.albedo_color = Color(0.2, 0.24, 0.27, 0.85)
 		water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

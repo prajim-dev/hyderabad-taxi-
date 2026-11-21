@@ -176,6 +176,8 @@ func _ready() -> void:
 	Story.mission_progress.connect(_on_mission_progress)
 	Story.chapter_changed.connect(_on_chapter)
 	car.crashed.connect(_on_crash)
+	hud.bigmap.waypoint_set.connect(_on_map_waypoint)
+	hud.bigmap.waypoint_cleared.connect(_on_map_waypoint_cleared)
 	car.crashed.connect(police.on_player_crash)
 	car.totalled.connect(_on_totalled)
 	Audio.ambience_enabled = true
@@ -647,6 +649,7 @@ func _update_route(delta: float) -> void:
 				GameState.message.emit("You've arrived: %s" % _waypoint_name, "info")
 				Audio.play("chime")
 				_waypoint = null
+				hud.bigmap.map.pin = null
 			var g := _gps_target()
 			if not g.is_empty():
 				pts = city.net.route(car.global_position, g.pos)
@@ -1240,6 +1243,7 @@ func _safehouse_rest() -> void:
 func _open_pause() -> void:
 	menu.open("Paused", "%s · %s · Chapter %d" % [UIKit.rupees(GameState.cash), GameState.rank(), GameState.chapter], [
 		["Resume", func(): menu.close()],
+		["City map: explore and set a waypoint", _menu_map],
 		["Challenges and GPS", func(): _menu_gps()],
 		["Abba's logbook", func(): _menu_logbook()],
 		["Save game", func(): _menu_save()],
@@ -1248,6 +1252,11 @@ func _open_pause() -> void:
 		["Abandon race", _abandon_race, races.active],
 		["Quit to main menu", func(): _quit_to_menu()],
 	])
+
+
+func _menu_map() -> void:
+	menu.close()
+	hud.open_map()
 
 
 func _menu_gps() -> void:
@@ -1274,6 +1283,7 @@ func _menu_gps() -> void:
 func _set_waypoint(p: Vector3, label: String) -> void:
 	_waypoint = p
 	_waypoint_name = label
+	hud.bigmap.map.pin = p
 	_route_timer = 0.0
 	menu.close()
 
@@ -1367,7 +1377,23 @@ func _abandon_race() -> void:
 
 func _clear_gps() -> void:
 	_waypoint = null
+	_route_timer = 0.0
+	hud.bigmap.map.pin = null
 	menu.close()
+
+
+## A waypoint dropped on the city map: the GPS leads there until you arrive.
+func _on_map_waypoint(p: Vector3, label: String) -> void:
+	_waypoint = p
+	_waypoint_name = label
+	_route_timer = 0.0
+	GameState.message.emit("Waypoint set: the GPS will take you to %s." % label, "info")
+
+
+func _on_map_waypoint_cleared() -> void:
+	_waypoint = null
+	_route_timer = 0.0
+	GameState.message.emit("Waypoint cleared.", "info")
 
 
 func _on_mission_progress(_id: String, done: int, total: int) -> void:
