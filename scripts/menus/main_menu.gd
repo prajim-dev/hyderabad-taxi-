@@ -21,8 +21,15 @@ func _ready() -> void:
 	var tag := UIKit.label("From Driver to Legend", 28, UIKit.PAPER)
 	UIKit.place(tag, Control.PRESET_TOP_LEFT, Vector2(66, 135), Vector2(900, 40))
 	layer.add_child(tag)
+	var badge := TextureRect.new()
+	badge.texture = load("res://assets/branding/qdynamics_logo.png")
+	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	badge.name = "QDynamicsBadge"
+	UIKit.place(badge, Control.PRESET_BOTTOM_LEFT, Vector2(60, -58), Vector2(60, 40))
+	layer.add_child(badge)
 	var foot := UIKit.label("A Q Dynamics game  ·  www.qdynamics.in  ·  v%s" % ProjectSettings.get_setting("application/config/version", "0.1"), 16, Color(1, 1, 1, 0.75))
-	UIKit.place(foot, Control.PRESET_BOTTOM_LEFT, Vector2(60, -40), Vector2(900, 24))
+	UIKit.place(foot, Control.PRESET_BOTTOM_LEFT, Vector2(128, -48), Vector2(900, 24))
 	layer.add_child(foot)
 	_menu = MenuPanel.new()
 	_menu.pauses = false
