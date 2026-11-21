@@ -27,6 +27,7 @@ var _route_timer := 0.0
 var _waypoint = null          # Vector3 chosen from the pause menu
 var _waypoint_name := ""
 var _route_label := ""
+var _route_color := Color("#7fd0ff")
 var _gps_t := 0.0
 var _hotspot_key := "-"
 var gps: GpsLine
@@ -482,10 +483,10 @@ func _update_prompt() -> void:
 	hud.set_prompt(text)
 	# one clear next step, always the same place the GPS arrows lead
 	var obj := ""
+	var g := {} if races.active else _gps_target()
 	if races.active:
 		obj = races.info.rival.challenge
 	else:
-		var g := _gps_target()
 		obj = String(g.get("say", ""))
 		if obj == "":
 			var ms := Story.active_missions()
@@ -494,7 +495,8 @@ func _update_prompt() -> void:
 			else:
 				var ch := Story.chapter_info(GameState.chapter)
 				obj = "Chapter %d · %s" % [GameState.chapter, ch.get("goal", "")]
-	hud.set_objective(obj)
+	var oc: Color = g.get("color", Color.WHITE if races.active else Color("#7fd0ff"))
+	hud.set_objective(obj, oc)
 
 
 ## Where the GPS should lead right now, most urgent first:
@@ -556,16 +558,23 @@ func _update_route(delta: float) -> void:
 				_route_label = g.label
 		hud.minimap.route = pts
 		hud.minimap.route_color = col
+		_route_color = col
 		gps.set_route(pts, col)
+		hud.set_target(cam, pts[pts.size() - 1] if pts.size() > 0 else null, col, "" if races.active else _route_label)
 		_gps_t = 0.0
 	if _gps_t <= 0.0:
 		_gps_t = 0.3
 		if not bool(Settings.data.get("gps_line", true)):
 			gps.clear()
 			hud.set_guide("")
+			hud.set_nav({}, "", _route_color)
 			return
 		var turn := gps.refresh(car.global_position)
+		if not turn.is_empty() and float(turn.get("remaining", 0.0)) > 40.0 and GpsLine.points_back(gps.ahead, car.global_position, -car.global_transform.basis.z):
+			turn = turn.duplicate()
+			turn.dir = "uturn"
 		hud.set_guide("" if races.active else HUD.guide_text(turn, _route_label))
+		hud.set_nav({} if races.active else turn, _route_label, _route_color)
 
 
 func _update_markers() -> void:

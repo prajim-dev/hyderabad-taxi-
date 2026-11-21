@@ -96,11 +96,35 @@ static func next_turn(pts: PackedVector3Array) -> Dictionary:
 	return {"dir": "", "dist": total, "remaining": total}
 
 
+## True when the route ahead starts off behind a car facing `fwd`: time to turn round.
+static func points_back(pts: PackedVector3Array, from: Vector3, fwd: Vector3) -> bool:
+	if pts.size() < 2:
+		return false
+	var walked := 0.0
+	var probe := pts[pts.size() - 1]
+	for i in range(1, pts.size()):
+		walked += pts[i - 1].distance_to(pts[i])
+		if walked > 18.0:
+			probe = pts[i]
+			break
+	var d := probe - from
+	d.y = 0.0
+	fwd.y = 0.0
+	if d.length() < 8.0 or fwd.length() < 0.1:
+		return false
+	return d.normalized().dot(fwd.normalized()) < -0.35
+
+
+var ahead := PackedVector3Array()
+
+
 func refresh(from: Vector3) -> Dictionary:
 	if route.size() < 2:
 		mesh = null
+		ahead = PackedVector3Array()
 		return {}
 	var pts := trim(route, from)
+	ahead = pts
 	_build(pts)
 	return next_turn(pts)
 
