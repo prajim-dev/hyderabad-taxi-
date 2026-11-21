@@ -819,7 +819,7 @@ func _build_buildings(d: Dictionary, edges: Array) -> void:
 			if _blocked(pos, minf(size.x, size.z) * 0.4):
 				continue
 			var basis := Basis(Vector3.UP, float(b.get("rot", 0.0)))
-			list.append([Transform3D(basis.scaled(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis])
+			list.append([Transform3D(basis.scaled_local(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis])
 	else:
 		for e in edges:
 			_line_street(e, d, style, palette, hr, list, trees, stalls)
@@ -891,10 +891,10 @@ func _build_details(list: Array, style: Dictionary, d: Dictionary) -> void:
 		if style.shader == 2:
 			if rng.randf() < 0.3:
 				var crown := Vector3(size.x * 0.6, minf(size.y * 0.12, 8.0), size.z * 0.6)
-				boxes.append([Transform3D(basis.scaled(crown), c + Vector3(0, crown.y * 0.5, 0)), Color(item[1]).darkened(0.12)])
+				boxes.append([Transform3D(basis.scaled_local(crown), c + Vector3(0, crown.y * 0.5, 0)), Color(item[1]).darkened(0.12)])
 			if rng.randf() < 0.4:
 				var unit := Vector3(2.2, 1.4, 2.2)
-				boxes.append([Transform3D(basis.scaled(unit), c + Vector3(0, 0.7, 0) + bx * size.x * rng.randf_range(-0.3, 0.3)), Color("#9aa3ad")])
+				boxes.append([Transform3D(basis.scaled_local(unit), c + Vector3(0, 0.7, 0) + bx * size.x * rng.randf_range(-0.3, 0.3)), Color("#9aa3ad")])
 		else:
 			if rng.randf() < 0.5:
 				var off := bx * size.x * rng.randf_range(-0.3, 0.3) + bz * size.z * rng.randf_range(-0.3, 0.3)
@@ -903,15 +903,15 @@ func _build_details(list: Array, style: Dictionary, d: Dictionary) -> void:
 				# a rooftop hoarding facing the street
 				var face: Vector3 = item[4] if item.size() > 4 else bx
 				var board := Basis.looking_at(face, Vector3.UP)
-				boxes.append([Transform3D(board.scaled(Vector3(minf(size.z, 9.0) * 0.8, 3.2, 0.2)), c + Vector3(0, 3.0, 0)), Color(sign_cols[rng.randi() % sign_cols.size()])])
-				boxes.append([Transform3D(board.scaled(Vector3(0.2, 1.6, 0.2)), c + Vector3(0, 0.8, 0)), Color("#4a4646")])
+				boxes.append([Transform3D(board.scaled_local(Vector3(minf(size.z, 9.0) * 0.8, 3.2, 0.2)), c + Vector3(0, 3.0, 0)), Color(sign_cols[rng.randi() % sign_cols.size()])])
+				boxes.append([Transform3D(board.scaled_local(Vector3(0.2, 1.6, 0.2)), c + Vector3(0, 0.8, 0)), Color("#4a4646")])
 		# shop signboards over the ground floor on busy streets
 		if item.size() > 4 and (style.stalls or style.shader == 0 or style.shader == 1) and rng.randf() < 0.7:
 			var face2: Vector3 = item[4]
 			var sb := Basis.looking_at(face2, Vector3.UP)
 			var w := minf(size.z, 12.0) * rng.randf_range(0.6, 0.9)
 			var at := Vector3(xf.origin.x, 3.4, xf.origin.z) + face2 * (size.x * 0.5 + 0.08)
-			boxes.append([Transform3D(sb.scaled(Vector3(w, rng.randf_range(0.7, 1.1), 0.14)), at), Color(sign_cols[rng.randi() % sign_cols.size()])])
+			boxes.append([Transform3D(sb.scaled_local(Vector3(w, rng.randf_range(0.7, 1.1), 0.14)), at), Color(sign_cols[rng.randi() % sign_cols.size()])])
 	for pair in [[boxes, Paint.box(Vector3.ONE)], [tanks, Paint.cyl(1.0, 1.0, 1.0, 10)]]:
 		var arr: Array = pair[0]
 		if arr.is_empty():
@@ -958,7 +958,7 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 				# local -Z runs along the street, so width goes on Z and depth on X
 				var size := Vector3(depth, h, width)
 				var pos := Vector3(centre.x, h * 0.5, centre.z)
-				list.append([Transform3D(basis.scaled(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis, -left * side])
+				list.append([Transform3D(basis.scaled_local(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis, -left * side])
 				# stalls back onto the shopfronts, leaving the kerb side of the footpath for people
 				var kerb: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.5)
 				if style.stalls and rng.randf() < 0.55:
@@ -1049,9 +1049,9 @@ func _build_stalls(stalls: Array, d: Dictionary) -> void:
 		var p: Vector3 = s[0]
 		var basis: Basis = s[1]
 		var c: Color = colors[int(s[2]) % colors.size()]
-		mm.set_instance_transform(i * 2, Transform3D(basis.scaled(Vector3(2.2, 0.12, 3.2)), p + Vector3(0, 2.6, 0)))
+		mm.set_instance_transform(i * 2, Transform3D(basis.scaled_local(Vector3(2.2, 0.12, 3.2)), p + Vector3(0, 2.6, 0)))
 		mm.set_instance_color(i * 2, c)
-		mm.set_instance_transform(i * 2 + 1, Transform3D(basis.scaled(Vector3(1.0, 0.9, 2.6)), p + Vector3(0, 0.45, 0)))
+		mm.set_instance_transform(i * 2 + 1, Transform3D(basis.scaled_local(Vector3(1.0, 0.9, 2.6)), p + Vector3(0, 0.45, 0)))
 		_solid_box(counters, Vector3(1.0, 0.9, 2.6), Transform3D(basis, p + Vector3(0, 0.45, 0)))
 		mm.set_instance_color(i * 2 + 1, c.lerp(Color("#8a6a4a"), 0.6))
 	var mmi := MultiMeshInstance3D.new()
@@ -1096,8 +1096,24 @@ func _build_lakes() -> void:
 ## The land between and around the districts: Deccan granite boulders and
 ## scrub, so open ground reads as "not road" at a glance. Past the Outer Ring
 ## Road a ridge of big rocks with a solid wall behind it marks the city's edge.
+## Points on a unit sphere (poles plus three rings of eight) for rock hulls.
+static var _UNIT_SPHERE: PackedVector3Array = _make_unit_sphere()
+
+
+static func _make_unit_sphere() -> PackedVector3Array:
+	var out := PackedVector3Array([Vector3.UP, Vector3.DOWN])
+	for lat in [-0.6, 0.0, 0.6]:
+		var y: float = sin(lat)
+		var rr: float = cos(lat)
+		for i in 8:
+			var a: float = TAU * i / 8.0 + lat
+			out.append(Vector3(cos(a) * rr, y, sin(a) * rr))
+	return out
+
+
 func _build_outskirts() -> void:
 	var rocks := []    # [Transform3D, Color]
+	var walls := []    # Transform3D of each drawn stretch of the edge wall
 	var body := StaticBody3D.new()
 	body.name = "Outskirts"
 	add_child(body)
@@ -1134,12 +1150,17 @@ func _build_outskirts() -> void:
 			var sc := Vector3(r * rng.randf_range(0.9, 1.4), r * rng.randf_range(0.6, 1.0), r * rng.randf_range(0.9, 1.3))
 			var basis := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
 			var at := p + off + Vector3(0, sc.y * 0.35, 0)
-			rocks.append([Transform3D(basis.scaled(sc), at), greys[rng.randi() % greys.size()]])
+			rocks.append([Transform3D(basis.scaled_local(sc), at), greys[rng.randi() % greys.size()]])
 			if k == 0 or r > 1.8:
+				# the drawn rock is a squashed, turned sphere: give it the same
+				# shape, so there is no invisible bump above or beside it
 				var cs := CollisionShape3D.new()
-				var sp := SphereShape3D.new()
-				sp.radius = minf(sc.x, sc.z) * 0.9
-				cs.shape = sp
+				var hull := ConvexPolygonShape3D.new()
+				var hp := PackedVector3Array()
+				for u in _UNIT_SPHERE:
+					hp.append(basis * u)
+				hull.points = hp
+				cs.shape = hull
 				cs.position = at
 				body.add_child(cs)
 	# the city's edge: a rocky ridge and a wall just outside the ORR
@@ -1158,7 +1179,7 @@ func _build_outskirts() -> void:
 			var b := edge[(i + 1) % edge.size()]
 			var r := rng.randf_range(5.0, 9.0)
 			var sc := Vector3(r * 1.3, r * rng.randf_range(0.8, 1.3), r)
-			rocks.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(sc), a + Vector3(0, sc.y * 0.3, 0)), greys[rng.randi() % greys.size()].darkened(0.1)])
+			rocks.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(sc), a + Vector3(0, sc.y * 0.3, 0)), greys[rng.randi() % greys.size()].darkened(0.1)])
 			var seg := b - a
 			var len := seg.length()
 			if len < 0.1:
@@ -1169,6 +1190,20 @@ func _build_outskirts() -> void:
 			cs.shape = bs
 			cs.transform = Transform3D(Basis.looking_at(seg / len, Vector3.UP), (a + b) * 0.5 + Vector3(0, 4.0, 0))
 			body.add_child(cs)
+			# the wall is drawn too: an old rubble-stone city wall, not an invisible barrier
+			walls.append(cs.transform * Transform3D(Basis().scaled(bs.size), Vector3.ZERO))
+	if not walls.is_empty():
+		var wm := MultiMesh.new()
+		wm.transform_format = MultiMesh.TRANSFORM_3D
+		wm.mesh = Paint.box(Vector3.ONE)
+		wm.instance_count = walls.size()
+		for i in walls.size():
+			wm.set_instance_transform(i, walls[i])
+		var wmi := MultiMeshInstance3D.new()
+		wmi.name = "CityEdgeWall"
+		wmi.multimesh = wm
+		wmi.material_override = Paint.world(Color("#8a7f72"), 0.95)
+		add_child(wmi)
 	# chunk them so each patch fades out with distance on its own
 	var chunks := {}
 	for r in rocks:
@@ -1310,7 +1345,7 @@ func _build_furniture(items: Array) -> void:
 		var it: Array = items[i]
 		var size: Vector3 = it[0]
 		var basis: Basis = it[1]
-		mm.set_instance_transform(i, Transform3D(basis.scaled(size), it[2]))
+		mm.set_instance_transform(i, Transform3D(basis.scaled_local(size), it[2]))
 		mm.set_instance_color(i, it[3])
 		if it[2].y - size.y * 0.5 < 1.2:   # roofs are out of reach
 			_solid_box(body, size, Transform3D(basis, it[2]))
@@ -1347,13 +1382,24 @@ func _clear_roads(node: Node3D) -> void:
 	# hand-placed colliders (walls, towers) that now stand on a road
 	for body in node.find_children("*", "StaticBody3D", true, false):
 		for cs in body.get_children():
-			if not (cs is CollisionShape3D) or not ((cs as CollisionShape3D).shape is BoxShape3D):
+			if not (cs is CollisionShape3D):
+				continue
+			# the same test the drawn parts get above, so a part and its
+			# collider always go together (a lawn kerb on a junction used to
+			# lose its mesh but keep an invisible disc)
+			var size := Vector3.ZERO
+			var sh: Shape3D = (cs as CollisionShape3D).shape
+			if sh is BoxShape3D:
+				size = (sh as BoxShape3D).size
+			elif sh is CylinderShape3D:
+				var cy := sh as CylinderShape3D
+				size = Vector3(cy.radius * 2.0, cy.height, cy.radius * 2.0)
+			else:
 				continue
 			var cxf: Transform3D = root_xf * _rel_xf(cs, node)
-			var bs: BoxShape3D = cs.shape
-			if cxf.origin.y - bs.size.y * 0.5 > 1.4 or bs.size.y < 0.35:
+			if cxf.origin.y - size.y * 0.5 > 1.4 or cxf.origin.y + size.y * 0.5 < 0.5 or size.y < 0.35:
 				continue
-			if _box_on_road(cxf.origin, cxf.basis.orthonormalized(), bs.size, 0.4):
+			if _box_on_road(cxf.origin, cxf.basis.orthonormalized(), size, 0.4):
 				cs.free()
 
 

@@ -6,7 +6,7 @@ extends CanvasLayer
 var car: Vehicle
 var city: CityBuilder
 var minimap: Minimap
-var bigmap: Minimap
+var bigmap: CityMap   # the explorable full-screen map (M, or Pause > City map)
 var _cash: Label
 var _rank: Label
 var _clock: Label
@@ -232,10 +232,7 @@ func _ready() -> void:
 	UIKit.place(_fps, Control.PRESET_BOTTOM_RIGHT, Vector2(-80, -24), Vector2(70, 20))
 	root.add_child(_fps)
 	# full map overlay
-	bigmap = Minimap.new()
-	bigmap.full = true
-	bigmap.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bigmap.visible = false
+	bigmap = CityMap.new()
 	root.add_child(bigmap)
 	GameState.message.connect(toast)
 
@@ -600,8 +597,16 @@ func _process(delta: float) -> void:
 		_summary.modulate.a = clampf(_summary_t, 0.0, 1.0)
 		if _summary_t <= 0.0:
 			_summary.visible = false
-	if Input.is_action_just_pressed("map"):
-		bigmap.visible = not bigmap.visible
-	bigmap.markers = minimap.markers
-	bigmap.route = minimap.route
-	bigmap.route_color = minimap.route_color
+	if Input.is_action_just_pressed("map") and not bigmap.visible and not get_tree().paused and Engine.get_process_frames() - bigmap.closed_frame > 1:
+		open_map()
+	if bigmap.visible:
+		bigmap.map.markers = minimap.markers
+		bigmap.map.route = minimap.route
+		bigmap.map.route_color = minimap.route_color
+
+
+func open_map() -> void:
+	bigmap.map.markers = minimap.markers
+	bigmap.map.route = minimap.route
+	bigmap.map.route_color = minimap.route_color
+	bigmap.open()

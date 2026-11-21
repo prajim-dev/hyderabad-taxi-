@@ -37,6 +37,8 @@ Each run does the following before it builds anything. If any step fails, the ru
 | Functional tests (`tests/run_tests.tscn`) | The game data is consistent (10 districts, 30 rivals, 6 crews, 10 passenger types). Every story scene exists. The city builds with its road network and 21 services, and a cross-city route exists. All 30 race routes build. The taxi accelerates, stays on its wheels and stays on the road. A passenger hails, boards, rides and pays. Saves write and load. Sounds generate. |
 | Smoke run | The intro, main menu and city each run for 900 frames with no script errors. |
 | Performance budget (`tests/perf_check.tscn`) | An autopilot drives the taxi through traffic for 20 seconds. Game logic must take under 8 ms a frame (the median of about 19 one-second samples, so one cloud hiccup does not fail it), which leaves half of each 60 fps frame for drawing. Any frame over 50 ms counts as a stutter and fails the run. |
+| Map audit (`tests/map_audit.tscn`) | Drives through every district and fails on people inside walls, flipped or sunk cars, or props inside buildings. |
+| Invisible-wall audit (`tests/collider_audit.tscn`) | Every solid shape the taxi can hit sits inside something you can see, and a whole-map autopilot drive has no sudden stops or crashes against anything that isn't drawn. Runs with a real renderer (xvfb). |
 | Screenshots | The studio card, title, a story screen, five districts and night are captured to `test-report`, so you can glance at them before downloading. |
 
 What it cannot check: how the game looks and feels, touch controls, real graphics speed on our devices, sound quality and fun. That is what the checklists below are for.
@@ -106,7 +108,22 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 2c: Festivals, baraats, VIP convoys, Hinglish voices, more detail (current build)
+### Phase 3a: No invisible walls, explorable city map (current build)
+Get the build from the `phase3a/kerbs-and-ramzan` pull request's Actions run.
+
+Functionality
+- [ ] Drive around corners and along kerbs in several districts, especially the Old City, HITEC City and Secunderabad. The taxi only stops when it touches something you can see. Rotated buildings, stalls and benches now look exactly as big as they are solid.
+- [ ] Hop a kerb or drive over a bump: no crash sound, no damage, no "crash" on the ride safety score.
+- [ ] Jubilee Hills checkpost junction: no invisible bump in the road.
+- [ ] Drive to the edge of the city past the Outer Ring Road: a stone wall marks the edge instead of an invisible barrier. Big boulders stop the car only where you can see the rock.
+- [ ] Press M or choose Pause > City map. The game pauses. Drag to look around, scroll (or pinch on the phone) to zoom, and use the buttons on the right.
+- [ ] Tap or click near a road: a pink pin drops, a message confirms it, and when you close the map the GPS leads there. Clear waypoint removes it. Arriving clears it too.
+- [ ] Tap empty land far from roads: a message asks you to tap closer to a road.
+
+Performance
+- [ ] Laptop holds 30–45 fps and phone 60 (never below 30). The map opens instantly.
+
+### Phase 2c: Festivals, baraats, VIP convoys, Hinglish voices, more detail
 Get the build from the `phase2c/festivals` pull request's Actions run.
 
 Functionality

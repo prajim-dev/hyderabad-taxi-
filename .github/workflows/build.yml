@@ -53,6 +53,11 @@ jobs:
       - name: Performance budget (CPU time per frame in the city)
         run: ./godot --headless --path . res://tests/perf_check.tscn 2>&1 | tee perf.log; test "${PIPESTATUS[0]}" -eq 0
 
+      - name: Invisible-wall audit (every solid shape is drawn; no sudden stops on a whole-map drive)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils > /dev/null
+          xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/collider_audit.tscn 2>&1 | tee colliders.log; test "${PIPESTATUS[0]}" -eq 0; ! grep -E "SCRIPT ERROR|Parse Error" colliders.log
+
       - name: Screenshots of key scenes
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils > /dev/null

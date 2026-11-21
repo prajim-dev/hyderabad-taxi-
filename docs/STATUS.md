@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 3a: no invisible walls, explorable city map (branch `phase3a/kerbs-and-ramzan`, 2026-11-21)
+Prajim asked (10:02 PM IST) to make sure nothing unseen stops or stuns the taxi on kerbs or turns, and for a city map you can explore from the menu with a custom waypoint.
+- **Invisible walls:** rotated boxes were drawn with `Basis.scaled()` (world-axis scaling, so a turned building came out skewed) while their colliders used the real size and turn. About 1,400 buildings, stalls and benches had solid parts sticking out past what you see. All procedural placements now use `scaled_local()`.
+- Landmarks: stadium stand colliders now turn with the stands; tomb plinth and tomb get their own exact boxes; the checkpost lawn collider matches its mesh; `_clear_roads` now removes cylinder colliders together with their meshes (the Jubilee Hills checkpost junction had an invisible 0.8 m disc in the road).
+- Boulders use a hull of the drawn rock instead of an oversized sphere. The city-edge barrier past the ORR is now drawn as a stone wall.
+- Landing on the ground (kerb hop, bump) is no longer a crash; only sideways jolts over 6 m/s count when the only contact is the ground.
+- New `tests/collider_audit.tscn` (in CI, under xvfb): every solid shape must sit inside something drawn (0 of 15,926 fail), and a whole-map autopilot drive must have no sudden stops or crashes against anything undrawn.
+- **City map** (`scripts/ui/city_map.gd`): M or Pause > City map. Pauses the game; drag, wheel, pinch, keys or stick to pan and zoom; tap a road to drop a pin that becomes the GPS waypoint; clear, centre on taxi, legend toggle. Tests cover open, centre, zoom, pan, pick, clear and close.
+
 ## Fix: steady CI runs (branch `fix/map-audit-flakes`, 2026-11-21)
 Two earlier cloud runs failed on the map audit by chance: a traffic car left on its roof, and people who leapt or were knocked into a wall. Fixes:
 - Traffic cars on their side or roof for 2 s are set back on their wheels in their lane (through `_integrate_forces`, so physics keeps it).

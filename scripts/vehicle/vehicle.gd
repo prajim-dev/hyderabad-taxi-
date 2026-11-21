@@ -467,13 +467,21 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 
 func _detect_impact(_delta: float) -> void:
-	var dv := (linear_velocity - _prev_velocity).length()
+	var change := linear_velocity - _prev_velocity
+	var dv := change.length()
 	if dv > 4.0 and _crash_cooldown <= 0.0 and get_contact_count() > 0:
-		_crash_cooldown = 0.35
 		var other: Node = null
-		var bodies := get_colliding_bodies()
-		if bodies.size() > 0:
-			other = bodies[0]
+		for b in get_colliding_bodies():
+			if not String(b.name).begins_with("Ground"):
+				other = b
+				break
+		if other == null:
+			# only the ground: a landing off a kerb, a ramp or a bump is not a
+			# crash. Count just the sideways jolt, as a scrape would feel.
+			dv = Vector2(change.x, change.z).length()
+			if dv <= 6.0:
+				return
+		_crash_cooldown = 0.35
 		_impact(dv, other)
 
 
