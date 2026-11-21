@@ -16,7 +16,13 @@ Next
 - Prajim tests against the "Phase 1c" checklist in docs/TESTING.md.
 - Then Phase 2 work from PLAN: monsoon, festivals, baraats, VIP convoys, hand carts and cows, painted portraits, the OSM Old City slice.
 
-## Phase 1b: looks, sound and clearer roads (branch `phase1b/skins-realism`, 2026-11-21)
+## Fix: Q Dynamics logo in the intro (branch `fix/intro-logo`, 2026-11-21)
+- Prajim didn't see the logo on their devices. The logo was in the build, but the studio card ran on a clock that a slow first frame (3D set shaders compiling behind the card) could use up, and any click in the first seconds skipped it.
+- The intro clock now starts after the card has drawn, each step is capped at 50 ms, the 3D set stays hidden until the card ends, and the card can't be skipped for its first 2.5 s.
+- The main menu footer now carries a small Q Dynamics logo too.
+- New tests: the logo loads, survives a slow first frame, and an early click doesn't skip it.
+
+## Phase 1b: looks, sound and clearer roads (merged in PR 5, 2026-11-21)
 Done
 - Intro: the real Q Dynamics logo on a paper-white studio card.
 - Road edges: striped kerbs (black-and-yellow in the Old City and at Golconda, black-and-white in the cantonment) and paved footpaths along every street and arterial, opening at junctions and driveways. Each service pad has a paved driveway. Open ground is dry scrub with granite boulders, and a rock ridge with a wall past the ORR marks the city's edge.

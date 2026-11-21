@@ -15,9 +15,11 @@ var _press: Label
 var _black: ColorRect
 var _t := 0.0
 var _done := false
+var _frames := 0   # rendered frames; the clock waits until the card is really on screen
 
 const REVEAL_START := 5.0
 const REVEAL_LEN := 11.0
+const CARD_MIN := 2.5   # the studio card can't be skipped before this
 
 
 func _ready() -> void:
@@ -47,8 +49,8 @@ func _ready() -> void:
 	_press = _centred("Press any key", 20, Color(1, 1, 1, 0.8), 230)
 	for n in [_logo, _studio, _presents, _url, _title, _tagline, _press]:
 		n.modulate.a = 0.0
-	Audio.play("drum", -4.0)
-	Audio.music("theme")
+	# keep the 3D set out of the first frames so its shaders don't stall the card
+	_set.visible = false
 
 
 func _centred(text: String, size: int, col: Color, y: float, outline := true) -> Label:
@@ -60,7 +62,17 @@ func _centred(text: String, size: int, col: Color, y: float, outline := true) ->
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	# start the clock only once the card has drawn a few frames, and cap each
+	# step, so a slow first frame (shader compile, loading) can't eat the logo
+	_frames += 1
+	if _frames < 4:
+		return
+	if _frames == 4:
+		Audio.play("drum", -4.0)
+		Audio.music("theme")
+	_t += minf(delta, 0.05)
+	if _t > 4.0 and not _set.visible:
+		_set.visible = true
 	# the logo settles in with a gentle scale
 	var lk := clampf((_t - 0.2) / 1.2, 0.0, 1.0)
 	_logo.scale = Vector2.ONE * lerpf(0.86, 1.0, 1.0 - pow(1.0 - lk, 3.0))
@@ -101,11 +113,13 @@ func _fade(n: CanvasItem, t_in: float, t_out: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if _t < 0.5:
+	# the Q Dynamics card always gets its moment
+	if _t < CARD_MIN:
 		return
 	if (e is InputEventKey and e.pressed) or (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed) or (e is InputEventJoypadButton and e.pressed):
-		if _t < REVEAL_START + REVEAL_LEN - 1.0 and _t > 4.0:
+		if _t < REVEAL_START + REVEAL_LEN - 1.0:
 			_t = REVEAL_START + REVEAL_LEN - 1.0   # jump to the title
+			_set.visible = true
 		else:
 			_go()
 

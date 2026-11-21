@@ -543,6 +543,21 @@ func _ready() -> void:
 		await get_tree().process_frame
 	check(es._ready_ok and es._high.pitch_scale > 0.85 and es._high.volume_db > es._low.volume_db, "high revs bring in the high engine layer")
 	es.queue_free()
+	print("== intro logo")
+	var intro: Node = load("res://scenes/menus/intro.tscn").instantiate()
+	add_child(intro)
+	var logo: TextureRect = intro.get("_logo")
+	check(logo.texture != null and logo.texture.get_width() > 100, "Q Dynamics logo texture loads")
+	intro._process(6.0)   # a long stalled first frame must not use up the card
+	for i in 30:
+		intro._process(0.5)   # each step is capped, so 30 frames ≈ 1.4 s of card
+	check(logo.modulate.a > 0.9 and float(intro.get("_t")) < 2.0, "logo is showing after a slow first frame")
+	var tap := InputEventMouseButton.new()
+	tap.pressed = true
+	intro._input(tap)
+	check(not bool(intro.get("_done")) and float(intro.get("_t")) < 2.0, "an early click doesn't skip the studio card")
+	intro.set("_done", true)
+	intro.queue_free()
 	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
