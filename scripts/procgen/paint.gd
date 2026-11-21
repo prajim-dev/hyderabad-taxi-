@@ -1,5 +1,6 @@
 class_name Paint
-## Shared materials. Gouache for central characters, painted-realism PBR for the world.
+## Shared materials. gouache() is the lit model paint used for cars, people,
+## animals and props (the name is historical: it is physically lit now).
 
 static var _gouache := {}
 static var _world := {}

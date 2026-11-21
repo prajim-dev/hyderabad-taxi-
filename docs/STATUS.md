@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 2b: new 3D look, breakable carts, animals, musical streets (branch `phase2b/street-life`, 2026-11-21)
+Done
+- Glitches: the taxi's yellow pillars read as three stray lines, so they now take the body colour. Continuous particles (bonnet smoke, rain spray, nitro trail) drew a solid black disc for their first lifetime on the OpenGL fallback renderer; they now keep emitting and are shown or hidden instead. Dents are flush marks, not spheres poking out of the panels.
+- New look (Prajim asked for a more 3D style everywhere, same gameplay): the shared model shader is physically lit (smooth shading, real specular, clear-coat car paint, rim light) instead of flat colour bands. The post-process now does screen-space ambient occlusion, a light sharpen and grading; the brush filter and ink outlines are gone. Sun shadows and anti-aliasing on every quality preset (Low renders at 80% with FSR upscaling), AgX tonemapping, sky reflections, soft shadow penumbra, reflective glass, a contact shadow under every car and recessed windows with sills.
+- Breakable fruit carts: a hit at 18 km/h or more smashes the cart into loose planks, wheels and fruit (physics bodies on the props layer, cleared after ~12 s). The vendor is thrown, lies flat, gets up and shouts (spoken), the taxi pays ₹250 to ₹900, and nearby people react.
+- Bystanders: people near a smash or a knocked-down pedestrian stop, turn and shout; the one who was knocked over complains out loud on getting up. Voices match the person (gender, age) and never talk over each other.
+- Animals: stray dogs (most districts) doze by the kerb and chase a passing taxi barking; goats graze in the old quarters. Cows moo, goats bleat, dogs bark now and then near the taxi; a bump makes them cry out and bolt; the horn scatters them. New synthesised bark, bleat and yelp.
+- Musical ambience: each district's background is a soft tanpura drone and a few notes of the local raga under quieter street sounds, in the same key as the place's street tune (12 s loops, made on the audio worker thread).
+- Checks: functional tests, whole-map audit (0 problems), vehicle bench, compile check and smoke run pass locally. Local perf runs are noisy here (main measures 8.0 ms on this machine today); CI is the reference.
+
+Next
+- Prajim tests against the Phase 2b checklist in docs/TESTING.md.
+- Then the plan's next items: festivals (Bonalu, Ganesh, Ramzan nights), baraats, VIP convoys, painted portraits, the OSM Old City slice.
+
 ## Phase 2a: whole-map check, softer sound, lifelike people (branch `phase2a/monsoon-story`, 2026-11-21)
 Done
 - Whole-map audit (`tests/map_audit.tscn`, also in CI): the taxi drives every district on autopilot and the test fails on props inside walls, on the carriageway or floating, people inside walls, cars flipped or sunk, or a stuck taxi. Fixed 735 props on roads, 495 inside stalls and trees, and a pedestrian inside a stall.

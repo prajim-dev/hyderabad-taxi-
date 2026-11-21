@@ -106,7 +106,25 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 2a: Bigger city, monsoon, street life, lifelike people (current build)
+### Phase 2b: New 3D look, breakable carts, animals, musical streets (current build)
+Get the build from the `phase2b/street-life` pull request's Actions run.
+
+Functionality
+- [ ] The taxi no longer shows three yellow lines down its sides, and no black ball appears on the bonnet when it smokes or behind it when it throws spray in the rain.
+- [ ] Everything looks more solid: cars are glossy with reflections in the glass, buildings and cars cast shadows on every quality setting, corners and the ground under cars are darker, and edges are smooth.
+- [ ] Hit a fruit cart at 18 km/h or more: it breaks into planks, wheels and fruit that fly and settle, the vendor is thrown down, gets up and shouts at you (spoken), you pay for the cart and people nearby turn and shout. A slower bump still just spills fruit.
+- [ ] Knock someone over: they get up and complain out loud; people near them stop and shout too.
+- [ ] Cows moo, goats bleat and stray dogs bark now and then as you pass. Dogs chase the taxi barking for a few seconds. A honk scatters all of them; a bump makes them cry out and run off unhurt.
+- [ ] Each area has soft music in its background sound: harmonium in the bazaar, santoor by the lake and in HITEC City, sitar on the highways, shehnai at the fort, under the street noise.
+- [ ] Everything from Phase 2a still works the same: rides, fares, races, police, monsoon, garage, saving.
+
+Gameplay
+- [ ] Nothing about driving, fares or controls changed with the new look.
+
+Performance
+- [ ] Laptop holds 30–45 fps and phone 60 (never below 30). If the laptop struggles, set Quality to Low in Settings.
+
+### Phase 2a: Bigger city, monsoon, street life, lifelike people
 Get the build from the `phase2a/monsoon-story` pull request's Actions run.
 
 Functionality

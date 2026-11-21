@@ -5,7 +5,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 ## Core identity (never changes)
 - A driver's game first and a racing game second, in the spirit of the classic taxi-driver games. It is open world, with structured progress through levels and three difficulty levels (Easy, Medium, Hard).
 - The player never leaves the car. Out-of-car moments are painted story screens.
-- The world is the whole of Hyderabad. Gouache-painted central characters sit in a painted-realism world. Extra styles are fine only if gameplay doesn't suffer.
+- The world is the whole of Hyderabad. Everything uses one lit, stylised-3D look (Prajim switched from gouache on 2026-11-21). Gameplay never changes for the look.
 - Saving is an autosave plus 3 slots. Fuel and food are drive-in stops. Repairs happen at home or a garage. A totalled car restarts at the garage, hospital or safe house.
 
 ## Driving and physics
@@ -32,6 +32,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] Lifelike passengers and police: each passenger has a gender, an age and a mood that change how they talk, tip and sound; four named officers with their own manner; voices matched by gender and age, in Indian English where the device has it.
 - [~] The rest of Hyderabad. Done: Ameerpet · Punjagutta, Kukatpally · KPHB, Begumpet, Abids · Koti, Dilsukhnagar and Airport Road · Shamshabad, with their landmarks, roads, stops and hotspots (16 districts). Still to do: the OSM Old City slice, Uppal, LB Nagar, Mehdipatnam.
 - [x] Variety in road decor (autos, buses, bikes, hand carts, cows), shop fronts, signboards, buildings and cars for each district. Done: shop signboards, hoardings, rooftop tanks, tower crowns, knockable crates, matkas, drums, bins, cones and barricades. SUVs, vans, pickups, motorbikes with riders, varied bus and truck paint, 13 outfits on the pavements, cows that cross and move off for a honk, fruit carts pushed along the kerb.
+- [x] Prajim, 2026-11-21 evening: breakable carts with flying pieces and a complaining vendor; people react to hits; cows moo, more animals (stray dogs, goats); musical background per place; remove the stray lines on the car; higher render quality and a more 3D style everywhere with the same gameplay. Done in Phase 2b.
 - [~] Inventive extras of Claude's own. Done: hotspots by time of day, near-miss combos in rush mode, Abba's logbook, newcomers asking Sameer about the city, food parcels as treats for the next passenger, the air horn that parts traffic. Monsoon showers with wet roads, spray, thunder and rain fares. Still to do: the Ganesh and Bonalu festival processions blocking roads, a biryani rush hour, wedding baraats, and VIP convoys that close roads.
 
 ## Story
