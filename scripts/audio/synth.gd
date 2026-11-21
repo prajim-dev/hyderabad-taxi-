@@ -371,41 +371,108 @@ static func _fuel_pump(rng: RandomNumberGenerator) -> AudioStreamWAV:
 # ------------------------------------------------------------------ loops
 
 ## Ambience beds for each district style. Short loops; random one-shots layered on top by Audio.
+## The music in each place's background: [raga, root Hz, voice, notes per loop].
+## Roots match the street tunes for the same places, so ambience and music
+## sit in the same key when both play.
+const AMB_TUNE := {
+	"bazaar": ["bhairav", 146.83, "harmonium", 6], "lake": ["yaman", 130.81, "santoor", 9],
+	"railway": ["bilawal", 174.61, "sitar", 5], "upscale": ["yaman", 164.81, "santoor", 7],
+	"tech": ["bhupali", 110.0, "santoor", 10], "open_roads": ["bhupali", 116.54, "sitar", 5],
+	"fort": ["marwa", 130.81, "shehnai", 4], "night": ["malkauns", 123.47, "santoor", 6],
+	"rain": ["kafi", 138.59, "santoor", 5],
+}
+const AMB_SECONDS := 12.0
+
+
+## A place's background: the sounds of the street, kept low, over a soft
+## tanpura drone and a few unhurried notes of the local raga, so driving
+## through a district sounds like a place with its own music, not just noise.
 static func ambience_loop(kind: String) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kind)
-	var a := _buf(6.0)
+	var a := _buf(AMB_SECONDS)
 	match kind:
 		"bazaar":
-			_add_murmur(a, rng, 0.55, 650.0)
-			_add_traffic(a, rng, 0.45)
-		"lake":
-			_add_water(a, rng, 0.6)
-			_add_wind(a, rng, 0.3)
-		"railway":
-			_add_murmur(a, rng, 0.4, 500.0)
-			_add_hum(a, 50.0, 0.12)
-			_add_traffic(a, rng, 0.35)
-		"upscale":
-			_add_wind(a, rng, 0.2)
-			_add_traffic(a, rng, 0.2)
-		"tech":
-			_add_hum(a, 120.0, 0.1)
-			_add_traffic(a, rng, 0.5)
-			_add_murmur(a, rng, 0.2, 900.0)
-		"open_roads":
-			_add_wind(a, rng, 0.5)
+			_add_murmur(a, rng, 0.32, 650.0)
 			_add_traffic(a, rng, 0.25)
+		"lake":
+			_add_water(a, rng, 0.35)
+			_add_wind(a, rng, 0.15)
+		"railway":
+			_add_murmur(a, rng, 0.24, 500.0)
+			_add_hum(a, 50.0, 0.06)
+			_add_traffic(a, rng, 0.2)
+		"upscale":
+			_add_wind(a, rng, 0.12)
+			_add_traffic(a, rng, 0.12)
+		"tech":
+			_add_traffic(a, rng, 0.28)
+			_add_murmur(a, rng, 0.12, 900.0)
+		"open_roads":
+			_add_wind(a, rng, 0.3)
+			_add_traffic(a, rng, 0.15)
 		"fort":
-			_add_wind(a, rng, 0.55)
+			_add_wind(a, rng, 0.32)
 		"rain":
 			_add_rain(a, rng, 0.7)
 		"night":
 			_add_crickets(a, rng, 0.3)
-			_add_traffic(a, rng, 0.15)
+			_add_traffic(a, rng, 0.1)
 		_:
-			_add_traffic(a, rng, 0.4)
+			_add_traffic(a, rng, 0.3)
+	if AMB_TUNE.has(kind):
+		var tune: Array = AMB_TUNE[kind]
+		var music := _buf(AMB_SECONDS)
+		_add_tanpura(music, float(tune[1]))
+		_add_phrase(music, rng, RAGAS[tune[0]], float(tune[1]) * 2.0, String(tune[2]), int(tune[3]))
+		var gain := 0.35 if kind == "rain" else 0.6
+		for i in a.size():
+			a[i] += music[i] * gain
 	return _wav(_normalise(_seam(a), 0.45), true)
+
+
+## A soft tanpura: Pa, Sa, Sa, low Sa plucked in turn, each ringing with
+## the buzzing overtones that make the drone shimmer.
+static func _add_tanpura(a: PackedFloat32Array, root: float) -> void:
+	var strings := [root * 0.75, root, root, root * 0.5]
+	var step := 1.5
+	var t0 := 0.0
+	var k := 0
+	while t0 < AMB_SECONDS - 0.4:
+		var f: float = strings[k % 4]
+		var at := int(t0 * RATE)
+		var n := int(3.2 * RATE)
+		for i in n:
+			var t := float(i) / RATE
+			var x := TAU * f * t
+			var v := sin(x) + 0.55 * sin(2.0 * x) + 0.4 * sin(3.0 * x) + 0.22 * sin(4.0 * x) + 0.12 * sin(5.0 * x)
+			# wraps round: a string plucked near the end rings on into the start
+			a[(at + i) % a.size()] += v * exp(-t * 0.9) * clampf(t / 0.02, 0.0, 1.0) * 0.05
+		t0 += step
+		k += 1
+
+
+## A few unhurried notes of the raga, moving mostly by step, the way someone
+## practising on a balcony would. Notes stay clear of the loop's seam.
+static func _add_phrase(a: PackedFloat32Array, rng: RandomNumberGenerator, scale: Array, sa: float, voice: String, count: int) -> void:
+	var deg := 0
+	var t := rng.randf_range(0.4, 1.2)
+	var gap := (AMB_SECONDS - 2.4) / float(count)
+	for i in count:
+		deg = clampi(deg + [-2, -1, -1, 1, 1, 2, 0][rng.randi() % 7], -2, scale.size() + 2)
+		var oct := floori(float(deg) / scale.size())
+		var idx := posmod(deg, scale.size())
+		var f := sa * pow(2.0, float(oct) + float(scale[idx]) / 12.0)
+		var dur := gap * rng.randf_range(0.5, 0.9) if voice in ["harmonium", "shehnai"] else 0.4
+		var at := int(t * RATE)
+		if at < a.size():
+			_note(a, at, dur, f, voice)
+		t += gap * rng.randf_range(0.8, 1.15)
+		if t > AMB_SECONDS - 1.4:
+			break
+	# end the phrase on Sa: it resolves before the loop comes round
+	if t < AMB_SECONDS - 1.4:
+		_note(a, int(t * RATE), 0.6 if voice in ["harmonium", "shehnai"] else 0.4, sa, voice)
 
 
 static func _add_murmur(a: PackedFloat32Array, rng: RandomNumberGenerator, amp: float, centre: float) -> void:
