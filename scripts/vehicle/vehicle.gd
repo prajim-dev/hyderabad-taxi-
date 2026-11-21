@@ -24,6 +24,7 @@ var damage_enabled := true
 var damage_scale := 1.0         # races change this
 var abs_tc := false
 var hazards: RoadHazards = null  # road surface lookups (player and rivals)
+const MAX_SPEED_MS := 85.0          # 306 km/h: above any tuned car with nitro, stops physics flings
 var surface_grip := 1.0         # set by the world: dirt verges, wet roads
 var surface_roll := 0.0         # extra rolling resistance off the road
 var grip_boost := 1.0           # story race mode "superpowers"
@@ -453,6 +454,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.transform = _pending_xf
 		state.linear_velocity = Vector3.ZERO
 		state.angular_velocity = Vector3.ZERO
+	# safety net: a solver glitch (a body teleported into the car) must never
+	# fling it across the city. No car here goes faster than ~250 km/h.
+	if state.linear_velocity.length() > MAX_SPEED_MS:
+		state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED_MS)
+	if state.angular_velocity.length() > 12.0:
+		state.angular_velocity = state.angular_velocity.limit_length(12.0)
 
 
 func _detect_impact(_delta: float) -> void:

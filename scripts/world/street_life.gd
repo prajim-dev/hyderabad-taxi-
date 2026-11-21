@@ -118,9 +118,10 @@ func _spawn(kind: String) -> void:
 		a.body = _make_cow(rng)
 		a.side = side
 		a.state = "lie" if rng.randf() < 0.35 else "idle"
+		# place before entering the tree: moving a body into place afterwards
+		# reads as a huge kinematic shove to anything touching it
+		a.body.transform = Transform3D(Basis.looking_at(dir if rng.randf() < 0.5 else -dir, Vector3.UP), to_local(pos))
 		add_child(a.body)
-		a.body.global_position = pos
-		a.body.look_at(pos + (dir if rng.randf() < 0.5 else -dir), Vector3.UP)
 	else:
 		var pos := a_pt + left * maxf(1.0, half - 1.3)
 		if city.in_building(pos, 1.2):
@@ -128,9 +129,8 @@ func _spawn(kind: String) -> void:
 		a.body = _make_cart(rng)
 		a.state = "push"
 		a.speed = rng.randf_range(0.9, 1.3)
+		a.body.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), to_local(pos))
 		add_child(a.body)
-		a.body.global_position = pos
-		a.body.look_at(pos + dir, Vector3.UP)
 	a.body.set_meta("life", kind)
 	animals.append(a)
 

@@ -13,6 +13,7 @@ Done
 - The taxi wears its day: scrapes and dents appear on the panels as condition drops, the bonnet steams below 35% and smokes black when it's nearly gone, and a repair wipes it clean. Headlights throw real light from dusk and in heavy rain; brake lights flare when you brake. Cows now and then moo in the bazaar and fort soundscapes.
 - Modern story and chats: new lines for ten passenger types (UPI, metro, startups, placements, reels, coaching classes, hybrid work), rain lines, and the backstory crash moved from 1998 to 2007 so today is the present (Sameer 24, Ayesha 19, Vikram 39 all line up). The first shower brings back Sameer's memory of his father's last night.
 - Controls: a radial stick deadzone that still reaches full lock and is gentle near the centre, for steering and camera look. `tools/soak.sh` starts the city several times and calls each run PASS, HANG or CRASH (method from console-skill, MIT).
+- Physics safety net: a car can never go faster than 306 km/h or spin faster than 12 rad/s, so a solver glitch can't fling it across the city (seen once in CI). Cows and carts are placed before they enter the scene, so they never jump into place.
 
 Next
 - Prajim tests against the Phase 2a checklist in docs/TESTING.md.
