@@ -29,7 +29,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 ## Living city
 - [x] Pedestrians of varied types (office goers, students, vendors, burqa-clad shoppers, labourers, kids, elderly) who cross the road and dive out of the way. In races, a hit leaves a gouache paint splat with no gore. In taxi mode, it brings cops and a safety hit.
 - [x] Indian police: Hyderabad-style patrol jeeps and Interceptor cars in khaki uniforms. Heat builds from speeding, crashes and hitting people. Escape by breaking line of sight, or get caught and pay a challan.
-- [~] Variety in road decor (autos, buses, bikes, hand carts, cows), shop fronts, signboards, buildings and cars for each district. Done: shop signboards, hoardings, rooftop tanks, tower crowns, knockable crates, matkas, drums, bins, cones and barricades. Still to do: hand carts, cows, more car bodies.
+- [~] Variety in road decor (autos, buses, bikes, hand carts, cows), shop fronts, signboards, buildings and cars for each district. Done: shop signboards, hoardings, rooftop tanks, tower crowns, knockable crates, matkas, drums, bins, cones and barricades. SUVs, vans, pickups, motorbikes with riders, varied bus and truck paint, 13 outfits on the pavements. Still to do: hand carts, cows.
 - [~] Inventive extras of Claude's own. Done: hotspots by time of day, near-miss combos in rush mode, Abba's logbook, newcomers asking Sameer about the city, food parcels as treats for the next passenger, the air horn that parts traffic. Still to do: monsoon showers, the Ganesh and Bonalu festival processions blocking roads, a biryani rush hour, wedding baraats, and VIP convoys that close roads.
 
 ## Story
@@ -41,6 +41,10 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] First-drive hints that teach one thing at a time. Icons for actions such as ordering food, refuelling and repairing.
 
 ## Look and sound
+- [x] Clear boundaries between road and everything else: kerbs, footpaths, driveways, scrub and boulders off-road, a ridge at the city's edge. The taxi starts on a street.
+- [x] More skins: 14 paints, 6 liveries, number plates. More 3D life: birds, kites, bunting, swaying trees, dust.
+- [x] Engine sounds for every vehicle, tyre squeal and road roar; music that follows the moment (chase, rush, night, open road).
+- [x] Mouse look fixed and gentler.
 - [x] Better lighting, shadows, fog and 3D depth. Particles for dust, splashes, sparks and smoke. Skid marks and camera shake. (Particles, glows and beams now draw over the painted filter.)
 - [x] Richer sound effects. Hyderabadi music for each place: qawwali and dholak in the Old City, Deccani folk at Golconda, lounge in the hills, electronic in HITEC City.
 

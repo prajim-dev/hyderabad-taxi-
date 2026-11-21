@@ -28,6 +28,20 @@ const LANDMARK_OFFSET := {
 	"cyber_towers": [80, -40], "mindspace": [-120, 20], "stadium": [60, -90], "fd_towers": [60, -60],
 	"golconda_fort": [0, 140], "qutb_shahi_tombs": [-60, 60],
 }
+## Footpaths and kerbs per district style: [paving, kerb paint, striped kerb, footpath width].
+## Old City kerbs wear the black-and-yellow bands, cantonment ones black-and-white.
+const FOOTPATH := {
+	"heritage": ["#b9a68a", "#f2c230", true, 1.7],
+	"fort": ["#b49a78", "#f2c230", true, 1.7],
+	"colonial": ["#b8b1a4", "#f1eee6", true, 1.9],
+	"lakefront": ["#c4b9a6", "#f1eee6", true, 1.9],
+	"hills": ["#b3ad9c", "#d8d4c8", false, 1.8],
+	"tech": ["#a9a8a6", "#c8c6c0", false, 1.9],
+	"campus": ["#b0ab9c", "#c8c6c0", false, 1.9],
+	"arterial": ["#b5ada0", "#f2c230", true, 2.2],
+}
+const KERB_H := 0.14
+const WALK_H := 0.1
 const ROUNDABOUTS := {"charminar": [32.0, 14.0], "checkpost": [24.0, 12.0], "gulzar_houz": [14.0, 10.0]}
 
 var city := {}
@@ -47,6 +61,10 @@ const BCELL := 64.0
 var _road_mat: ShaderMaterial
 var _street_mat: ShaderMaterial
 var _building_mat: ShaderMaterial
+var _kerb_mat: ShaderMaterial
+var _street_segs := {}    # spatial hash of street and driveway segments, for kerb gaps
+var _art_segs := {}       # spatial hash of arterial segments
+var _paths := []          # [{pts, w, style, art}] roads that get kerbs
 var rng := RandomNumberGenerator.new()
 
 
@@ -66,6 +84,8 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	_street_mat.set_shader_parameter("asphalt", Color(0.3, 0.29, 0.29))
 	_building_mat = ShaderMaterial.new()
 	_building_mat.shader = load("res://shaders/building.gdshader")
+	_kerb_mat = ShaderMaterial.new()
+	_kerb_mat.shader = load("res://shaders/kerb.gdshader")
 
 	for d in city.districts:
 		var c := Vector3(float(d.center[0]) * S, 0, float(d.center[1]) * S)
@@ -98,6 +118,10 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	if stepped:
 		await get_tree().process_frame
 	_place_services()
+	progress.emit("Paving the footpaths", 0.5)
+	if stepped:
+		await get_tree().process_frame
+	_build_footpaths()
 	progress.emit("Raising the buildings", 0.55)
 	if stepped:
 		await get_tree().process_frame
@@ -114,6 +138,7 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	_build_landmarks()
 	_build_lakes()
 	_build_lamps()
+	_build_outskirts()
 	progress.emit("Digging the potholes", 0.95)
 	if stepped:
 		await get_tree().process_frame
@@ -218,12 +243,21 @@ func _build_ground() -> void:
 	add_child(ground)
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(9000, 9000)
-	Paint.part(self, pm, Paint.world(Color("#a89a7c"), 1.0), Vector3(-800, 0, 0))
+	var outer := Paint.part(self, pm, _ground_mat(Color("#9d9471"), 0.85), Vector3(-800, 0, 0))
+	outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for d in districts:
 		var st: Dictionary = STYLE.get(d.style, STYLE.colonial)
 		var disc := _disc_mesh(d.radius * 1.05, 40)
-		var mi := Paint.part(self, disc, Paint.world(Color(st.ground), 1.0), d.center + Vector3(0, 0.012, 0))
+		var mi := Paint.part(self, disc, _ground_mat(Color(st.ground), clampf(float(st.trees), 0.15, 0.8)), d.center + Vector3(0, 0.012, 0))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _ground_mat(base: Color, scrub: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/ground.gdshader")
+	m.set_shader_parameter("base", base)
+	m.set_shader_parameter("scrub", scrub)
+	return m
 
 
 func _disc_mesh(r: float, segs: int) -> ArrayMesh:
@@ -323,6 +357,11 @@ func _build_arterials() -> void:
 			ribbon(st, pts, width, 0.06, closed)
 			for i in pts.size() - (0 if closed else 1):
 				_add_blocker("road", pts[i], pts[(i + 1) % pts.size()], width * 0.5 + 2.5)
+				_hash_seg(_art_segs, pts[i], pts[(i + 1) % pts.size()], width, arterials.size())
+			var kp := pts.duplicate()
+			if closed:
+				kp.append(pts[0])
+			_paths.append({"pts": kp, "w": width, "style": "arterial", "art": arterials.size(), "d": ""})
 		var final := pts
 		if elevated > 0.0:
 			final = _elevate(pts, elevated)
@@ -416,6 +455,8 @@ func _build_roundabouts() -> void:
 			var a := TAU * i / 32.0
 			ring.append(c + Vector3(cos(a) * r, 0, sin(a) * r))
 		ribbon(st, ring, w, 0.065, true)
+		for i in ring.size():
+			_hash_seg(_art_segs, ring[i], ring[(i + 1) % ring.size()], w, 900)
 		var ids := net.add_polyline(ring, w, "", true)
 		# join the ring to nearby arterial points
 		for id in ids:
@@ -455,6 +496,10 @@ func _build_streets(d: Dictionary) -> Array:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for e in edges:
 		ribbon(st, e.pts, e.w, 0.045)
+		var own := 1000 + _paths.size()
+		for k in e.pts.size() - 1:
+			_hash_seg(_street_segs, e.pts[k], e.pts[k + 1], e.w, own)
+		_paths.append({"pts": e.pts, "w": e.w, "style": d.style, "art": own, "d": d.id})
 		var ids := net.add_polyline(e.pts, e.w, d.id)
 		e["ids"] = ids
 		var lim := 30 if d.style in ["heritage", "fort"] else 40
@@ -536,9 +581,125 @@ func _connect_arterials_to_streets() -> void:
 				net.connect_points(id, other)
 
 
+# ------------------------------------------------------------------ footpaths and kerbs
+
+const SEG_CELL := 32.0
+
+func _hash_seg(h: Dictionary, a: Vector3, b: Vector3, w: float, owner: int) -> void:
+	var item := [a, b, w * 0.5, owner]
+	var r := w * 0.5 + 16.0
+	for x in range(floori((minf(a.x, b.x) - r) / SEG_CELL), floori((maxf(a.x, b.x) + r) / SEG_CELL) + 1):
+		for z in range(floori((minf(a.z, b.z) - r) / SEG_CELL), floori((maxf(a.z, b.z) + r) / SEG_CELL) + 1):
+			var key := Vector2i(x, z)
+			if not h.has(key):
+				h[key] = []
+			h[key].append(item)
+
+
+## True where another road (or a driveway) meets this one, so the kerb opens.
+func _kerb_gap(q: Vector3, owner: int, margin: float) -> bool:
+	var key := Vector2i(floori(q.x / SEG_CELL), floori(q.z / SEG_CELL))
+	for h in [_art_segs, _street_segs]:
+		for it in h.get(key, []):
+			if int(it[3]) == owner:
+				continue
+			if _dist_seg_xz(q, it[0], it[1]) < float(it[2]) + margin:
+				return true
+	return false
+
+
+## Raised kerbs and paved footpaths on both sides of every street and
+## ground-level arterial, opening wherever another road or a driveway joins.
+## They make the drivable road stand out from the land around it. Visual only:
+## a taxi can still hop the kerb, as taxis do.
+func _build_footpaths() -> void:
+	var groups := {}   # district id -> SurfaceTool
+	for path in _paths:
+		var did: String = path.d
+		if not groups.has(did):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			groups[did] = st
+		_footpath(groups[did], path)
+	for did in groups:
+		var mi := MeshInstance3D.new()
+		mi.name = "Footpaths_" + (did if did != "" else "arterials")
+		mi.mesh = groups[did].commit()
+		mi.material_override = _kerb_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if did != "":
+			var d := _district_by_id(did)
+			mi.visibility_range_end = draw_distance * 0.8 + float(d.radius)
+		add_child(mi)
+
+
+func _footpath(st: SurfaceTool, path: Dictionary) -> void:
+	var fp: Array = FOOTPATH.get(path.style, FOOTPATH.colonial)
+	var pts := RoadNet.resample(path.pts, 3.0)
+	var n := pts.size()
+	if n < 2:
+		return
+	var half: float = float(path.w) * 0.5
+	var walk: float = fp[3]
+	var pave := Color(fp[0])
+	pave.a = 0.0
+	var kerb := Color(fp[1])
+	kerb.a = 1.0 if fp[2] else 0.5
+	var lefts := []
+	var along := [0.0]
+	for i in n:
+		var a := pts[maxi(i - 1, 0)]
+		var b := pts[mini(i + 1, n - 1)]
+		var t := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		lefts.append(Vector3(t.z, 0, -t.x))
+		if i > 0:
+			along.append(along[i - 1] + pts[i].distance_to(pts[i - 1]))
+	for side: float in [-1.0, 1.0]:
+		var run := []
+		for i in n + 1:
+			var open := true
+			if i < n:
+				var q: Vector3 = pts[i] + lefts[i] * side * (half + 0.5)
+				open = _kerb_gap(q, int(path.art), walk + 1.0)
+			if not open:
+				run.append(i)
+				continue
+			if run.size() >= 2:
+				# kerb stone: face towards the road, then the top
+				_strip(st, pts, lefts, along, run, side, half, half, 0.02, KERB_H, kerb, -side)
+				_strip(st, pts, lefts, along, run, side, half, half + 0.22, KERB_H, KERB_H, kerb, 0.0)
+				_strip(st, pts, lefts, along, run, side, half + 0.22, half + walk, WALK_H, WALK_H, pave, 0.0)
+				_strip(st, pts, lefts, along, run, side, half + walk, half + walk, 0.0, WALK_H, pave, side)
+			run = []
+
+
+## One strip along a run of samples, from lateral offset o0 at height y0 to
+## o1 at y1. face = 0 for a flat top, otherwise the side the face looks to.
+static func _strip(st: SurfaceTool, pts: PackedVector3Array, lefts: Array, along: Array, run: Array, side: float, o0: float, o1: float, y0: float, y1: float, col: Color, face: float) -> void:
+	for k in run.size() - 1:
+		var i0: int = run[k]
+		var i1: int = run[k + 1]
+		var l0: Vector3 = lefts[i0] * side
+		var l1: Vector3 = lefts[i1] * side
+		var a0 := pts[i0] + l0 * o0 + Vector3(0, y0, 0)
+		var b0 := pts[i0] + l0 * o1 + Vector3(0, y1, 0)
+		var a1 := pts[i1] + l1 * o0 + Vector3(0, y0, 0)
+		var b1 := pts[i1] + l1 * o1 + Vector3(0, y1, 0)
+		var nrm := Vector3.UP if face == 0.0 else (l0 * face / side).normalized()
+		st.set_normal(nrm)
+		st.set_color(col)
+		var v0: float = along[i0]
+		var v1: float = along[i1]
+		for v in [[a0, v0], [b0, v0], [b1, v1], [a0, v0], [b1, v1], [a1, v1]]:
+			st.set_uv(Vector2(0, v[1]))
+			st.add_vertex(v[0])
+
+
 # ------------------------------------------------------------------ services
 
 func _place_services() -> void:
+	var drive := SurfaceTool.new()
+	drive.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for s in city.services:
 		var d := _district_by_id(s.district)
 		if d.is_empty():
@@ -547,6 +708,7 @@ func _place_services() -> void:
 		var id := net.nearest(raw, 300.0)
 		var pos := raw
 		var facing := Vector3.FORWARD
+		var on_road := raw
 		if id >= 0:
 			var p := net.points[id]
 			var nbs := net.neighbours(id)
@@ -560,9 +722,22 @@ func _place_services() -> void:
 			pos = p + left * (net.widths[id] * 0.5 + 7.0)
 			pos.y = 0
 			facing = t
-		var entry := {"type": s.type, "name": s.name, "district": s.district, "pos": pos, "facing": facing, "food": s.get("food", "")}
+			# the left-hand lane beside the pad, where the taxi starts its day
+			on_road = p + left * net.widths[id] * 0.25
+			on_road.y = 0
+			# a paved driveway from the road onto the pad, with a gap in the kerb
+			var dw := PackedVector3Array([p + left * net.widths[id] * 0.4, pos])
+			ribbon(drive, dw, 9.0, 0.05)
+			_hash_seg(_street_segs, dw[0], dw[1], 9.0, 5000 + services.size())
+		var entry := {"type": s.type, "name": s.name, "district": s.district, "pos": pos, "facing": facing, "road": on_road, "food": s.get("food", "")}
 		services.append(entry)
 		_add_blocker("service", pos, pos, 13.0)
+	var mi := MeshInstance3D.new()
+	mi.name = "Driveways"
+	mi.mesh = drive.commit()
+	mi.material_override = _street_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func _district_by_id(id: String) -> Dictionary:
@@ -751,7 +926,10 @@ func _build_trees(trees: Array, d: Dictionary) -> void:
 		var cr := h * rng.randf_range(0.28, 0.4)
 		crown_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(cr, cr, cr)), p + Vector3(0, h * 0.7, 0)))
 		crown_mm.set_instance_color(i, Color.from_hsv(rng.randf_range(0.2, 0.3), rng.randf_range(0.35, 0.6), rng.randf_range(0.3, 0.5)))
-	for pair in [[trunk_mm, Paint.world(Color("#5a4636"))], [crown_mm, Paint.vertex_colored(1.0)]]:
+	var sway := ShaderMaterial.new()
+	sway.shader = preload("res://shaders/ambient.gdshader")
+	sway.set_shader_parameter("kind", 3)
+	for pair in [[trunk_mm, Paint.world(Color("#5a4636"))], [crown_mm, sway]]:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = pair[0]
 		mmi.material_override = pair[1]
@@ -813,6 +991,112 @@ func _build_lakes() -> void:
 			ring.append(l.center + Vector3(cos(a), 0, sin(a)) * (l.radius + 3.0))
 		ribbon(st, ring, 6.0, 0.04, true)
 		Paint.part(self, st.commit(), Paint.world(Color("#b9ac94"), 1.0), Vector3.ZERO)
+
+
+## The land between and around the districts: Deccan granite boulders and
+## scrub, so open ground reads as "not road" at a glance. Past the Outer Ring
+## Road a ridge of big rocks with a solid wall behind it marks the city's edge.
+func _build_outskirts() -> void:
+	var rocks := []    # [Transform3D, Color]
+	var body := StaticBody3D.new()
+	body.name = "Outskirts"
+	add_child(body)
+	var greys := [Color("#8d8479"), Color("#a0948a"), Color("#7b736c"), Color("#9a8676"), Color("#b0a597")]
+	var orr := {}
+	for a in arterials:
+		if a.id == "orr":
+			orr = a
+	# scattered boulder heaps on open ground
+	var lo := Vector2(-3400, -1900)
+	var hi := Vector2(1800, 1900)
+	var placed := 0
+	var tries := 0
+	while placed < 1400 and tries < 12000:
+		tries += 1
+		var p := Vector3(rng.randf_range(lo.x, hi.x), 0, rng.randf_range(lo.y, hi.y))
+		var inside_district := false
+		for d in districts:
+			if Vector2(p.x - d.center.x, p.z - d.center.z).length() < float(d.radius) * 1.08:
+				inside_district = true
+				break
+		if inside_district or in_lake(p) or _blocked(p, 10.0) or _near_road(p, 14.0):
+			continue
+		placed += 1
+		var n := rng.randi_range(2, 6)
+		if rng.randf() < 0.35:
+			# a scrub bush instead of rocks
+			var bs := rng.randf_range(1.2, 2.6)
+			rocks.append([Transform3D(Basis().scaled(Vector3(bs, bs * 0.7, bs)), p + Vector3(0, bs * 0.4, 0)), Color.from_hsv(rng.randf_range(0.17, 0.25), 0.45, rng.randf_range(0.32, 0.45))])
+			continue
+		for k in n:
+			var r := rng.randf_range(1.5, 4.5) * (2.0 if k == 0 else 1.0)
+			var off := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * r * 1.4 * float(k > 0)
+			var sc := Vector3(r * rng.randf_range(0.9, 1.4), r * rng.randf_range(0.6, 1.0), r * rng.randf_range(0.9, 1.3))
+			var basis := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
+			var at := p + off + Vector3(0, sc.y * 0.35, 0)
+			rocks.append([Transform3D(basis.scaled(sc), at), greys[rng.randi() % greys.size()]])
+			if k == 0:
+				var cs := CollisionShape3D.new()
+				var sp := SphereShape3D.new()
+				sp.radius = minf(sc.x, sc.z) * 0.9
+				cs.shape = sp
+				cs.position = at
+				body.add_child(cs)
+	# the city's edge: a rocky ridge and a wall just outside the ORR
+	if not orr.is_empty():
+		var pts: PackedVector3Array = RoadNet.resample(orr.pts, 10.0)
+		var c := Vector3.ZERO
+		for q in pts:
+			c += q
+		c /= pts.size()
+		var edge := PackedVector3Array()
+		for q in pts:
+			var out := Vector3(q.x - c.x, 0, q.z - c.z).normalized()
+			edge.append(q + out * (float(orr.width) * 0.5 + 70.0))
+		for i in edge.size():
+			var a := edge[i]
+			var b := edge[(i + 1) % edge.size()]
+			var r := rng.randf_range(5.0, 9.0)
+			var sc := Vector3(r * 1.3, r * rng.randf_range(0.8, 1.3), r)
+			rocks.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(sc), a + Vector3(0, sc.y * 0.3, 0)), greys[rng.randi() % greys.size()].darkened(0.1)])
+			var seg := b - a
+			var len := seg.length()
+			if len < 0.1:
+				continue
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(4.0, 8.0, len + 2.0)
+			cs.shape = bs
+			cs.transform = Transform3D(Basis.looking_at(seg / len, Vector3.UP), (a + b) * 0.5 + Vector3(0, 4.0, 0))
+			body.add_child(cs)
+	# chunk them so each patch fades out with distance on its own
+	var chunks := {}
+	for r in rocks:
+		var o: Vector3 = r[0].origin
+		var key := Vector2i(floori(o.x / 400.0), floori(o.z / 400.0))
+		if not chunks.has(key):
+			chunks[key] = []
+		chunks[key].append(r)
+	for key in chunks:
+		var list: Array = chunks[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = Paint.sphere(1.0, 2.0, 7)
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i][0])
+			mm.set_instance_color(i, list[i][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Boulders_%d_%d" % [key.x, key.y]
+		mmi.multimesh = mm
+		mmi.material_override = Paint.vertex_colored(0.95)
+		mmi.visibility_range_end = draw_distance + 300.0
+		add_child(mmi)
+
+
+func _near_road(p: Vector3, margin: float) -> bool:
+	return _kerb_gap(p, -99, margin)
 
 
 func _build_lamps() -> void:

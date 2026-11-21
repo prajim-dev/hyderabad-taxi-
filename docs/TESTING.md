@@ -106,7 +106,31 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 1: Safety, realism and a living city (current build)
+### Phase 1b: Looks, sound and clearer roads (current build)
+Get the build from the `phase1b/skins-realism` pull request's Actions run.
+
+Functionality
+- [ ] Intro shows the real Q Dynamics logo on a white card.
+- [ ] New game: the taxi starts on a street in the Old City, facing along it, with home's driveway beside you.
+- [ ] Streets have raised kerbs and paved footpaths (black-and-yellow kerbs in the Old City). The kerbs open at junctions and driveways. Off the road is scrub with boulders; the boulders block you.
+- [ ] Drive out past the Outer Ring Road: a rock ridge and wall stop you at the city's edge.
+- [ ] Mouse look turns the camera smoothly, a little slower than before. It works on a touchscreen laptop too. If the mouse is free (after a menu), hold the right button to look.
+- [ ] Look up: pigeons circle the landmarks, kites fly over the Old City, bunting hangs across bazaar lanes, trees sway.
+- [ ] Garage: the paint shop has 14 colours; "Livery and decals" adds checks, stripes, flames, kites, gold trim or hazard bands. The taxi has yellow number plates.
+- [ ] Traffic includes SUVs, vans, pickups and motorbikes; buses and trucks come in several colours. People wear saris, salwar kameez, sherwanis, hoodies and more.
+- [ ] Engine: the taxi's engine idles, revs up with the throttle and drops at each gear change; autos putt-putt, buses rumble, bikes buzz as they pass. Tyres squeal in handbrake turns. Big crashes crunch with glass.
+- [ ] Music: a police chase switches to a fast chase tune; rush mode to an upbeat brass tune; after 9 PM a slow night raga; the open road between districts its own tune.
+- [ ] The sky has drifting clouds by day and stars at night.
+- [ ] The line at the top always says where the blue arrows lead. Few pop-ups at the start; tips sit near the top, not over the taxi.
+
+Gameplay
+- [ ] It is easy to tell the road from everything else at a glance.
+- [ ] The engine and music make the drive feel alive without getting tiring.
+
+Performance
+- [ ] Laptop holds 30–45 fps in the Old City with traffic and the new sky; phone holds 60 on Medium (never below 30).
+
+### Phase 1: Safety, realism and a living city
 Get the build from the `phase1/safety-realism` pull request's Actions run. Start a new game on Medium, then try Easy and Hard later.
 
 Functionality

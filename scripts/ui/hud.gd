@@ -172,7 +172,8 @@ func _ready() -> void:
 	root.add_child(_guide)
 	# first-drive tip card, above the prompt
 	_hint = UIKit.panel(0.86)
-	UIKit.place(_hint, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -270), Vector2(600, 90))
+	# under the place banner, clear of the taxi in the middle of the screen
+	UIKit.place(_hint, Control.PRESET_CENTER_TOP, Vector2(-300, 136), Vector2(600, 90))
 	_hint.visible = false
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_hint)
@@ -243,8 +244,11 @@ func toast(text: String, kind := "info") -> void:
 	l.custom_minimum_size.x = 400
 	l.size.x = 400
 	_toasts.add_child(l)
-	if _toasts.get_child_count() > 6:
-		_toasts.get_child(0).queue_free()
+	# at most three lines at once, newest last: older ones make way
+	while _toasts.get_child_count() > 3:
+		var old := _toasts.get_child(0)
+		_toasts.remove_child(old)
+		old.queue_free()
 	var tw := l.create_tween()
 	tw.tween_interval(3.5)
 	tw.tween_property(l, "modulate:a", 0.0, 0.8)

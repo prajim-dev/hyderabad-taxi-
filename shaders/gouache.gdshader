@@ -30,6 +30,11 @@ void fragment() {
 	// brush-stroke variation across the surface
 	float n = noise(world_pos.xz * 3.0 + world_pos.y * 2.0) * 0.6 + noise(world_pos.xy * 9.0) * 0.4;
 	ALBEDO = base_color.rgb * (1.0 - grain + grain * 2.0 * n);
+	// a painted clear-coat: glossy panels pick up the warm sky at grazing angles
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	vec3 sky_tint = mix(vec3(0.55, 0.5, 0.45), vec3(0.85, 0.9, 1.0), clamp(wn.y * 0.5 + 0.5, 0.0, 1.0));
+	ALBEDO = mix(ALBEDO, sky_tint, fres * gloss * 0.45);
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 }
@@ -44,7 +49,7 @@ void light() {
 	DIFFUSE_LIGHT += ALBEDO * lit * LIGHT_COLOR / PI * 1.6;
 	// a painted highlight blob rather than a physical specular
 	vec3 h = normalize(LIGHT + VIEW);
-	float spec = smoothstep(0.92, 0.97, dot(NORMAL, h)) * gloss;
+	float spec = smoothstep(0.92, 0.97, dot(NORMAL, h)) * gloss + smoothstep(0.7, 0.95, dot(NORMAL, h)) * gloss * 0.12;
 	SPECULAR_LIGHT += vec3(spec) * LIGHT_COLOR * ATTENUATION;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * rim_strength;
 	DIFFUSE_LIGHT += rim_color.rgb * rim * 0.25 * ATTENUATION;

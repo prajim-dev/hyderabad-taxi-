@@ -1,32 +1,452 @@
 {
  "_note": "Passers-by on Hyderabad's streets. 'districts' weights how common each type is by district style. Colours are gouache palettes the figure builder picks from. 'shout' lines play when the taxi comes too close.",
  "types": {
-  "office_goer": {"label": "Office goer", "speed": 1.45, "scale": 1.0, "top": ["#e9e4d8", "#9fb7d0", "#c9d6c0", "#f1e3c6"], "bottom": ["#2c2f3a", "#55504a", "#3a4a5c"], "skin": ["#a87452", "#8c5c3e", "#c48c64"], "extra": "bag", "dodge": 0.75,
-   "weights": {"tech": 3.0, "colonial": 1.5, "lakefront": 1.2, "heritage": 0.6, "default": 1.0},
-   "shout": ["Arre! I'm late enough already!", "Watch it, I have a client call!", "Bhai, zebra crossing hai!"]},
-  "student": {"label": "Student", "speed": 1.6, "scale": 0.95, "top": ["#e8513a", "#3e6fc4", "#4f9d4a", "#f2c230", "#26232e"], "bottom": ["#2f4f7a", "#3a3240"], "skin": ["#a87452", "#c48c64", "#8c5c3e"], "extra": "backpack", "dodge": 0.85,
-   "weights": {"campus": 4.0, "tech": 1.2, "lakefront": 1.0, "default": 0.8},
-   "shout": ["Bro, chill!", "Exams are scary, you're scarier!", "Arey, Ola wala bhi itna fast nahi chalata!"]},
-  "vendor": {"label": "Fruit vendor", "speed": 1.0, "scale": 1.0, "top": ["#f1e3c6", "#d9c7a2", "#c26b3f"], "bottom": ["#e9e4d8", "#7a6a55"], "skin": ["#8c5c3e", "#6e4630"], "extra": "basket", "dodge": 0.55,
-   "weights": {"heritage": 3.0, "fort": 1.5, "colonial": 1.5, "default": 1.0},
-   "shout": ["My mangoes! Arre, my mangoes!", "Kya hai, andha hai kya?", "Slowly! Tomatoes are forty rupees a kilo!"]},
-  "burqa_shopper": {"label": "Shopper", "speed": 1.2, "scale": 0.98, "top": ["#1d1a24", "#24202c"], "bottom": ["#1d1a24"], "skin": ["#a87452", "#c48c64"], "extra": "robe", "dodge": 0.7,
-   "weights": {"heritage": 3.5, "fort": 1.2, "default": 0.5},
-   "shout": ["Ya Allah, dekh ke!", "Laad Bazaar is that way, not under your wheels!", "Tauba tauba, these taxi drivers!"]},
-  "labourer": {"label": "Labourer", "speed": 1.25, "scale": 1.0, "top": ["#c9c2b0", "#9a8c78", "#5a6b4a"], "bottom": ["#3e6fc4", "#4f9d4a", "#8a2f2f"], "skin": ["#6e4630", "#8c5c3e"], "extra": "lungi", "dodge": 0.65,
-   "weights": {"tech": 1.0, "hills": 2.0, "fort": 1.5, "default": 1.0},
-   "shout": ["Oye! Arre baap re!", "Dhyan se, bhai!", "I carry cement all day, don't flatten me now!"]},
-  "elderly": {"label": "Elderly walker", "speed": 0.8, "scale": 0.93, "top": ["#f4f1ea", "#e9e4d8"], "bottom": ["#f4f1ea", "#c9c2b0"], "skin": ["#a87452", "#8c5c3e"], "extra": "stick", "dodge": 0.35,
-   "weights": {"heritage": 1.5, "colonial": 2.0, "lakefront": 1.5, "default": 1.0},
-   "shout": ["In my day, Ambassadors stopped for people!", "Beta, slowly!", "Haaye, my knees!"]},
-  "kid": {"label": "Kid", "speed": 1.9, "scale": 0.62, "top": ["#e8513a", "#f2c230", "#3e6fc4", "#c9408f"], "bottom": ["#2f4f7a", "#26232e"], "skin": ["#a87452", "#c48c64"], "extra": "", "dodge": 0.6,
-   "weights": {"heritage": 1.5, "colonial": 1.5, "campus": 0.5, "default": 1.0},
-   "shout": ["Taxi uncle is crazy!", "Ammi! Ammi!", "Hehe, missed me!"]},
-  "sari_woman": {"label": "Woman in a sari", "speed": 1.2, "scale": 0.96, "top": ["#c9408f", "#e8513a", "#2f8f8a", "#f2c230", "#7b4fa0"], "bottom": ["#c9408f", "#e8513a", "#2f8f8a", "#f2c230", "#7b4fa0"], "skin": ["#a87452", "#8c5c3e", "#c48c64"], "extra": "sari", "dodge": 0.7,
-   "weights": {"colonial": 2.0, "heritage": 1.5, "lakefront": 1.5, "default": 1.2},
-   "shout": ["Aiyo! Kya kar rahe ho?", "I'm calling your owner!", "Look where you drive!"]},
-  "tourist": {"label": "Tourist", "speed": 1.1, "scale": 1.04, "top": ["#f2c230", "#9fb7d0", "#e9e4d8", "#4f9d4a"], "bottom": ["#c9c2b0", "#9a8c78"], "skin": ["#e8c2a0", "#c48c64", "#6e4630"], "extra": "hat", "dodge": 0.5,
-   "weights": {"heritage": 1.5, "fort": 3.0, "lakefront": 2.0, "default": 0.3},
-   "shout": ["Whoa! Is this normal here?!", "Incredible India, incredible driving!", "I just wanted a photo of the Charminar!"]}
+  "office_goer": {
+   "label": "Office goer",
+   "speed": 1.45,
+   "scale": 1.0,
+   "top": [
+    "#e9e4d8",
+    "#9fb7d0",
+    "#c9d6c0",
+    "#f1e3c6",
+    "#f4f1ea",
+    "#e3c9d8",
+    "#d8e3f0"
+   ],
+   "bottom": [
+    "#2c2f3a",
+    "#55504a",
+    "#3a4a5c"
+   ],
+   "skin": [
+    "#a87452",
+    "#8c5c3e",
+    "#c48c64"
+   ],
+   "extra": "bag",
+   "dodge": 0.75,
+   "weights": {
+    "tech": 3.0,
+    "colonial": 1.5,
+    "lakefront": 1.2,
+    "heritage": 0.6,
+    "default": 1.0
+   },
+   "shout": [
+    "Arre! I'm late enough already!",
+    "Watch it, I have a client call!",
+    "Bhai, zebra crossing hai!"
+   ]
+  },
+  "student": {
+   "label": "Student",
+   "speed": 1.6,
+   "scale": 0.95,
+   "top": [
+    "#e8513a",
+    "#3e6fc4",
+    "#4f9d4a",
+    "#f2c230",
+    "#26232e"
+   ],
+   "bottom": [
+    "#2f4f7a",
+    "#3a3240"
+   ],
+   "skin": [
+    "#a87452",
+    "#c48c64",
+    "#8c5c3e"
+   ],
+   "extra": "backpack",
+   "dodge": 0.85,
+   "weights": {
+    "campus": 4.0,
+    "tech": 1.2,
+    "lakefront": 1.0,
+    "default": 0.8
+   },
+   "shout": [
+    "Bro, chill!",
+    "Exams are scary, you're scarier!",
+    "Arey, Ola wala bhi itna fast nahi chalata!"
+   ]
+  },
+  "vendor": {
+   "label": "Fruit vendor",
+   "speed": 1.0,
+   "scale": 1.0,
+   "top": [
+    "#f1e3c6",
+    "#d9c7a2",
+    "#c26b3f"
+   ],
+   "bottom": [
+    "#e9e4d8",
+    "#7a6a55"
+   ],
+   "skin": [
+    "#8c5c3e",
+    "#6e4630"
+   ],
+   "extra": "basket",
+   "dodge": 0.55,
+   "weights": {
+    "heritage": 3.0,
+    "fort": 1.5,
+    "colonial": 1.5,
+    "default": 1.0
+   },
+   "shout": [
+    "My mangoes! Arre, my mangoes!",
+    "Kya hai, andha hai kya?",
+    "Slowly! Tomatoes are forty rupees a kilo!"
+   ]
+  },
+  "burqa_shopper": {
+   "label": "Shopper",
+   "speed": 1.2,
+   "scale": 0.98,
+   "top": [
+    "#1d1a24",
+    "#24202c"
+   ],
+   "bottom": [
+    "#1d1a24"
+   ],
+   "skin": [
+    "#a87452",
+    "#c48c64"
+   ],
+   "extra": "robe",
+   "dodge": 0.7,
+   "weights": {
+    "heritage": 3.5,
+    "fort": 1.2,
+    "default": 0.5
+   },
+   "shout": [
+    "Ya Allah, dekh ke!",
+    "Laad Bazaar is that way, not under your wheels!",
+    "Tauba tauba, these taxi drivers!"
+   ]
+  },
+  "labourer": {
+   "label": "Labourer",
+   "speed": 1.25,
+   "scale": 1.0,
+   "top": [
+    "#c9c2b0",
+    "#9a8c78",
+    "#5a6b4a"
+   ],
+   "bottom": [
+    "#3e6fc4",
+    "#4f9d4a",
+    "#8a2f2f"
+   ],
+   "skin": [
+    "#6e4630",
+    "#8c5c3e"
+   ],
+   "extra": "lungi",
+   "dodge": 0.65,
+   "weights": {
+    "tech": 1.0,
+    "hills": 2.0,
+    "fort": 1.5,
+    "default": 1.0
+   },
+   "shout": [
+    "Oye! Arre baap re!",
+    "Dhyan se, bhai!",
+    "I carry cement all day, don't flatten me now!"
+   ]
+  },
+  "elderly": {
+   "label": "Elderly walker",
+   "speed": 0.8,
+   "scale": 0.93,
+   "top": [
+    "#f4f1ea",
+    "#e9e4d8"
+   ],
+   "bottom": [
+    "#f4f1ea",
+    "#c9c2b0"
+   ],
+   "skin": [
+    "#a87452",
+    "#8c5c3e"
+   ],
+   "extra": "stick",
+   "dodge": 0.35,
+   "weights": {
+    "heritage": 1.5,
+    "colonial": 2.0,
+    "lakefront": 1.5,
+    "default": 1.0
+   },
+   "shout": [
+    "In my day, Ambassadors stopped for people!",
+    "Beta, slowly!",
+    "Haaye, my knees!"
+   ]
+  },
+  "kid": {
+   "label": "Kid",
+   "speed": 1.9,
+   "scale": 0.62,
+   "top": [
+    "#e8513a",
+    "#f2c230",
+    "#3e6fc4",
+    "#c9408f",
+    "#4f9d4a"
+   ],
+   "bottom": [
+    "#2f4f7a",
+    "#26232e"
+   ],
+   "skin": [
+    "#a87452",
+    "#c48c64"
+   ],
+   "extra": "",
+   "dodge": 0.6,
+   "weights": {
+    "heritage": 1.5,
+    "colonial": 1.5,
+    "campus": 0.5,
+    "default": 1.0
+   },
+   "shout": [
+    "Taxi uncle is crazy!",
+    "Ammi! Ammi!",
+    "Hehe, missed me!"
+   ]
+  },
+  "sari_woman": {
+   "label": "Woman in a sari",
+   "speed": 1.2,
+   "scale": 0.96,
+   "top": [
+    "#c9408f",
+    "#e8513a",
+    "#2f8f8a",
+    "#f2c230",
+    "#7b4fa0",
+    "#e8813a",
+    "#d4a640"
+   ],
+   "bottom": [
+    "#c9408f",
+    "#e8513a",
+    "#2f8f8a",
+    "#f2c230",
+    "#7b4fa0"
+   ],
+   "skin": [
+    "#a87452",
+    "#8c5c3e",
+    "#c48c64"
+   ],
+   "extra": "sari",
+   "dodge": 0.7,
+   "weights": {
+    "colonial": 2.0,
+    "heritage": 1.5,
+    "lakefront": 1.5,
+    "default": 1.2
+   },
+   "shout": [
+    "Aiyo! Kya kar rahe ho?",
+    "I'm calling your owner!",
+    "Look where you drive!"
+   ]
+  },
+  "tourist": {
+   "label": "Tourist",
+   "speed": 1.1,
+   "scale": 1.04,
+   "top": [
+    "#f2c230",
+    "#9fb7d0",
+    "#e9e4d8",
+    "#4f9d4a"
+   ],
+   "bottom": [
+    "#c9c2b0",
+    "#9a8c78"
+   ],
+   "skin": [
+    "#e8c2a0",
+    "#c48c64",
+    "#6e4630"
+   ],
+   "extra": "hat",
+   "dodge": 0.5,
+   "weights": {
+    "heritage": 1.5,
+    "fort": 3.0,
+    "lakefront": 2.0,
+    "default": 0.3
+   },
+   "shout": [
+    "Whoa! Is this normal here?!",
+    "Incredible India, incredible driving!",
+    "I just wanted a photo of the Charminar!"
+   ]
+  },
+  "salwar_woman": {
+   "label": "Woman in salwar kameez",
+   "speed": 1.25,
+   "scale": 0.97,
+   "top": [
+    "#c9408f",
+    "#2f8f8a",
+    "#e8813a",
+    "#7b4fa0",
+    "#e48aa8",
+    "#4f9d4a"
+   ],
+   "bottom": [
+    "#f4f1ea",
+    "#e9d8a6",
+    "#2c2f3a"
+   ],
+   "skin": [
+    "#a87452",
+    "#c48c64",
+    "#8c5c3e"
+   ],
+   "accent": [
+    "#f2c230",
+    "#f4f1ea",
+    "#e8513a",
+    "#3e6fc4"
+   ],
+   "extra": "salwar",
+   "dodge": 0.7,
+   "weights": {
+    "heritage": 1.5,
+    "colonial": 1.5,
+    "lakefront": 1.5,
+    "tech": 1.0,
+    "campus": 1.2,
+    "default": 1.2
+   },
+   "shout": [
+    "Arre, careful! There are people here!",
+    "Bhaiya, slowly please!",
+    "My dupatta nearly went under your wheel!"
+   ]
+  },
+  "sherwani_elder": {
+   "label": "Gentleman in a sherwani",
+   "speed": 0.95,
+   "scale": 1.0,
+   "top": [
+    "#e9e4d8",
+    "#2f4f3a",
+    "#26232e",
+    "#8a6a4a"
+   ],
+   "bottom": [
+    "#f4f1ea",
+    "#e9e4d8"
+   ],
+   "skin": [
+    "#a87452",
+    "#8c5c3e"
+   ],
+   "extra": "sherwani",
+   "dodge": 0.45,
+   "weights": {
+    "heritage": 2.5,
+    "fort": 1.5,
+    "colonial": 0.8,
+    "default": 0.6
+   },
+   "shout": [
+    "Miyan, aahista! Slowly!",
+    "Tameez se chalao, bhai!",
+    "In my day taxis honked first!"
+   ]
+  },
+  "chai_boy": {
+   "label": "Chai boy",
+   "speed": 1.5,
+   "scale": 0.9,
+   "top": [
+    "#f1e3c6",
+    "#c26b3f",
+    "#9fb7d0"
+   ],
+   "bottom": [
+    "#55504a",
+    "#2c2f3a"
+   ],
+   "skin": [
+    "#8c5c3e",
+    "#6e4630"
+   ],
+   "extra": "kettle",
+   "dodge": 0.9,
+   "weights": {
+    "heritage": 2.0,
+    "colonial": 2.0,
+    "tech": 1.5,
+    "fort": 1.0,
+    "default": 1.0
+   },
+   "shout": [
+    "Chai spill ho jaati, bhai!",
+    "Careful! Ten cutting chais here!",
+    "Anna, I'll charge you for the glass!"
+   ]
+  },
+  "techie": {
+   "label": "Techie in a hoodie",
+   "speed": 1.4,
+   "scale": 1.0,
+   "top": [
+    "#26232e",
+    "#3a4a5c",
+    "#5a6b4a",
+    "#8a2f2f",
+    "#9aa3ad"
+   ],
+   "bottom": [
+    "#2f4f7a",
+    "#3a3240",
+    "#55504a"
+   ],
+   "skin": [
+    "#a87452",
+    "#c48c64",
+    "#8c5c3e"
+   ],
+   "accent": [
+    "#e8513a",
+    "#2f8f8a",
+    "#f2c230",
+    "#f4f1ea"
+   ],
+   "extra": "hoodie",
+   "dodge": 0.8,
+   "weights": {
+    "tech": 4.0,
+    "campus": 2.0,
+    "hills": 1.0,
+    "default": 0.5
+   },
+   "shout": [
+    "Dude, I'm on a stand-up call!",
+    "Bro, raise a ticket for that driving!",
+    "Not cool, man. Not cool."
+   ]
+  }
  }
 }

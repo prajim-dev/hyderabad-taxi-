@@ -75,6 +75,39 @@ static func build(body: String, colors: Dictionary, wheel_radius := 0.34, wheelb
 			Paint.part(root, Paint.box(Vector3(W * 0.6, 0.06, 0.4)), top, Vector3(0, ride + 0.55, L * 0.5 - 0.2))
 			_bumpers(root, dark, W, L, ride)
 			_police_kit(root, W, L, ride + 1.04, 0.05)
+		"suv":
+			# Tall family SUV: high bonnet, upright glass, roof rails.
+			Paint.part(root, Paint.box(Vector3(W + 0.08, 0.72, L + 0.2)), paint, Vector3(0, ride + 0.36, 0))
+			Paint.part(root, Paint.box(Vector3(W - 0.04, 0.62, L * 0.66)), glass, Vector3(0, ride + 1.03, 0.25))
+			Paint.part(root, Paint.box(Vector3(W, 0.09, L * 0.68)), paint, Vector3(0, ride + 1.38, 0.25))
+			for sd in [-1, 1]:
+				Paint.part(root, Paint.box(Vector3(0.05, 0.05, L * 0.6)), dark, Vector3(sd * W * 0.42, ride + 1.46, 0.25))
+			Paint.part(root, Paint.box(Vector3(W * 0.8, 0.28, 0.06)), dark, Vector3(0, ride + 0.45, -L * 0.5 - 0.12))
+			_bumpers(root, dark, W + 0.08, L + 0.2, ride)
+		"van":
+			# Small boxy minivan with sliding door seams, a city workhorse.
+			Paint.part(root, Paint.box(Vector3(W - 0.1, 1.3, L)), paint, Vector3(0, ride + 0.65, 0))
+			Paint.part(root, Paint.box(Vector3(W - 0.08, 0.5, L * 0.82)), glass, Vector3(0, ride + 1.0, 0.1))
+			Paint.part(root, Paint.box(Vector3(W - 0.04, 0.5, 0.05)), glass, Vector3(0, ride + 1.0, -L * 0.5 - 0.01))
+			Paint.part(root, Paint.box(Vector3(W - 0.06, 0.04, L)), trim, Vector3(0, ride + 0.55, 0))
+			_bumpers(root, dark, W - 0.1, L, ride)
+		"pickup":
+			# Mini load carrier: a small cab and an open bed with a tarp.
+			Paint.part(root, Paint.box(Vector3(W - 0.1, 1.15, 1.3)), paint, Vector3(0, ride + 0.62, -L * 0.5 + 0.65))
+			Paint.part(root, Paint.box(Vector3(W - 0.08, 0.45, 0.05)), glass, Vector3(0, ride + 0.95, -L * 0.5 - 0.01))
+			Paint.part(root, Paint.box(Vector3(W, 0.35, L - 1.3)), trim, Vector3(0, ride + 0.3, 0.65))
+			Paint.part(root, Paint.box(Vector3(W - 0.1, 0.5, L - 1.45)), top, Vector3(0, ride + 0.62, 0.7))
+		"bike":
+			# A motorbike with its rider: helmet, shirt, a pillion now and then.
+			Paint.part(root, Paint.box(Vector3(0.22, 0.32, 1.3)), paint, Vector3(0, ride + 0.25, 0))
+			Paint.part(root, Paint.box(Vector3(0.3, 0.1, 0.6)), dark, Vector3(0, ride + 0.45, 0.2))
+			Paint.part(root, Paint.cyl(0.02, 0.02, 0.6, 5), trim, Vector3(0, ride + 0.75, -0.45), Vector3(0, 0, PI / 2))
+			var shirt := Paint.gouache(c_top, 0.2)
+			Paint.part(root, Paint.cyl(0.17, 0.19, 0.55, 8), shirt, Vector3(0, ride + 0.82, 0.15), Vector3(-0.25, 0, 0))
+			Paint.part(root, Paint.sphere(0.15, 0.3, 8), Paint.gouache(c_trim, 0.5), Vector3(0, ride + 1.25, 0.05))
+			for sd in [-1, 1]:
+				Paint.part(root, Paint.cyl(0.05, 0.05, 0.5, 5), shirt, Vector3(sd * 0.2, ride + 0.88, -0.15), Vector3(1.1, 0, 0))
+				Paint.part(root, Paint.cyl(0.06, 0.06, 0.5, 5), dark, Vector3(sd * 0.15, ride + 0.42, -0.05), Vector3(1.3, 0, 0))
 		_:
 			Paint.part(root, Paint.box(Vector3(W, 0.6, L)), paint, Vector3(0, ride + 0.3, 0))
 	# lights
@@ -88,6 +121,9 @@ static func build(body: String, colors: Dictionary, wheel_radius := 0.34, wheelb
 		back_z = 3.2
 	if body == "auto":
 		Paint.part(root, Paint.sphere(0.12), head, Vector3(0, ride + 0.5, -1.22))
+	elif body == "bike":
+		Paint.part(root, Paint.sphere(0.09), head, Vector3(0, ride + 0.6, -0.68))
+		Paint.part(root, Paint.box(Vector3(0.12, 0.06, 0.04)), tail, Vector3(0, ride + 0.45, 0.66))
 	else:
 		for s in [-1, 1]:
 			Paint.part(root, Paint.sphere(0.12) if body == "classic" else Paint.box(Vector3(0.3, 0.12, 0.05)), head, Vector3(s * hw, ride + 0.38, front_z - 0.01))
@@ -128,6 +164,93 @@ static func add_extras(root: Node3D, extras: Array, body: String, wheel_radius: 
 			"dash_charm":
 				Paint.part(root, Paint.sphere(0.05, -1.0, 6), Paint.gouache(Color("#f4f1ea"), 0.4), Vector3(0, roof - 0.42, -L * 0.18))
 				Paint.part(root, Paint.sphere(0.04, -1.0, 6), Paint.gouache(Color("#e8513a"), 0.4), Vector3(0.06, roof - 0.48, -L * 0.18))
+
+
+## Livery decals painted over the body: checks, stripes, flames, kites, gold
+## trim or hazard bands. Thin painted boxes just proud of the panels, so they
+## cost a handful of extra meshes and read clearly from the chase camera.
+static func add_livery(root: Node3D, id: String, colors: Dictionary, body: String, wheel_radius: float, wheelbase: float, track: float) -> void:
+	if id == "" or id == "none" or not body in ["classic", "hatch", "sedan", "coupe"]:
+		return
+	var L := wheelbase + 1.3
+	var W := track + 0.18
+	var ride := wheel_radius + 0.08
+	var top_y: float = {"classic": ride + 0.59, "hatch": ride + 0.525, "sedan": ride + 0.525, "coupe": ride + 0.425}[body]
+	var roof_y: float = {"classic": ride + 1.31, "hatch": ride + 1.15, "sedan": ride + 1.1, "coupe": ride + 0.9}[body]
+	var waist := ride + (0.3 if body != "coupe" else 0.22)
+	var xs := W * 0.5 + 0.012
+	var body_col := Color(colors.get("body", "#f2c230"))
+	var black := Paint.gouache(Color("#1d1a24"), 0.3)
+	var white := Paint.gouache(Color("#f4f1ea"), 0.3)
+	var node := Node3D.new()
+	node.name = "Livery"
+	root.add_child(node)
+	match id:
+		"checker":
+			var n := int(L * 0.8 / 0.13)
+			for i in n:
+				var z := -L * 0.4 + (i + 0.5) * L * 0.8 / n
+				for row in 2:
+					var m := black if (i + row) % 2 == 0 else white
+					for sd: float in [-1.0, 1.0]:
+						Paint.part(node, Paint.box(Vector3(0.01, 0.12, L * 0.8 / n)), m, Vector3(sd * xs, waist + 0.06 + row * 0.12, z))
+		"stripes":
+			var stripe := Paint.gouache(Color("#f4f1ea") if body_col.get_luminance() < 0.5 else Color("#1d1a24"), 0.3)
+			for sx: float in [-0.17, 0.17]:
+				Paint.part(node, Paint.box(Vector3(0.16, 0.012, L * 0.3)), stripe, Vector3(sx, top_y + 0.006, -L * 0.35))
+				Paint.part(node, Paint.box(Vector3(0.16, 0.012, L * 0.2)), stripe, Vector3(sx, top_y + 0.006, L * 0.4))
+				Paint.part(node, Paint.box(Vector3(0.16, 0.012, L * 0.4)), stripe, Vector3(sx, roof_y + 0.01, 0.0))
+		"flames":
+			var cols := [Paint.gouache(Color("#e8513a"), 0.4), Paint.gouache(Color("#f28a2a"), 0.4), Paint.gouache(Color("#f2c230"), 0.4)]
+			for k in 5:
+				var len := L * (0.42 - k * 0.05)
+				var y := waist - 0.05 + k * 0.06
+				for sd: float in [-1.0, 1.0]:
+					var mi := Paint.part(node, Paint.box(Vector3(0.01, 0.07, len)), cols[k % 3], Vector3(sd * xs, y, -L * 0.5 + len * 0.5 + 0.1))
+					mi.rotation.x = -0.12 + k * 0.05
+		"kites":
+			var kc := [Color("#e8513a"), Color("#3e6fc4"), Color("#4f9d4a"), Color("#c9408f"), Color("#f2c230")]
+			for k in 4:
+				for sd: float in [-1.0, 1.0]:
+					var mi := Paint.part(node, Paint.box(Vector3(0.01, 0.2, 0.2)), Paint.gouache(kc[(k + int(sd > 0)) % kc.size()], 0.4), Vector3(sd * xs, waist + 0.05 + (k % 2) * 0.12, -L * 0.3 + k * L * 0.2))
+					mi.rotation.x = PI * 0.25
+					Paint.part(node, Paint.box(Vector3(0.01, 0.16, 0.012)), black, Vector3(sd * xs, waist - 0.1 + (k % 2) * 0.12, -L * 0.3 + k * L * 0.2))
+		"nizami":
+			var gold := Paint.gouache(Color("#d4a640"), 0.7)
+			for sd: float in [-1.0, 1.0]:
+				Paint.part(node, Paint.box(Vector3(0.01, 0.025, L * 0.9)), gold, Vector3(sd * xs, waist + 0.2, 0))
+				Paint.part(node, Paint.box(Vector3(0.01, 0.015, L * 0.9)), gold, Vector3(sd * xs, waist - 0.05, 0))
+				for k in 7:
+					var z := -L * 0.36 + k * L * 0.12
+					Paint.part(node, Paint.sphere(0.05, 0.1, 6), gold, Vector3(sd * xs, waist + 0.08, z), Vector3.ZERO, Vector3(0.2, 1.4, 1.0))
+			Paint.part(node, Paint.box(Vector3(W * 0.7, 0.012, 0.03)), gold, Vector3(0, top_y + 0.006, -L * 0.3))
+		"rush":
+			var yel := Paint.gouache(Color("#f2c230"), 0.4)
+			for k in 6:
+				for sd: float in [-1.0, 1.0]:
+					var mi := Paint.part(node, Paint.box(Vector3(0.01, 0.42, 0.11)), yel if k % 2 == 0 else black, Vector3(sd * xs, waist + 0.08, L * 0.18 + k * 0.13))
+					mi.rotation.x = 0.6
+
+
+## Yellow commercial number plates, front and back, as Hyderabad taxis carry.
+static func add_plates(root: Node3D, body: String, wheel_radius: float, wheelbase: float, track: float) -> void:
+	if not body in ["classic", "hatch", "sedan", "coupe"]:
+		return
+	var L := wheelbase + 1.3
+	var ride := wheel_radius + 0.08
+	var plate := Paint.gouache(Color("#f2c230"), 0.5)
+	for sd: float in [-1.0, 1.0]:
+		var z := sd * (L * 0.5 + 0.12)
+		Paint.part(root, Paint.box(Vector3(0.5, 0.12, 0.012)), plate, Vector3(0, ride + 0.2, z))
+		var l := Label3D.new()
+		l.text = "TS 09 UA 1591"
+		l.font_size = 32
+		l.pixel_size = 0.0026
+		l.modulate = Color("#1d1a24")
+		l.outline_size = 0
+		l.position = Vector3(0, ride + 0.2, z + sd * 0.008)
+		l.rotation.y = 0.0 if sd > 0.0 else PI
+		root.add_child(l)
 
 
 ## Light bar (red and blue halves the police script flashes) and POLICE lettering.
@@ -171,6 +294,8 @@ static func _wheels(root: Node3D, body: String, r: float, wb: float, tr: float, 
 	var spots := []
 	if body == "auto":
 		spots = [Vector3(0, r, -1.0), Vector3(-0.6, r, 0.7), Vector3(0.6, r, 0.7)]
+	elif body == "bike":
+		spots = [Vector3(0, r, -0.62), Vector3(0, r, 0.62)]
 	elif body == "bus":
 		spots = [Vector3(-1.1, r, -3.6), Vector3(1.1, r, -3.6), Vector3(-1.1, r, 3.4), Vector3(1.1, r, 3.4)]
 	elif body == "truck":
@@ -184,7 +309,7 @@ static func _wheels(root: Node3D, body: String, r: float, wb: float, tr: float, 
 		var spin := Node3D.new()
 		spin.name = "Spin"
 		pivot.add_child(spin)
-		Paint.part(spin, Paint.cyl(r, r, 0.24, 14), tyre, Vector3.ZERO, Vector3(0, 0, PI / 2))
+		Paint.part(spin, Paint.cyl(r, r, 0.1 if body == "bike" else 0.24, 14), tyre, Vector3.ZERO, Vector3(0, 0, PI / 2))
 		Paint.part(spin, Paint.cyl(r * 0.55, r * 0.55, 0.26, 10), hub, Vector3.ZERO, Vector3(0, 0, PI / 2))
 		out.append(pivot)
 	return out

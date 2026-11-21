@@ -1,5 +1,5 @@
 {
- "_note": "Garage add-ons and paint for the player's car, per vehicle. mul multiplies car stats; tip, night_tip and comfort are fare bonuses; calm speeds up ride-safety recovery; horn changes the horn.",
+ "_note": "Garage add-ons and paint for the player's car, per vehicle. mul multiplies car stats; tip, night_tip and comfort are fare bonuses; calm speeds up ride-safety recovery; horn changes the horn. liveries are decal sets painted over the body (see CarBuilder.add_livery); plate is the number plate pattern.",
  "addons": [
   {
    "id": "bull_bar",
@@ -98,7 +98,93 @@
    "name": "Midnight racer blue",
    "body": "#1f2f5a",
    "top": "#f2c230"
+  },
+  {
+   "id": "charminar_sand",
+   "name": "Charminar sandstone",
+   "body": "#d8b98a",
+   "top": "#6e4a2f"
+  },
+  {
+   "id": "saffron",
+   "name": "Biryani saffron",
+   "body": "#e8812a",
+   "top": "#26232e"
+  },
+  {
+   "id": "golconda_grey",
+   "name": "Golconda granite",
+   "body": "#7d7a78",
+   "top": "#f2c230"
+  },
+  {
+   "id": "sagar_blue",
+   "name": "Hussain Sagar blue",
+   "body": "#3e6fc4",
+   "top": "#f4f1ea"
+  },
+  {
+   "id": "pista",
+   "name": "Pista green",
+   "body": "#a8c686",
+   "top": "#4a5a3a"
+  },
+  {
+   "id": "gulab",
+   "name": "Gulab pink",
+   "body": "#e48aa8",
+   "top": "#f4f1ea"
+  },
+  {
+   "id": "silver",
+   "name": "Cyber Towers silver",
+   "body": "#c3c6cb",
+   "top": "#26232e"
+  },
+  {
+   "id": "night_bazaar",
+   "name": "Night bazaar purple",
+   "body": "#4b2a6a",
+   "top": "#f2c230"
   }
  ],
- "paint_price": 3000
+ "paint_price": 3000,
+ "livery_price": 2500,
+ "liveries": [
+  {
+   "id": "none",
+   "name": "Plain paint",
+   "desc": "Just the colour, clean and simple."
+  },
+  {
+   "id": "checker",
+   "name": "Chequered taxi band",
+   "desc": "Black and white checks along the doors, like the old city cabs."
+  },
+  {
+   "id": "stripes",
+   "name": "Twin racing stripes",
+   "desc": "Two bold stripes over the bonnet, roof and boot. Rivals notice."
+  },
+  {
+   "id": "flames",
+   "name": "Bazaar flames",
+   "desc": "Hand-painted orange and yellow flames licking back from the nose."
+  },
+  {
+   "id": "kites",
+   "name": "Sankranti kites",
+   "desc": "Bright paper kites dancing across the doors."
+  },
+  {
+   "id": "nizami",
+   "name": "Nizami gold trim",
+   "desc": "Gold pinstripes and a row of arches, fit for a palace driveway."
+  },
+  {
+   "id": "rush",
+   "name": "Rush hour stripes",
+   "desc": "Hazard-yellow diagonal bands. Everyone sees you coming."
+  }
+ ]
 }

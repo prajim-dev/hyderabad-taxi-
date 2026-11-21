@@ -66,13 +66,15 @@ func _check() -> void:
 	if car == null:
 		return
 	if _played > 2.0:
-		show_once("drive_touch" if DisplayServer.is_touchscreen_available() else "drive")
+		show_once("drive_touch" if Settings.touch_ui() else "drive")
 	var fares: FareManager = world.fares
 	if fares.busy():
 		show_once("ride")
 	else:
 		var h := fares.nearest_hail(car.global_position)
-		if h:
+		# only teach passengers when a passenger is what the arrows lead to
+		var leads_to_hail: bool = not world.has_method("_gps_target") or String(world._gps_target().get("label", "")) == "Passenger waving"
+		if h and leads_to_hail:
 			var d := h.global_position.distance_to(car.global_position)
 			if d < 160.0:
 				show_once("passenger")

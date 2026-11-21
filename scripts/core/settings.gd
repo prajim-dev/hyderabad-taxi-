@@ -139,3 +139,9 @@ func save_settings() -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data, "\t"))
+
+
+## Phone-style controls (on-screen pedals, drag to look) only on phones and
+## tablets. A Windows laptop with a touchscreen still gets mouse look.
+func touch_ui() -> bool:
+	return OS.has_feature("android") or OS.has_feature("ios")

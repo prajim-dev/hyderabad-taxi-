@@ -350,6 +350,53 @@ func _ready() -> void:
 		sk.lay(Vector3(i * 0.5, 0, 0), Vector3(i * 0.5 + 0.5, 0, 0), 0.6)
 	check(sk.marks_laid == 500 and sk.multimesh.instance_count == SkidMarks.COUNT, "skid marks recycle a fixed ring")
 	sk.queue_free()
+	print("== road edges")
+	var fp_nodes := 0
+	var boulders := 0
+	for ch in city.get_children():
+		if ch.name.begins_with("Footpaths_"):
+			fp_nodes += 1
+		if ch.name.begins_with("Boulders_"):
+			boulders += 1
+	check(fp_nodes >= 10, "kerbs and footpaths line the streets (%d meshes)" % fp_nodes)
+	check(city.get_node_or_null("Driveways") != null and city.get_node_or_null("Outskirts") != null and boulders > 5, "driveways, boulders and the city edge are built")
+	var home_svc := city.nearest_service("home", Vector3.ZERO)
+	var hroad: Vector3 = home_svc.get("road", Vector3.ZERO)
+	var home_nid: int = city.net.nearest(hroad, 50.0)
+	check(home_nid >= 0 and city.net.points[home_nid].distance_to(hroad) < float(city.net.widths[home_nid]) * 0.5, "the taxi starts its day on the road beside home")
+	check(city._kerb_gap(home_svc.pos, -99, 2.0), "a driveway opens the kerb to the home pad")
+	var amb := AmbientLife.new()
+	add_child(amb)
+	amb.setup(city, null)
+	check(amb.bird_count > 100 and amb.kite_count >= 20 and amb.pennant_count > 20, "birds, kites and bunting bring the sky and bazaars to life")
+	amb.queue_free()
+	var ccam := ChaseCamera.new()
+	add_child(ccam)
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	var mv := InputEventMouseMotion.new()
+	mv.screen_relative = Vector2(100, 0)
+	mv.relative = Vector2(100, 0)
+	mv.button_mask = MOUSE_BUTTON_MASK_RIGHT   # headless runs cannot capture the mouse
+	ccam._input(mv)
+	var want_yaw := -100.0 * float(Settings.data.mouse_sensitivity) * 0.008
+	check(is_equal_approx(ccam.orbit_yaw, want_yaw), "mouse look turns the camera, a little gentler than before")
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	ccam.queue_free()
+	print("== looks")
+	check(DataDB.addons.paints.size() >= 14 and DataDB.addons.liveries.size() >= 7, "14+ paints and 7 liveries in the garage")
+	var lv := CarBuilder.build("classic", {"body": "#26232e"})
+	CarBuilder.add_livery(lv, "checker", {"body": "#26232e"}, "classic", 0.34, 2.7, 1.6)
+	check(lv.get_node_or_null("Livery") != null and lv.get_node("Livery").get_child_count() > 40, "a chequered livery paints its band of checks")
+	lv.free()
+	var kinds_ok := true
+	for k in ["suv", "van", "pickup", "bike"]:
+		var tc := TrafficCar.new()
+		add_child(tc)
+		tc.setup(city.net, k, 0, RandomNumberGenerator.new())
+		kinds_ok = kinds_ok and tc._wheels.size() >= 2
+		tc.free()
+	check(kinds_ok, "SUVs, vans, pickups and motorbikes join the traffic")
+	check(DataDB.people.types.size() >= 13, "13 kinds of people on the pavements")
 	print("== area music")
 	var tunes := {}
 	for dd in DataDB.districts:
@@ -359,6 +406,11 @@ func _ready() -> void:
 	var tune := Synth.street_loop("qawwali")
 	check(tune.loop_mode == AudioStreamWAV.LOOP_FORWARD and tune.data.size() > Synth.RATE * 2 * 6, "street tune is a loop of 6+ s")
 	check(Audio.MUSIC.has("street_qawwali") and tunes.size() >= 6, "%d different street tunes" % tunes.size())
+	var ev_ok := true
+	for k in ["night", "highway", "chase", "rush"]:
+		ev_ok = ev_ok and Synth.STREET.has(k) and Audio.MUSIC.has("street_" + k)
+	var chase_tune: AudioStreamWAV = Audio.stream("street_chase")
+	check(ev_ok and chase_tune != null and chase_tune.data.size() > Synth.RATE * 2 * 4, "event tunes for night, open road, police chases and rush mode")
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")
@@ -367,6 +419,23 @@ func _ready() -> void:
 	print("== audio")
 	for n in ["horn", "crash", "chime", "win", "amb_bazaar", "amb_lake", "amb_railway"]:
 		check(Audio.stream(n) != null, "sound " + n)
+	var eng_ok := true
+	for k in Synth.ENGINES:
+		for l in ["low", "high"]:
+			var w: AudioStreamWAV = Audio.stream("eng_%s_%s" % [k, l])
+			eng_ok = eng_ok and w != null and w.loop_mode == AudioStreamWAV.LOOP_FORWARD and w.data.size() > Synth.RATE
+	check(eng_ok, "four engine voices (taxi, auto, diesel, bike), each a low and high loop")
+	check(EngineSound.kind_for_body("auto") == "auto" and EngineSound.kind_for_body("bus") == "diesel" and EngineSound.kind_for_body("classic") == "petrol", "each vehicle gets the right engine voice")
+	var es := EngineSound.new()
+	es.full = true
+	add_child(es)
+	await get_tree().process_frame
+	es.rpm = 3500.0
+	es.throttle_load = 1.0
+	for i in 30:
+		await get_tree().process_frame
+	check(es._ready_ok and es._high.pitch_scale > 0.85 and es._high.volume_db > es._low.volume_db, "high revs bring in the high engine layer")
+	es.queue_free()
 	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 

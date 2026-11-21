@@ -12,9 +12,9 @@ var _timer := 0.0
 var _cars: Array[TrafficCar] = []
 
 const MIX := {
-	"heritage": {"auto": 0.5, "hatch": 0.25, "sedan": 0.1, "bus": 0.1, "truck": 0.05},
-	"tech": {"auto": 0.2, "hatch": 0.35, "sedan": 0.3, "bus": 0.1, "truck": 0.05},
-	"default": {"auto": 0.3, "hatch": 0.3, "sedan": 0.2, "bus": 0.12, "truck": 0.08},
+	"heritage": {"auto": 0.36, "bike": 0.2, "hatch": 0.16, "sedan": 0.06, "van": 0.06, "pickup": 0.06, "bus": 0.07, "truck": 0.03},
+	"tech": {"auto": 0.14, "bike": 0.14, "hatch": 0.24, "sedan": 0.2, "suv": 0.14, "van": 0.04, "bus": 0.07, "truck": 0.03},
+	"default": {"auto": 0.22, "bike": 0.16, "hatch": 0.2, "sedan": 0.13, "suv": 0.07, "van": 0.05, "pickup": 0.05, "bus": 0.08, "truck": 0.04},
 }
 
 
@@ -40,6 +40,21 @@ func _physics_process(delta: float) -> void:
 			_cars.erase(c)
 	if _cars.size() < max_cars:
 		_spawn(p)
+	_update_engines(p)
+
+
+## Only the nearest few vehicles run an engine sound, so the street hums
+## around the taxi without spending voices on cars you can't hear.
+const ENGINE_VOICES := 6
+
+func _update_engines(p: Vector3) -> void:
+	var near := _cars.filter(func(c): return is_instance_valid(c) and c.global_position.distance_to(p) < 60.0)
+	near.sort_custom(func(a, b): return a.global_position.distance_squared_to(p) < b.global_position.distance_squared_to(p))
+	for i in near.size():
+		near[i].set_engine(i < ENGINE_VOICES)
+	for c in _cars:
+		if is_instance_valid(c) and not c in near:
+			c.set_engine(false)
 
 
 func _spawn(around: Vector3) -> void:

@@ -5,7 +5,7 @@ extends Node
 
 var _set: Showcase
 var _layer: CanvasLayer
-var _logo: Control
+var _logo: TextureRect
 var _studio: Label
 var _url: Label
 var _presents: Label
@@ -28,16 +28,20 @@ func _ready() -> void:
 	_layer = CanvasLayer.new()
 	add_child(_layer)
 	_black = ColorRect.new()
-	_black.color = Color("#0b0910")
+	# the studio card is paper-white so the logo's colours read true
+	_black.color = Color("#f6f3ec")
 	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(_black)
-	_logo = Control.new()
-	UIKit.place(_logo, Control.PRESET_CENTER, Vector2(-70, -170), Vector2(140, 140))
-	_logo.draw.connect(_draw_logo)
+	_logo = TextureRect.new()
+	_logo.texture = load("res://assets/branding/qdynamics_logo.png")
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	UIKit.place(_logo, Control.PRESET_CENTER, Vector2(-150, -250), Vector2(300, 202))
+	_logo.pivot_offset = Vector2(150, 101)
 	_layer.add_child(_logo)
-	_studio = _centred("Q Dynamics", 64, Color("#f4ecdc"), -10)
-	_presents = _centred("presents", 22, Color("#bfb6a6"), 62)
-	_url = _centred("www.qdynamics.in", 20, UIKit.SAFFRON, 100)
+	_studio = _centred("Q Dynamics", 60, Color("#0f3d5c"), -30, false)
+	_presents = _centred("presents", 22, Color("#4a5a66"), 50, false)
+	_url = _centred("www.qdynamics.in", 20, Color("#0a8f8f"), 96, false)
 	_title = _centred("HYDERABAD TAXI", 92, UIKit.SAFFRON, -60)
 	_tagline = _centred("From Driver to Legend", 34, Color("#f4ecdc"), 40)
 	_press = _centred("Press any key", 20, Color(1, 1, 1, 0.8), 230)
@@ -47,27 +51,19 @@ func _ready() -> void:
 	Audio.music("theme")
 
 
-func _centred(text: String, size: int, col: Color, y: float) -> Label:
-	var l := UIKit.label(text, size, col)
+func _centred(text: String, size: int, col: Color, y: float, outline := true) -> Label:
+	var l := UIKit.label(text, size, col, outline)
 	UIKit.place(l, Control.PRESET_CENTER, Vector2(-600, y), Vector2(1200, size + 20))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_layer.add_child(l)
 	return l
 
 
-func _draw_logo() -> void:
-	# A brush-stroke "Q": a thick ring and a swept tail.
-	var c := _logo.size * 0.5
-	var r := _logo.size.x * 0.4
-	var reveal := clampf((_t - 0.3) / 1.2, 0.0, 1.0)
-	_logo.draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * reveal, 64, UIKit.SAFFRON, 14.0, true)
-	if reveal >= 1.0:
-		_logo.draw_line(c + Vector2(r * 0.35, r * 0.35), c + Vector2(r * 1.1, r * 1.1), UIKit.SAFFRON, 14.0, true)
-
-
 func _process(delta: float) -> void:
 	_t += delta
-	_logo.queue_redraw()
+	# the logo settles in with a gentle scale
+	var lk := clampf((_t - 0.2) / 1.2, 0.0, 1.0)
+	_logo.scale = Vector2.ONE * lerpf(0.86, 1.0, 1.0 - pow(1.0 - lk, 3.0))
 	# 0–5 s: studio card
 	_fade(_logo, 0.2, 4.4)
 	_fade(_studio, 0.8, 4.4)

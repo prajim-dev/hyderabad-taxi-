@@ -25,6 +25,7 @@ static func person(def: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 	hips.position = Vector3(0, 0.82, 0)
 	root.add_child(hips)
 	var long_robe := extra in ["robe", "sari", "lungi"]
+	var accent := Color(_pick(def.get("accent", ["#f2c230", "#e8513a", "#2f8f8a", "#c9408f", "#f4f1ea"]), rng))
 	for side in [-1, 1]:
 		var leg := Node3D.new()
 		leg.name = "LegL" if side < 0 else "LegR"
@@ -45,6 +46,24 @@ static func person(def: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		"lungi":
 			Paint.part(root, Paint.cyl(0.21, 0.27, 0.6, 8), m_bot, Vector3(0, 0.6, 0))
 			Paint.part(root, Paint.cyl(0.2, 0.2, 0.08, 8), Paint.gouache(Color("#f4f1ea"), 0.2), Vector3(0, 1.36, 0))
+		"salwar":
+			# long kameez over loose trousers, a dupatta across the shoulders
+			Paint.part(root, Paint.cyl(0.21, 0.27, 0.62, 8), m_top, Vector3(0, 0.78, 0))
+			Paint.part(root, Paint.box(Vector3(0.5, 0.06, 0.3)), Paint.gouache(accent, 0.3), Vector3(0, 1.4, 0.02), Vector3(0, 0, 0.12))
+			Paint.part(root, Paint.box(Vector3(0.08, 0.55, 0.06)), Paint.gouache(accent, 0.3), Vector3(-0.2, 1.1, 0.16))
+		"sherwani":
+			# a long buttoned coat in cream or bottle green, brass buttons
+			Paint.part(root, Paint.cyl(0.215, 0.26, 0.72, 8), m_top, Vector3(0, 0.72, 0))
+			for i in 4:
+				Paint.part(root, Paint.sphere(0.025, -1.0, 5), Paint.gouache(Color("#d4a640"), 0.7), Vector3(0, 1.0 + i * 0.12, -0.2))
+		"kettle":
+			Paint.part(root, Paint.cyl(0.09, 0.11, 0.2, 8), Paint.gouache(Color("#b8b4ac"), 0.8), Vector3(0.3, 0.75, -0.05))
+			Paint.part(root, Paint.box(Vector3(0.22, 0.03, 0.14)), Paint.gouache(Color("#8a6a4a"), 0.3), Vector3(-0.3, 0.8, -0.05))
+			for i in 3:
+				Paint.part(root, Paint.cyl(0.025, 0.02, 0.06, 6), Paint.gouache(Color("#e9d8a6"), 0.5), Vector3(-0.36 + i * 0.06, 0.84, -0.05))
+		"hoodie":
+			Paint.part(root, Paint.sphere(0.2, 0.2, 8), m_top, Vector3(0, 1.45, 0.08))
+			Paint.part(root, Paint.box(Vector3(0.02, 0.24, 0.01)), Paint.gouache(accent, 0.4), Vector3(0, 1.22, -0.21))
 		"backpack":
 			Paint.part(root, Paint.box(Vector3(0.3, 0.38, 0.16)), Paint.gouache(Color(_pick(["#26232e", "#8a2f2f", "#2f4f7a"], rng)), 0.3), Vector3(0, 1.2, 0.24))
 		"bag":
@@ -87,6 +106,12 @@ static func person(def: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 				Paint.part(head, Paint.sphere(0.135, 0.18, 10), m_hair, Vector3(0, 0.13, 0.02))
 			else:
 				Paint.part(head, Paint.sphere(0.135, 0.12, 10), Paint.gouache(Color("#dedad0"), 0.3), Vector3(0, 0.14, 0.03))
+	if extra == "sherwani":
+		# a white skull cap
+		Paint.part(head, Paint.cyl(0.125, 0.135, 0.07, 10), Paint.gouache(Color("#f4f1ea"), 0.3), Vector3(0, 0.2, 0.02))
+	if extra == "hoodie" or def.get("cap", false):
+		Paint.part(head, Paint.cyl(0.14, 0.14, 0.06, 10), Paint.gouache(accent, 0.3), Vector3(0, 0.18, 0.01))
+		Paint.part(head, Paint.box(Vector3(0.18, 0.02, 0.12)), Paint.gouache(accent, 0.3), Vector3(0, 0.16, -0.14))
 	if extra == "lungi":
 		Paint.part(head, Paint.cyl(0.15, 0.15, 0.06, 8), Paint.gouache(Color("#f4f1ea"), 0.2), Vector3(0, 0.16, 0))
 	var s: float = def.get("scale", 1.0)

@@ -45,6 +45,8 @@ const MUSIC := {
 	"street_qawwali": ["street", "qawwali"], "street_lake": ["street", "lake"], "street_band": ["street", "band"],
 	"street_ghazal": ["street", "ghazal"], "street_electro": ["street", "electro"], "street_campus": ["street", "campus"],
 	"street_shehnai": ["street", "shehnai"],
+	"street_night": ["street", "night"], "street_highway": ["street", "highway"],
+	"street_chase": ["street", "chase"], "street_rush": ["street", "rush"],
 }
 
 
@@ -76,6 +78,14 @@ func heavy_names() -> Array:
 	# most urgent first: the title theme, then district ambience, then the
 	# remaining music, then the short district one-shots
 	var names := [_music_key("theme")]
+	# engines first after the theme: the taxi is heard the moment you drive
+	for k in Synth.ENGINES:
+		names.append("eng_%s_low" % k)
+		names.append("eng_%s_high" % k)
+	names.append("tyre_squeal")
+	names.append("road_roar")
+	for n in ["crash", "bump", "glass", "scrape", "horn", "horn_auto", "horn_bus"]:
+		names.append(n)
 	for k in ONESHOTS:
 		names.append("amb_" + k)
 	names.append("amb_open_roads")
@@ -174,6 +184,13 @@ func _make(name: String) -> AudioStream:
 			s = Synth.street_loop(name.substr(7))
 		elif name.begins_with("race_"):
 			s = Synth.race_loop(float(name.substr(5)))
+		elif name.begins_with("eng_"):
+			var parts := name.split("_")
+			s = Synth.engine_loop(parts[1], parts[2])
+		elif name == "tyre_squeal":
+			s = Synth.squeal_loop()
+		elif name == "road_roar":
+			s = Synth.road_loop()
 		else:
 			s = Synth.make(name)
 	return s
