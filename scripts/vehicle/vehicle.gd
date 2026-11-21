@@ -140,7 +140,7 @@ func _build() -> void:
 		engine.name = "EngineSound"
 		engine.kind = EngineSound.kind_for_body(String(stats.get("body", "sedan")))
 		engine.full = is_player
-		engine.volume_db = -3.0 if is_player else -6.0
+		engine.volume_db = -4.0 if is_player else -8.0
 		add_child(engine)
 	_wheel_pivots = visual.get_meta("wheels")
 	_wheel_local.clear()

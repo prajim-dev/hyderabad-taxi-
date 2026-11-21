@@ -532,6 +532,18 @@ func _ready() -> void:
 			var w: AudioStreamWAV = Audio.stream("eng_%s_%s" % [k, l])
 			eng_ok = eng_ok and w != null and w.loop_mode == AudioStreamWAV.LOOP_FORWARD and w.data.size() > Synth.RATE
 	check(eng_ok, "four engine voices (taxi, auto, diesel, bike), each a low and high loop")
+	# soft sound: no hissy top end, no clipped peaks, no clicks at the start
+	var harsh := []
+	for n in ["crash", "glass", "scrape", "whistle", "siren", "horn", "whoosh", "skid", "eng_auto_high", "tyre_squeal"]:
+		var w: AudioStreamWAV = Audio.stream(n)
+		var hf := _hiss_ratio(w)
+		var pk := _peak(w)
+		var limit := 0.75 if n in ["glass", "scrape", "whistle", "whoosh"] else 0.35
+		if hf > limit or pk > 0.93:
+			harsh.append("%s (hiss %.2f, peak %.2f)" % [n, hf, pk])
+	check(harsh.is_empty(), "effects are smooth, not raspy or clipped: %s" % ", ".join(harsh))
+	check(Audio.level("crash", 6.0) <= Audio.LOUDEST and Audio.level("glass", 0.0) < -5.0, "loud effects are trimmed and capped")
+	check(AudioServer.get_bus_effect_count(0) >= 2, "master bus has a compressor and limiter")
 	check(EngineSound.kind_for_body("auto") == "auto" and EngineSound.kind_for_body("bus") == "diesel" and EngineSound.kind_for_body("classic") == "petrol", "each vehicle gets the right engine voice")
 	var es := EngineSound.new()
 	es.full = true
@@ -600,3 +612,29 @@ func _files(dir: String, ext: String) -> Array:
 	for sub in d.get_directories():
 		out.append_array(_files(dir + "/" + sub, ext))
 	return out
+
+
+## Share of energy in the sample-to-sample differences: a cheap measure of
+## high-frequency hiss and grain (white noise scores about 2, a soft tone near 0).
+func _hiss_ratio(w: AudioStreamWAV) -> float:
+	return _diff_ratio(w.data, w.data.size() / 2)
+
+
+func _diff_ratio(d: PackedByteArray, n: int) -> float:
+	var e := 0.0
+	var de := 0.0
+	var prev := 0.0
+	for i in n:
+		var v := d.decode_s16(i * 2) / 32768.0
+		e += v * v
+		de += (v - prev) * (v - prev)
+		prev = v
+	return de / maxf(e, 0.000001)
+
+
+func _peak(w: AudioStreamWAV) -> float:
+	var d := w.data
+	var m := 0.0
+	for i in d.size() / 2:
+		m = maxf(m, absf(d.decode_s16(i * 2) / 32768.0))
+	return m

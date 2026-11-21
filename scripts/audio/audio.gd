@@ -58,6 +58,7 @@ func _ready() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, bus)
 			AudioServer.set_bus_send(i, "Master")
+	_mastering()
 	for i in 10:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -72,6 +73,38 @@ func _ready() -> void:
 	# GDScript, so make them on a worker thread at boot instead of hitching
 	# the game the first time a district or story scene asks for one.
 	_warm_task = WorkerThreadPool.add_task(_warm_up, true, "audio warm-up")
+
+
+## A gentle mastering chain: effects lose their sharpest top end, everything
+## goes through a soft compressor so sudden crashes don't jump out, and a
+## limiter keeps the sum from ever clipping into distortion.
+func _mastering() -> void:
+	var sfx := AudioServer.get_bus_index("SFX")
+	if AudioServer.get_bus_effect_count(sfx) == 0:
+		var shelf := AudioEffectHighShelfFilter.new()
+		shelf.cutoff_hz = 4500.0
+		shelf.gain = 0.6
+		AudioServer.add_bus_effect(sfx, shelf)
+		var comp := AudioEffectCompressor.new()
+		comp.threshold = -16.0
+		comp.ratio = 3.0
+		comp.attack_us = 8000.0
+		comp.release_ms = 220.0
+		AudioServer.add_bus_effect(sfx, comp)
+	var amb := AudioServer.get_bus_index("Ambience")
+	if AudioServer.get_bus_effect_count(amb) == 0:
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = 6000.0
+		AudioServer.add_bus_effect(amb, lp)
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var mc := AudioEffectCompressor.new()
+		mc.threshold = -12.0
+		mc.ratio = 2.0
+		mc.release_ms = 300.0
+		AudioServer.add_bus_effect(0, mc)
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -1.0
+		AudioServer.add_bus_effect(0, lim)
 
 
 func heavy_names() -> Array:
@@ -196,7 +229,23 @@ func _make(name: String) -> AudioStream:
 	return s
 
 
+## Per-sound trims so the harsh ones sit back in the mix: crashes, glass,
+## whistles, sirens and horns are felt without making anyone jump.
+const TRIM := {
+	"crash": -6.0, "glass": -7.0, "scrape": -5.0, "whistle": -7.0, "siren": -5.0,
+	"horn": -4.0, "horn_auto": -4.0, "horn_bus": -5.0, "air_horn": -5.0, "horn_far": -3.0,
+	"whoosh": -4.0, "breaker": -3.0, "pothole": -3.0, "splash": -3.0, "bump": -3.0,
+	"door_slam": -4.0, "skid": -4.0, "knock": -2.0, "splat": -3.0, "train_horn": -4.0,
+}
+const LOUDEST := -1.0   # no single effect is played hotter than this
+
+
+static func level(name: String, volume_db: float) -> float:
+	return minf(volume_db + float(TRIM.get(name, 0.0)), LOUDEST)
+
+
 func play(name: String, volume_db := 0.0, pitch := 1.0) -> void:
+	volume_db = level(name, volume_db)
 	for p in _sfx_players:
 		if not p.playing:
 			p.stream = stream(name)
@@ -214,7 +263,8 @@ func play_at(name: String, parent: Node3D, volume_db := 0.0, pitch := 1.0) -> vo
 	var p := AudioStreamPlayer3D.new()
 	p.bus = "SFX"
 	p.stream = stream(name)
-	p.volume_db = volume_db
+	p.volume_db = level(name, volume_db)
+	p.max_db = 0.0
 	p.pitch_scale = pitch
 	p.unit_size = 12.0
 	parent.add_child(p)

@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 	_apply(_low, rpm / lo, loud + linear_to_db(maxf(1.0 - mix, 0.001)) + volume_db, delta)
 	_apply(_high, rpm / hi, loud + linear_to_db(maxf(mix, 0.001)) - 2.0 + volume_db, delta)
 	if _squeal:
-		_apply(_squeal, 0.9 + slip * 0.25, linear_to_db(maxf(slip, 0.001)) - 6.0 + volume_db, delta)
+		_apply(_squeal, 0.9 + slip * 0.25, linear_to_db(maxf(slip, 0.001)) - 9.0 + volume_db, delta)
 	if _road:
 		var sp := clampf(speed / 30.0, 0.0, 1.0)
 		_apply(_road, 0.7 + sp * 0.6, linear_to_db(maxf(sp, 0.001)) - 10.0 + volume_db, delta)
