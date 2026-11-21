@@ -92,7 +92,7 @@ func lay(a: Vector3, b: Vector3, alpha: float) -> void:
 	var z := dir / len
 	var x := Vector3(z.z, 0, -z.x)
 	var basis := Basis(x * WIDTH, Vector3.UP, z * (len + 0.05))
-	var mid := (a + b) * 0.5 + Vector3(0, 0.075, 0)
+	var mid := (a + b) * 0.5 + Vector3(0, 0.125, 0)
 	multimesh.set_instance_transform(_next, Transform3D(basis, mid))
 	multimesh.set_instance_color(_next, Color(0.08, 0.07, 0.07, alpha))
 	_next = (_next + 1) % COUNT

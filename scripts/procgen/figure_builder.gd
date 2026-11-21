@@ -206,17 +206,76 @@ static func traffic_cop(rng: RandomNumberGenerator) -> Node3D:
 	return root
 
 
-## Animate a walk or run: legs and arms swing in opposite phase.
+## Animate a walk or run: legs and arms swing in opposite phase, the body
+## bobs twice per stride and rolls a little over the planted foot, and a run
+## leans forward with the arms pumping higher.
 static func walk_pose(fig: Node3D, phase: float, amount: float) -> void:
 	var hips := fig.get_node_or_null("Hips")
 	if hips == null:
 		return
 	var a := sin(phase) * amount
+	var run := clampf((amount - 0.4) / 0.2, 0.0, 1.0)
 	hips.get_node("LegL").rotation.x = a
 	hips.get_node("LegR").rotation.x = -a
-	fig.get_node("ArmL").rotation.x = -a * 0.8
-	fig.get_node("ArmR").rotation.x = a * 0.8
-	hips.position.y = 0.82 + absf(sin(phase)) * 0.03 * amount
+	var arm_l: Node3D = fig.get_node("ArmL")
+	var arm_r: Node3D = fig.get_node("ArmR")
+	arm_l.rotation.x = -a * (0.8 + run * 0.5) - run * 0.35
+	arm_r.rotation.x = a * (0.8 + run * 0.5) - run * 0.35
+	arm_l.rotation.z = -0.06 - run * 0.1
+	arm_r.rotation.z = 0.06 + run * 0.1
+	hips.position.y = 0.82 + absf(sin(phase)) * 0.035 * amount
+	var body := fig.get_node_or_null("Baked")
+	if body:
+		# the torso rides the stride: up on each step, rolling over the planted foot
+		var bob := absf(sin(phase)) * 0.04 * amount
+		body.position.y = bob
+		body.rotation.z = sin(phase) * 0.05 * amount
+		arm_l.position.y = 1.44 + bob
+		arm_r.position.y = 1.44 + bob
+	fig.rotation.x = -0.1 * run
+
+
+## Standing still: breathing, a slow weight shift, hands at rest.
+static func idle_pose(fig: Node3D, t: float) -> void:
+	var hips := fig.get_node_or_null("Hips")
+	if hips == null:
+		return
+	hips.get_node("LegL").rotation.x = lerpf(hips.get_node("LegL").rotation.x, 0.0, 0.2)
+	hips.get_node("LegR").rotation.x = lerpf(hips.get_node("LegR").rotation.x, 0.0, 0.2)
+	var sway := sin(t * 0.9) * 0.03
+	fig.get_node("ArmL").rotation.x = sway
+	fig.get_node("ArmR").rotation.x = -sway
+	fig.get_node("ArmL").rotation.z = -0.05
+	fig.get_node("ArmR").rotation.z = 0.05
+	hips.position.y = 0.82
+	var body := fig.get_node_or_null("Baked")
+	if body:
+		body.position.y = sin(t * 2.2) * 0.006
+		body.rotation.z = sin(t * 0.45) * 0.025
+
+
+## Startled or leaping clear: arms thrown up, legs tucked.
+static func leap_pose(fig: Node3D, k: float) -> void:
+	var hips := fig.get_node_or_null("Hips")
+	if hips == null:
+		return
+	hips.get_node("LegL").rotation.x = -0.7 * k
+	hips.get_node("LegR").rotation.x = 0.4 * k
+	fig.get_node("ArmL").rotation.x = -2.4 * k
+	fig.get_node("ArmR").rotation.x = -2.1 * k
+	fig.get_node("ArmL").rotation.z = -0.4 * k
+	fig.get_node("ArmR").rotation.z = 0.4 * k
+
+
+## Tumbling through the air: everything flails.
+static func flail_pose(fig: Node3D, t: float) -> void:
+	var hips := fig.get_node_or_null("Hips")
+	if hips == null:
+		return
+	hips.get_node("LegL").rotation.x = sin(t * 17.0) * 0.9
+	hips.get_node("LegR").rotation.x = sin(t * 15.0 + 1.0) * 0.9
+	fig.get_node("ArmL").rotation.x = -1.6 + sin(t * 19.0) * 1.2
+	fig.get_node("ArmR").rotation.x = -1.6 + sin(t * 21.0 + 2.0) * 1.2
 
 
 static func _pick(arr: Array, rng: RandomNumberGenerator) -> String:

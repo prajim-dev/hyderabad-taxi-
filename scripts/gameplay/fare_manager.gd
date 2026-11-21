@@ -35,6 +35,7 @@ func setup(c: CityBuilder, player: Vehicle) -> void:
 	car.crashed.connect(_on_crash)
 	dest_marker = _beam(Color("#f2c230"), 30.0)
 	dest_marker.visible = false
+	dest_marker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(dest_marker)
 
 
@@ -190,6 +191,7 @@ func _make_hail(node_id: int, meta: Dictionary) -> void:
 	Paint.part(n, Paint.sphere(0.18), skin, Vector3(0, 1.6, 0))
 	var arm := Paint.part(n, Paint.cyl(0.06, 0.06, 0.6, 6), cloth, Vector3(0.3, 1.6, 0), Vector3(0, 0, -0.5))
 	arm.name = "Arm"
+	arm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var beam := _beam(col, 8.0 if not gold else 22.0)
 	n.add_child(beam)
 	for k in meta:

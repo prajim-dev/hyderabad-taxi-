@@ -107,7 +107,7 @@ static func splat_decal(parent: Node, pos: Vector3, color: Color, size := 2.4) -
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
-	mi.global_position = Vector3(pos.x, 0.075, pos.z)
+	mi.global_position = Vector3(pos.x, 0.125, pos.z)
 	mi.rotation.y = rng.randf() * TAU
 	var tw := mi.create_tween()
 	tw.tween_interval(40.0)

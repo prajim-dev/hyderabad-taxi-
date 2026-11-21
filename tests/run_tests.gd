@@ -150,6 +150,19 @@ func _ready() -> void:
 			continue
 		var passed := await _ram(car, city, body.get_child(body.get_child_count() / 2))
 		check(not passed, "the taxi can't drive through a %s" % what)
+	var blocked_pts := 0
+	var sp_space := get_viewport().world_3d.direct_space_state
+	for ri in range(0, city.net.points.size(), 3):
+		var rp: Vector3 = city.net.points[ri]
+		if rp.y > 1.0:
+			continue
+		var rq := PhysicsPointQueryParameters3D.new()
+		rq.position = rp + Vector3(0, 0.9, 0)
+		rq.collision_mask = 1
+		for h in sp_space.intersect_point(rq, 4):
+			if String(h.collider.name) != "Ground":
+				blocked_pts += 1
+	check(blocked_pts == 0, "nothing solid stands on any road (%d blocked points)" % blocked_pts)
 	var pad_clear := true
 	var solid_count := 0
 	var space := get_viewport().world_3d.direct_space_state

@@ -349,13 +349,60 @@ func _build_arterials() -> void:
 		for p in r.points:
 			raw.append(Vector3(float(p[0]) * S, 0, float(p[1]) * S))
 		var closed: bool = r.get("loop", false)
-		var pts := smooth(raw, 14.0, closed)
+		var whole := smooth(raw, 14.0, closed)
 		var width := float(r.width)
 		var elevated := float(r.get("elevated", 0.0))
+		var runs := [whole] if elevated > 0.0 else _outside_roundabouts(whole, closed)
+		if runs.size() != 1 or runs[0].size() != whole.size():
+			closed = false
+		for pts in runs:
+			_arterial_run(r, pts, width, elevated, closed, st)
+	var mi := MeshInstance3D.new()
+	mi.name = "Arterials"
+	mi.mesh = st.commit()
+	mi.material_override = _road_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## Pieces of an arterial that lie outside every roundabout island; the ring
+## road joins them up, so traffic goes round, not through the middle.
+func _outside_roundabouts(pts: PackedVector3Array, closed: bool) -> Array:
+	var isles := []
+	for lm in ROUNDABOUTS:
+		if landmarks.has(lm):
+			isles.append([landmarks[lm], float(ROUNDABOUTS[lm][0]) - float(ROUNDABOUTS[lm][1]) * 0.5 + 1.0])
+	if isles.is_empty():
+		return [pts]
+	var runs := []
+	var cur := PackedVector3Array()
+	var src := pts.duplicate()
+	if closed:
+		src.append(pts[0])
+	for p in src:
+		var inside := false
+		for isle in isles:
+			if Vector2(p.x - isle[0].x, p.z - isle[0].z).length() < float(isle[1]) + 6.0:
+				inside = true
+		if inside:
+			if cur.size() >= 2:
+				runs.append(cur)
+			cur = PackedVector3Array()
+		else:
+			cur.append(p)
+	if cur.size() >= 2:
+		runs.append(cur)
+	if runs.size() == 1 and runs[0].size() == src.size():
+		return [pts]
+	return runs
+
+
+func _arterial_run(r: Dictionary, pts: PackedVector3Array, width: float, elevated: float, closed: bool, st: SurfaceTool) -> void:
+	if true:
 		if elevated > 0.0:
 			_build_elevated(pts, width, elevated)
 		else:
-			ribbon(st, pts, width, 0.06, closed)
+			ribbon(st, pts, width, 0.07, closed)
 			for i in pts.size() - (0 if closed else 1):
 				_add_blocker("road", pts[i], pts[(i + 1) % pts.size()], width * 0.5 + 2.5)
 				_hash_seg(_art_segs, pts[i], pts[(i + 1) % pts.size()], width, arterials.size())
@@ -372,12 +419,6 @@ func _build_arterials() -> void:
 		for id in ids:
 			net.widths[id] = width
 			net.limits[id] = lim
-	var mi := MeshInstance3D.new()
-	mi.name = "Arterials"
-	mi.mesh = st.commit()
-	mi.material_override = _road_mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
 
 
 func _elevate(pts: PackedVector3Array, h: float) -> PackedVector3Array:
@@ -397,7 +438,7 @@ func _build_elevated(flat: PackedVector3Array, width: float, h: float) -> void:
 	var pts := _elevate(flat, h)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	ribbon(st, pts, width, 0.06)
+	ribbon(st, pts, width, 0.07)
 	var deck := st.commit()
 	var mi := MeshInstance3D.new()
 	mi.name = "Elevated"
@@ -455,7 +496,7 @@ func _build_roundabouts() -> void:
 		for i in 32:
 			var a := TAU * i / 32.0
 			ring.append(c + Vector3(cos(a) * r, 0, sin(a) * r))
-		ribbon(st, ring, w, 0.065, true)
+		ribbon(st, ring, w, 0.085, true)
 		for i in ring.size():
 			_hash_seg(_art_segs, ring[i], ring[(i + 1) % ring.size()], w, 900)
 		var ids := net.add_polyline(ring, w, "", true)
@@ -496,7 +537,7 @@ func _build_streets(d: Dictionary) -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for e in edges:
-		ribbon(st, e.pts, e.w, 0.045)
+		ribbon(st, e.pts, e.w, 0.04)
 		var own := 1000 + _paths.size()
 		for k in e.pts.size() - 1:
 			_hash_seg(_street_segs, e.pts[k], e.pts[k + 1], e.w, own)
@@ -728,7 +769,7 @@ func _place_services() -> void:
 			on_road.y = 0
 			# a paved driveway from the road onto the pad, with a gap in the kerb
 			var dw := PackedVector3Array([p + left * net.widths[id] * 0.4, pos])
-			ribbon(drive, dw, 9.0, 0.05)
+			ribbon(drive, dw, 9.0, 0.055)
 			_hash_seg(_street_segs, dw[0], dw[1], 9.0, 5000 + services.size())
 		var entry := {"type": s.type, "name": s.name, "district": s.district, "pos": pos, "facing": facing, "road": on_road, "food": s.get("food", "")}
 		services.append(entry)
@@ -910,6 +951,24 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 					prop_spots.append(["bin", basis, kerb + t * rng.randf_range(-2.0, 2.0)])
 				elif rng.randf() < 0.06:
 					prop_spots.append(["drum", basis, kerb + t * rng.randf_range(-2.0, 2.0)])
+				# everyday clutter on the footpath in front of shops and houses
+				var roll := rng.randf()
+				var along: Vector3 = kerb + left * side * 0.3 + t * rng.randf_range(-width * 0.35, width * 0.35)
+				var turn := basis.rotated(Vector3.UP, rng.randf_range(-0.4, 0.4))
+				if roll < 0.14:
+					prop_spots.append(["dustbin", turn, along])
+				elif roll < 0.22:
+					prop_spots.append(["board", Basis.looking_at(-left * side, Vector3.UP), along])
+				elif roll < 0.30 and (style.stalls or style.shader == 0):
+					for c in rng.randi_range(2, 3):
+						prop_spots.append(["chair", basis.rotated(Vector3.UP, rng.randf() * TAU), along + t * (c * 0.7)])
+				elif roll < 0.36:
+					prop_spots.append(["carton", turn, along])
+					prop_spots.append(["carton", turn.rotated(Vector3.UP, 0.5), along + t * 0.6])
+				elif roll < 0.40 and style.shader != 0:
+					prop_spots.append(["pot", basis, along])
+				elif roll < 0.42:
+					prop_spots.append(["tyres", basis, along])
 			elif rng.randf() < float(style.trees):
 				trees.append(a + t * (s + width * 0.5) + left * side * (w * 0.5 + 4.0))
 			if rng.randf() < float(style.trees) * 0.4:
@@ -991,6 +1050,7 @@ func _build_landmarks() -> void:
 		node.position = landmarks[lm]
 		if lm == "cable_bridge":
 			node.position.y = -8.3   # deck top sits 0.3 m above the ground, so cars drive straight on
+		_clear_roads(node)
 		Landmarks.solidify(node, node.position.y)
 		add_child(node)
 
@@ -1157,6 +1217,98 @@ func _box_on_road(centre: Vector3, basis: Basis, size: Vector3, margin: float) -
 	return false
 
 
+## A roadside bus shelter: a roof, a back panel with a painted ad, two posts
+## and a bench. Built from boxes so it joins the furniture MultiMesh.
+func _shelter(out: Array, at: Vector3, face: Basis) -> void:
+	if _road_grid.is_empty():
+		_index_roads()
+	if _box_on_road(at, face, Vector3(4.2, 3, 2.0), 0.3):
+		return
+	var fx := face.x
+	var fz := face.z
+	var ads := [Color("#e8513a"), Color("#3e6fc4"), Color("#f2c230"), Color("#c9408f")]
+	out.append([Vector3(4.0, 0.12, 1.8), face, at + Vector3(0, 2.6, 0), Color("#d9d4c8")])
+	out.append([Vector3(4.0, 1.9, 0.08), face, at + fz * 0.8 + Vector3(0, 1.45, 0), ads[rng.randi() % ads.size()]])
+	for s in [-1.9, 1.9]:
+		out.append([Vector3(0.1, 2.6, 0.1), face, at + fx * s - fz * 0.8 + Vector3(0, 1.3, 0), Color("#5d5a58")])
+	out.append([Vector3(3.0, 0.08, 0.45), face, at + fz * 0.45 + Vector3(0, 0.48, 0), Color("#8a6a4a")])
+
+
+func _build_furniture(items: Array) -> void:
+	if _road_grid.is_empty():
+		_index_roads()
+	# never across a side street's mouth
+	items = items.filter(func(it): return not _box_on_road(it[2], it[1], it[0], 0.05))
+	if items.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = Paint.box(Vector3.ONE)
+	mm.instance_count = items.size()
+	var body := StaticBody3D.new()
+	body.name = "StreetFurniture"
+	add_child(body)
+	for i in items.size():
+		var it: Array = items[i]
+		var size: Vector3 = it[0]
+		var basis: Basis = it[1]
+		mm.set_instance_transform(i, Transform3D(basis.scaled(size), it[2]))
+		mm.set_instance_color(i, it[3])
+		if it[2].y - size.y * 0.5 < 1.2:   # roofs are out of reach
+			_solid_box(body, size, Transform3D(basis, it[2]))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "StreetFurnitureMesh"
+	mmi.multimesh = mm
+	mmi.material_override = Paint.vertex_colored(0.7)
+	mmi.visibility_range_end = draw_distance
+	add_child(mmi)
+
+
+## Remove a landmark's ground-standing parts that would sit on a road, and
+## the colliders that go with them: a fort wall gets a gateway where the road
+## passes, a tower cluster loses the tower in the way.
+func _clear_roads(node: Node3D) -> void:
+	if _road_grid.is_empty():
+		_index_roads()
+	var root_xf := node.transform
+	for mi in Landmarks._meshes(node, Transform3D.IDENTITY):
+		var m: MeshInstance3D = mi[0]
+		var xf: Transform3D = root_xf * mi[1]
+		var ab: AABB = m.mesh.get_aabb()
+		var world_ab: AABB = xf * ab
+		if world_ab.position.y > 1.4 or world_ab.end.y < 0.5 or world_ab.size.y < 0.35:
+			continue
+		if node.name == "cable_bridge":
+			continue
+		var size := ab.size * xf.basis.get_scale()
+		if world_ab.size.x * world_ab.size.z > 3000.0:
+			continue
+		if _box_on_road(xf * ab.get_center(), xf.basis.orthonormalized(), size, 0.4):
+			m.get_parent().remove_child(m)
+			m.free()
+	# hand-placed colliders (walls, towers) that now stand on a road
+	for body in node.find_children("*", "StaticBody3D", true, false):
+		for cs in body.get_children():
+			if not (cs is CollisionShape3D) or not ((cs as CollisionShape3D).shape is BoxShape3D):
+				continue
+			var cxf: Transform3D = root_xf * _rel_xf(cs, node)
+			var bs: BoxShape3D = cs.shape
+			if cxf.origin.y - bs.size.y * 0.5 > 1.4 or bs.size.y < 0.35:
+				continue
+			if _box_on_road(cxf.origin, cxf.basis.orthonormalized(), bs.size, 0.4):
+				cs.free()
+
+
+static func _rel_xf(n: Node3D, root: Node3D) -> Transform3D:
+	var xf := n.transform
+	var p := n.get_parent()
+	while p and p != root:
+		xf = (p as Node3D).transform * xf
+		p = p.get_parent()
+	return xf
+
+
 func _solid_cyl(body: StaticBody3D, r: float, h: float, at: Vector3) -> void:
 	var cs := CollisionShape3D.new()
 	var cy := CylinderShape3D.new()
@@ -1182,6 +1334,7 @@ func _near_road(p: Vector3, margin: float) -> bool:
 
 func _build_lamps() -> void:
 	var poles := []
+	var furniture := []   # [size, basis, centre, colour] solid boxes
 	for a in arterials:
 		var pts := RoadNet.resample(a.pts, 45.0)
 		var w: float = a.width
@@ -1192,6 +1345,17 @@ func _build_lamps() -> void:
 			var left := Vector3(t.z, 0, -t.x)
 			var side := 1.0 if i % 2 == 0 else -1.0
 			poles.append([pts[i] + left * side * (w * 0.5 + 1.0), -left * side])
+			# solid street furniture: bus shelters, junction boxes, bollards
+			if pts[i].y < 1.0:
+				var at := pts[i] + left * side * (w * 0.5 + 2.2) + t * 9.0
+				var face := Basis.looking_at(-left * side, Vector3.UP)
+				if i % 11 == 6 and not _blocked(at, 3.0):
+					_shelter(furniture, at, face)
+				elif i % 6 == 2:
+					furniture.append([Vector3(0.8, 1.3, 0.5), face, at + Vector3(0, 0.65, 0), Color("#7d8288")])
+				elif i % 9 == 4:
+					for b in 4:
+						furniture.append([Vector3(0.22, 0.9, 0.22), Basis(), pts[i] + left * side * (w * 0.5 + 0.6) + t * (b * 1.6 - 2.4) + Vector3(0, 0.45, 0), Color("#f2c230") if b % 2 == 0 else Color("#26232e")])
 			# now and then the traffic police leave cones or a barricade by the kerb
 			if i % 7 == 3 and pts[i].y < 1.0:
 				var kb := pts[i] + left * side * (w * 0.5 - 0.3) + t * 4.0
@@ -1200,6 +1364,7 @@ func _build_lamps() -> void:
 				else:
 					for j in 3:
 						prop_spots.append(["cone", Basis(), kb + t * (j * 1.6)])
+	_build_furniture(furniture)
 	var pole_mm := MultiMesh.new()
 	pole_mm.transform_format = MultiMesh.TRANSFORM_3D
 	pole_mm.mesh = Paint.box(Vector3(0.18, 8.0, 0.18))

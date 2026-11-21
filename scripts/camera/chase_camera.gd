@@ -26,7 +26,7 @@ var cinematic := false
 
 
 func _ready() -> void:
-	near = 0.1
+	near = 0.2   # more depth precision far away: no flicker where road layers meet
 	far = 1800.0
 	_add_post()
 
@@ -72,6 +72,7 @@ func snap() -> void:
 		_op = orbit_pitch
 		_pos = _desired_position(1.0)
 		global_position = _pos
+		reset_physics_interpolation()
 
 
 ## Mouse look is read in _input so HUD panels can never swallow it. It works

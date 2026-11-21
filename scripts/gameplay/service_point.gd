@@ -73,6 +73,7 @@ func setup(service: Dictionary) -> void:
 	# a floating marker so it can be found from down the street
 	var marker := Paint.part(self, Paint.sphere(0.6), Paint.glow(col, 2.0), Vector3(0, 6.0, 0))
 	marker.name = "Marker"
+	marker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	body_entered.connect(func(b): if b is Vehicle and b.is_player: entered_pad.emit(self))
 	body_exited.connect(func(b): if b is Vehicle and b.is_player: exited_pad.emit(self))
 

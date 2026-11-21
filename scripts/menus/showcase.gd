@@ -9,6 +9,8 @@ var pigeons: Array[Node3D] = []
 
 
 func build() -> void:
+	# the menu set is animated per frame, not per physics tick
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY

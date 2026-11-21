@@ -429,6 +429,7 @@ func place(pos: Vector3, facing: Vector3) -> void:
 	angular_velocity = Vector3.ZERO
 	_prev_velocity = Vector3.ZERO
 	gear = 1
+	reset_physics_interpolation()   # no smeared frame between the old and new spot
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:

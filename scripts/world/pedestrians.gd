@@ -139,6 +139,7 @@ func _spawn() -> void:
 	}
 	pd.target = _kerb_end(pd)
 	fig.position = pd.pos
+	fig.reset_physics_interpolation()
 	peds.append(pd)
 
 
@@ -201,16 +202,33 @@ func _update(pd: Dictionary, delta: float, car_pos: Vector3, car_vel: Vector3, c
 				_react(pd, rel, car_vel, kmh)
 		"wait":
 			pd.t -= delta
-			FigureBuilder.walk_pose(fig, 0.0, 0.0)
+			pd.phase += delta
+			FigureBuilder.idle_pose(fig, float(pd.phase))
+			# watch the taxi go by
+			if near:
+				var face := atan2(-(car_pos.x - pd.pos.x), -(car_pos.z - pd.pos.z))
+				fig.rotation.y = lerp_angle(fig.rotation.y, face, minf(1.0, delta * 4.0))
 			if pd.t <= 0.0:
 				pd.state = "cross"
 		"dive":
+			# a real leap: up and sideways in a short arc, arms thrown up,
+			# then a roll on landing
 			pd.t -= delta
 			pd.pos += pd.vel * delta
-			pd.vel *= 1.0 - minf(1.0, delta * 3.0)
-			fig.rotation.z = lerpf(fig.rotation.z, 0.9 * signf(pd.vel.dot(fig.global_transform.basis.x) + 0.001), delta * 10.0)
+			pd.vel.x *= 1.0 - minf(1.0, delta * 2.2)
+			pd.vel.z *= 1.0 - minf(1.0, delta * 2.2)
+			pd.vel.y -= 16.0 * delta
+			if pd.pos.y < 0.0:
+				pd.pos.y = 0.0
+				pd.vel.y = 0.0
+			var k := clampf(float(pd.t) / 0.55, 0.0, 1.0)
+			FigureBuilder.leap_pose(fig, k)
+			var roll_dir := signf(pd.vel.dot(fig.global_transform.basis.x) + 0.001)
+			fig.rotation.z = lerpf(fig.rotation.z, (0.7 if k > 0.3 else 0.0) * roll_dir, delta * 10.0)
 			if pd.t <= 0.0:
 				fig.rotation.z = 0.0
+				pd.pos.y = 0.0
+				FigureBuilder.leap_pose(fig, 0.0)
 				pd.state = "shout"
 				pd.t = 1.6
 				_shout(pd)
@@ -233,12 +251,15 @@ func _update(pd: Dictionary, delta: float, car_pos: Vector3, car_vel: Vector3, c
 			pd.pos += pd.vel * delta
 			fig.rotation.x = lerpf(fig.rotation.x, -PI * 0.5, delta * 6.0)
 			fig.rotation.y += delta * 6.0
+			FigureBuilder.flail_pose(fig, Time.get_ticks_msec() / 1000.0)
 			if pd.pos.y <= 0.0 and pd.vel.y < 0.0:
 				pd.pos.y = 0.0
 				pd.state = "down"
 				pd.t = DIZZY_TIME
 				pd.vel = Vector3.ZERO
 				fig.rotation.x = -PI * 0.5
+				FigureBuilder.leap_pose(fig, 0.0)
+				Effects.burst(self, "dust", pd.pos, Vector3.ZERO, 0.6)
 				_add_dizzy(pd)
 		"down":
 			pd.t -= delta
@@ -347,7 +368,7 @@ func _react(pd: Dictionary, rel: Vector3, car_vel: Vector3, kmh: float) -> void:
 		var away := Vector3(dir.z, 0, -dir.x) * (1.0 if lateral >= 0.0 else -1.0)
 		pd.state = "dive"
 		pd.t = 0.55
-		pd.vel = away * 6.5
+		pd.vel = away * 6.5 + Vector3(0, 3.6, 0)
 		if rng.randf() < 0.5:
 			Audio.play_at("whoosh", pd.node, -8.0, 1.4)
 	else:
