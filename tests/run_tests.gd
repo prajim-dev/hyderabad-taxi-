@@ -213,6 +213,23 @@ func _ready() -> void:
 	car.throttle = 0.0
 	nfx.queue_free()
 	fx_sk.queue_free()
+	# reverse: brisk off the line, softly capped
+	car.steer = 0.0
+	car.place(start + Vector3(0, 0.8, 0), home.facing)
+	for i in 20:
+		await get_tree().physics_frame
+	car.throttle = 0.0
+	car.brake = 1.0
+	var rev_at_2s := 0.0
+	var rev_max := 0.0
+	for i in 300:
+		await get_tree().physics_frame
+		if i == 120:
+			rev_at_2s = -car.speed
+		rev_max = maxf(rev_max, -car.speed)
+	car.brake = 0.0
+	check(rev_at_2s > 3.0, "reverse picks up speed quickly (%.1f km/h after 2 s)" % (rev_at_2s * 3.6))
+	check(rev_max < Vehicle.REVERSE_MAX_MS + 0.6, "reverse tops out around 31 km/h (%.1f km/h)" % (rev_max * 3.6))
 	print("== pedestrians")
 	car.brake = 1.0
 	car.place(start + Vector3(0, 0.8, 0), home.facing)

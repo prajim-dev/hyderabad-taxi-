@@ -24,6 +24,7 @@ var damage_enabled := true
 var damage_scale := 1.0         # races change this
 var abs_tc := false
 var hazards: RoadHazards = null  # road surface lookups (player and rivals)
+const REVERSE_MAX_MS := 8.6          # about 31 km/h backwards
 const MAX_SPEED_MS := 85.0          # 306 km/h: above any tuned car with nitro, stops physics flings
 var surface_grip := 1.0         # set by the world: dirt verges, wet roads
 var surface_roll := 0.0         # extra rolling resistance off the road
@@ -239,7 +240,10 @@ func _physics_process(delta: float) -> void:
 	var reversing := brake > 0.1 and speed < 1.0 and throttle < 0.1
 	var accel_input := throttle
 	if reversing:
-		accel_input = -brake * 0.5
+		# a quicker reverse for getting out of tight spots, with its own soft
+		# limit so backing up never turns into a second race
+		accel_input = -brake * 0.68
+		accel_input *= clampf((REVERSE_MAX_MS + speed) / (REVERSE_MAX_MS * 0.15), 0.0, 1.0)
 	if not fuel_ok:
 		accel_input = 0.0
 	if nitro and nitro_charge > 0.0 and accel_input > 0.0:
