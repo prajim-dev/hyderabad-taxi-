@@ -37,6 +37,10 @@ var ambient: AmbientLife
 var weather: Weather
 var life: StreetLife
 var events: CityEvents
+var ramzan: RamzanLights
+var _ramzan_phase := "?"        # last Ramzan phase announced ("", "day", "iftar", "night")
+var _ramzan_t := 0.0
+var _base_peds := 0
 var _event_remarked := false
 var look: CarLook
 var props: StreetProps
@@ -148,6 +152,10 @@ func _ready() -> void:
 	life.setup(city, car, hud)
 	life.bumped.connect(func(kind, kmh, _at): fares.on_hazard(kind, kmh))
 	life.commotion.connect(func(at): peds.alarm(at, 26.0))
+	ramzan = RamzanLights.new()
+	ramzan.name = "RamzanLights"
+	add_child(ramzan)
+	ramzan.build(city)
 	events = CityEvents.new()
 	events.name = "CityEvents"
 	add_child(events)
@@ -386,6 +394,7 @@ func _process(delta: float) -> void:
 		_low_resource_hints()
 		_check_hotspots()
 		_update_events()
+		_update_ramzan(1.0)
 		_update_area_music()
 	_limit_t -= delta
 	if _limit_t <= 0.0:
@@ -534,6 +543,34 @@ func music_for(p: Vector3) -> String:
 
 ## City events wait while a race or a story scene has the player's attention,
 ## and the passenger remarks on one the first time the taxi comes close.
+## Ramzan days: lights on at dusk, a message as each part of the day begins,
+## busier footpaths in the lit districts at night.
+func _update_ramzan(delta: float) -> void:
+	_ramzan_t -= delta
+	if _ramzan_t > 0.0:
+		return
+	_ramzan_t = 1.0
+	var day := GameState.day
+	var hour := GameState.time_of_day
+	ramzan.update(day, hour)
+	var phase := DataDB.ramzan_phase(day, hour)
+	if phase == "" and DataDB.is_ramzan(day, hour) and hour >= 6.0:
+		phase = "day"
+	if phase != _ramzan_phase:
+		if _ramzan_phase != "?" and phase != "":
+			var msg := String(DataDB.ramzan.get("alert_" + phase, ""))
+			if msg != "":
+				GameState.message.emit(msg, "ramzan")
+				if phase == "night":
+					Audio.play("chime", -4.0, 0.9)
+		_ramzan_phase = phase
+	# the night bazaar draws a crowd
+	if _base_peds == 0:
+		_base_peds = peds.max_peds
+	var lit: bool = phase == "night" and _district_id in Array(DataDB.ramzan.get("lights_districts", []))
+	peds.max_peds = int(_base_peds * 1.5) if lit else _base_peds
+
+
 func _update_events() -> void:
 	events.paused = races.active or Story.is_busy()
 	if not events.active():
@@ -973,7 +1010,12 @@ func _buy_fuel(amount: int, per: int) -> void:
 func _menu_food(s: Dictionary) -> void:
 	var data := _city_data()
 	var dishes: Dictionary = data.get("dishes", {})
-	var ids: Array = data.get("stop_menus", {}).get(s.food, [])
+	var ids: Array = data.get("stop_menus", {}).get(s.food, []).duplicate()
+	# Ramzan evenings: every stop has haleem and sheer khurma on the board
+	if DataDB.is_ramzan(GameState.day, GameState.time_of_day) and (GameState.time_of_day >= 17.0 or GameState.time_of_day < 5.0):
+		for extra in DataDB.ramzan.get("menu_extra", []):
+			if not (extra in ids):
+				ids.insert(0, String(extra))
 	var opts := []
 	for id in ids:
 		var f: Dictionary = dishes.get(id, {})

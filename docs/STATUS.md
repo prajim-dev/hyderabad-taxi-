@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 3b: Ramzan nights (branch `phase3b/ramzan-nights`, 2026-11-21)
+Content in `data/city/ramzan.json`; logic in `DataDB.is_ramzan` / `ramzan_phase`, `scripts/world/ramzan_lights.gd`, `FareManager._board/_arrive`, `World._update_ramzan`.
+- Ramzan days come round each week (day % 7 in 2, 3). A night belongs to the evening it began, so it runs until sehri (3:30 AM).
+- Iftar rush (5:30–7 PM): passengers say they're racing home; drop them on time before 7 PM for an ₹80 iftar bonus. Abids gets an iftar hotspot.
+- Night bazaar (7 PM–3:30 AM): hotspots in the Old City (×1.5) and Tolichowki/Golconda (×1.3), 50% more people on the footpaths there, Ramzan passenger lines.
+- About 1,000 strings of coloured bulbs zig-zag across the Old City and Tolichowki streets (densest near Charminar), with star lanterns; in 200 m patches that fade out past 380 m. Shown only on Ramzan nights.
+- Haleem and sheer khurma on every food stop's menu on Ramzan evenings.
+- Tests: calendar, phases, hotspots, lights built and toggled, lines and dish. Screenshot `23_ramzan_night`.
+
 ## Phase 3a: no invisible walls, explorable city map (branch `phase3a/kerbs-and-ramzan`, 2026-11-21)
 Prajim asked (10:02 PM IST) to make sure nothing unseen stops or stuns the taxi on kerbs or turns, and for a city map you can explore from the menu with a custom waypoint.
 - **Invisible walls:** rotated boxes were drawn with `Basis.scaled()` (world-axis scaling, so a turned building came out skewed) while their colliders used the real size and turn. About 1,400 buildings, stalls and benches had solid parts sticking out past what you see. All procedural placements now use `scaled_local()`.

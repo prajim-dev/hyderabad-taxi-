@@ -16,6 +16,7 @@ var people := {}                # pedestrian types (data/city/people.json)
 var addons := {}                # garage add-ons and paints
 var hotspots := []              # busy places by time of day
 var events := {}                # festivals, baraats and VIP convoys (data/city/events.json)
+var ramzan := {}                # Ramzan days and nights (data/city/ramzan.json)
 
 
 func _ready() -> void:
@@ -35,6 +36,7 @@ func _ready() -> void:
 	people = _load("res://data/city/people.json", {})
 	addons = _load("res://data/upgrades/addons.json", {})
 	events = _load("res://data/city/events.json", {})
+	ramzan = _load("res://data/city/ramzan.json", {})
 
 
 func _load(path: String, fallback):
@@ -61,14 +63,55 @@ func district(id: String) -> Dictionary:
 
 
 ## Hotspots that are busy at this game hour (0..24).
-func hotspots_at(hour: float) -> Array:
+func hotspots_at(hour: float, day := -1) -> Array:
 	var out := []
-	for h in hotspots:
+	var list := hotspots
+	if is_ramzan(day if day >= 0 else GameState.day, hour):
+		list = hotspots + Array(ramzan.get("hotspots", []))
+	for h in list:
 		var a := float(h.get("from", 0))
 		var b := float(h.get("to", 0))
 		if (a <= b and hour >= a and hour < b) or (a > b and (hour >= a or hour < b)):
 			out.append(h)
 	return out
+
+
+static func _in_hours(hour: float, span: Array) -> bool:
+	if span.size() < 2:
+		return false
+	var a := float(span[0])
+	var b := float(span[1])
+	return (a <= b and hour >= a and hour < b) or (a > b and (hour >= a or hour < b))
+
+
+## Is this a Ramzan day? The small hours after midnight belong to the
+## evening before, so a Ramzan night runs on until sehri.
+func is_ramzan(day: int, hour := 12.0) -> bool:
+	var days: Array = ramzan.get("days_mod7", [])
+	if days.is_empty():
+		return false
+	var night: Array = ramzan.get("night", [19.0, 3.5])
+	var d := day - 1 if hour < float(night[1]) else day
+	return float(posmod(d, 7)) in days or posmod(d, 7) in days
+
+
+## "iftar", "night" or "" for this day and hour.
+func ramzan_phase(day: int, hour: float) -> String:
+	if not is_ramzan(day, hour):
+		return ""
+	if _in_hours(hour, ramzan.get("iftar", [])):
+		return "iftar"
+	if _in_hours(hour, ramzan.get("night", [])):
+		return "night"
+	return ""
+	if _in_hours(hour, ramzan.get("iftar", [])):
+		return "iftar"
+	if _in_hours(hour, ramzan.get("night", [])):
+		# the small hours belong to the night that began the evening before
+		if hour < 12.0 and not ((day - 1) % 7 in Array(ramzan.get("days_mod7", []))):
+			return ""
+		return "night"
+	return ""
 
 
 ## The fare multiplier for picking someone up in this district right now.

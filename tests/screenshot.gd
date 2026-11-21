@@ -94,6 +94,26 @@ func _ready() -> void:
 	GameState.time_of_day = 21.0
 	await _wait(1.0)
 	await _shot("11_night")
+	# a Ramzan night in the Old City: string lights and star lanterns
+	world.events.stop()
+	GameState.day = 2
+	GameState.time_of_day = 21.0
+	var oc := DataDB.district("old_city")
+	var oc_id: int = world.city.net.nearest(Vector3(float(oc.center[0]), 0, float(oc.center[1])) * world.city.S + Vector3(60, 0, 40), 300.0)
+	var oc_nb: Array = world.city.net.neighbours(oc_id)
+	var oc_dir := Vector3.FORWARD
+	if not oc_nb.is_empty():
+		oc_dir = (world.city.net.points[oc_nb[0]] - world.city.net.points[oc_id]).normalized()
+	car.place(world.city.net.points[oc_id] + Vector3(0, 0.8, 0), oc_dir)
+	world._ramzan_t = 0.0
+	world._update_ramzan(1.0)
+	await get_tree().physics_frame
+	world.cam.snap()
+	await _wait(1.5)
+	await _shot("23_ramzan_night")
+	GameState.day = 1
+	world._ramzan_t = 0.0
+	world._update_ramzan(1.0)
 	# a battered taxi: scrapes, dents and a smoking bonnet, headlights on
 	GameState.condition = 22.0
 	world.cam.orbit_yaw = 2.3
