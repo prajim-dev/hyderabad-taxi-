@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 3c: Uppal, LB Nagar and Mehdipatnam (branch `phase3c/east-west-areas`, 2026-11-21)
+- Three market districts in `data/city/hyderabad.json` (19 in all): Uppal [720, -240], LB Nagar [680, 620] and Mehdipatnam [-360, 320]. LB Nagar sits inside the ORR: further east it fell past the city's edge wall.
+- Roads: Tarnaka · Uppal Road (Secunderabad to the ORR), Uppal · Nagole Road (down to Dilsukhnagar), Vijayawada Highway (Dilsukhnagar through LB Nagar to the ORR) and Masab Tank · Mehdipatnam Road (Banjara Hills to the PVNR Expressway).
+- Landmarks: the Uppal cricket stadium (stadium model), the LB Nagar metro terminal (metro model) and a new Mehdipatnam Rythu Bazaar. Six stops (tiffin, Irani café, biryani, two fuel pumps, a garage) and three hotspots.
+- Fix: lamp poles and street furniture beside one road could stand in the lanes of another at a junction (the new Uppal road showed it at Secunderabad). They now skip any spot on another road.
+- Tests: counts updated; the wall-leaper test picks open ground; the map audit names what a stuck taxi is touching. Functional tests, map audit, collider audit (under xvfb), perf and screenshots `24`–`26` pass.
+
 ## Phase 3b: Ramzan nights (branch `phase3b/ramzan-nights`, 2026-11-21)
 Content in `data/city/ramzan.json`; logic in `DataDB.is_ramzan` / `ramzan_phase`, `scripts/world/ramzan_lights.gd`, `FareManager._board/_arrive`, `World._update_ramzan`.
 - Ramzan days come round each week (day % 7 in 2, 3). A night belongs to the evening it began, so it runs until sehri (3:30 AM).
