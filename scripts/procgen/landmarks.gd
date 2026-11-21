@@ -52,6 +52,65 @@ static func build(id: String) -> Node3D:
 	return n
 
 
+## Give every solid part that stands on the ground a collider, so the taxi
+## can't drive through minarets, pillars, walls, trees or bridge rails.
+## Flat parts (plazas, water, paving) and parts high in the air are skipped.
+## ground_y is the root's height above the real ground (the cable bridge sits
+## lower). Pillar-like parts get a cylinder, the rest an oriented box.
+static func solidify(root: Node3D, ground_y := 0.0) -> int:
+	var body := StaticBody3D.new()
+	body.name = "Solid"
+	var added := 0
+	for mi in _meshes(root, Transform3D.IDENTITY):
+		var m: MeshInstance3D = mi[0]
+		var xf: Transform3D = mi[1]
+		var ab: AABB = m.mesh.get_aabb()
+		var world_ab: AABB = xf * ab
+		var bottom := world_ab.position.y + ground_y
+		var top := world_ab.end.y + ground_y
+		if bottom > 1.4 or top < 0.5 or world_ab.size.y < 0.35:
+			continue
+		if world_ab.size.x * world_ab.size.z > 3000.0:
+			continue
+		var scl := xf.basis.get_scale()
+		var size := ab.size * scl
+		if size.x < 0.08 or size.z < 0.08:
+			continue
+		var cs := CollisionShape3D.new()
+		var centre := xf * ab.get_center()
+		var basis := xf.basis.orthonormalized()
+		if absf(size.x - size.z) < 0.08 * maxf(size.x, size.z) and size.y > size.x:
+			var cy := CylinderShape3D.new()
+			cy.radius = size.x * 0.5
+			cy.height = size.y
+			cs.shape = cy
+		else:
+			var bx := BoxShape3D.new()
+			bx.size = size
+			cs.shape = bx
+		cs.transform = Transform3D(basis, centre)
+		body.add_child(cs)
+		added += 1
+	if added > 0:
+		root.add_child(body)
+	else:
+		body.free()
+	return added
+
+
+static func _meshes(n: Node, xf: Transform3D) -> Array:
+	var out := []
+	for c in n.get_children():
+		if c is CollisionObject3D:
+			continue
+		if c is Node3D:
+			var cx: Transform3D = xf * (c as Node3D).transform
+			if c is MeshInstance3D and (c as MeshInstance3D).mesh:
+				out.append([c, cx])
+			out.append_array(_meshes(c, cx))
+	return out
+
+
 static func _static_box(n: Node3D, size: Vector3, pos: Vector3) -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

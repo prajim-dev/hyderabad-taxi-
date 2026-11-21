@@ -65,6 +65,7 @@ var _kerb_mat: ShaderMaterial
 var _street_segs := {}    # spatial hash of street and driveway segments, for kerb gaps
 var _art_segs := {}       # spatial hash of arterial segments
 var _paths := []          # [{pts, w, style, art}] roads that get kerbs
+var _road_grid := {}   # every finished road edge, for keeping buildings off them
 var rng := RandomNumberGenerator.new()
 
 
@@ -731,7 +732,7 @@ func _place_services() -> void:
 			_hash_seg(_street_segs, dw[0], dw[1], 9.0, 5000 + services.size())
 		var entry := {"type": s.type, "name": s.name, "district": s.district, "pos": pos, "facing": facing, "road": on_road, "food": s.get("food", "")}
 		services.append(entry)
-		_add_blocker("service", pos, pos, 13.0)
+		_add_blocker("service", pos, pos, 21.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "Driveways"
 	mi.mesh = drive.commit()
@@ -767,7 +768,16 @@ func _build_buildings(d: Dictionary, edges: Array) -> void:
 	else:
 		for e in edges:
 			_line_street(e, d, style, palette, hr, list, trees, stalls)
+	# nothing may stand on a carriageway: drop anything that overlaps any
+	# road in the finished network (cross streets, connectors, other
+	# districts' roads and arterials included)
+	if _road_grid.is_empty():
+		_index_roads()
+	list = list.filter(func(it): return not _box_on_road(it[0].origin, it[3], it[2], 1.2))
+	trees = trees.filter(func(p): return not _box_on_road(p, Basis(), Vector3(0.6, 1, 0.6), 0.4))
+	stalls = stalls.filter(func(st): return not _box_on_road(st[0], st[1], Vector3(1.0, 1, 2.6), 0.2))
 	if list.is_empty():
+		_build_trees(trees, d)
 		return
 	# MultiMesh of unit boxes, painted by the building shader
 	var mm := MultiMesh.new()
@@ -919,10 +929,14 @@ func _build_trees(trees: Array, d: Dictionary) -> void:
 	crown_mm.use_colors = true
 	crown_mm.mesh = Paint.sphere(1.0, 1.4, 8)
 	crown_mm.instance_count = trees.size()
+	var trunks := StaticBody3D.new()
+	trunks.name = "TreeTrunks_" + d.id
+	add_child(trunks)
 	for i in trees.size():
 		var p: Vector3 = trees[i]
 		var h := rng.randf_range(5.0, 11.0)
 		trunk_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(1, h * 0.55, 1)), p + Vector3(0, h * 0.275, 0)))
+		_solid_cyl(trunks, 0.3, h * 0.55, p + Vector3(0, h * 0.275, 0))
 		var cr := h * rng.randf_range(0.28, 0.4)
 		crown_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(cr, cr, cr)), p + Vector3(0, h * 0.7, 0)))
 		crown_mm.set_instance_color(i, Color.from_hsv(rng.randf_range(0.2, 0.3), rng.randf_range(0.35, 0.6), rng.randf_range(0.3, 0.5)))
@@ -947,6 +961,9 @@ func _build_stalls(stalls: Array, d: Dictionary) -> void:
 	mm.use_colors = true
 	mm.mesh = Paint.box(Vector3(1, 1, 1))
 	mm.instance_count = stalls.size() * 2
+	var counters := StaticBody3D.new()
+	counters.name = "Stalls_" + d.id
+	add_child(counters)
 	for i in stalls.size():
 		var s: Array = stalls[i]
 		var p: Vector3 = s[0]
@@ -955,6 +972,7 @@ func _build_stalls(stalls: Array, d: Dictionary) -> void:
 		mm.set_instance_transform(i * 2, Transform3D(basis.scaled(Vector3(2.2, 0.12, 3.2)), p + Vector3(0, 2.6, 0)))
 		mm.set_instance_color(i * 2, c)
 		mm.set_instance_transform(i * 2 + 1, Transform3D(basis.scaled(Vector3(1.0, 0.9, 2.6)), p + Vector3(0, 0.45, 0)))
+		_solid_box(counters, Vector3(1.0, 0.9, 2.6), Transform3D(basis, p + Vector3(0, 0.45, 0)))
 		mm.set_instance_color(i * 2 + 1, c.lerp(Color("#8a6a4a"), 0.6))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
@@ -973,6 +991,7 @@ func _build_landmarks() -> void:
 		node.position = landmarks[lm]
 		if lm == "cable_bridge":
 			node.position.y = -8.3   # deck top sits 0.3 m above the ground, so cars drive straight on
+		Landmarks.solidify(node, node.position.y)
 		add_child(node)
 
 
@@ -1035,7 +1054,7 @@ func _build_outskirts() -> void:
 			var basis := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
 			var at := p + off + Vector3(0, sc.y * 0.35, 0)
 			rocks.append([Transform3D(basis.scaled(sc), at), greys[rng.randi() % greys.size()]])
-			if k == 0:
+			if k == 0 or r > 1.8:
 				var cs := CollisionShape3D.new()
 				var sp := SphereShape3D.new()
 				sp.radius = minf(sc.x, sc.z) * 0.9
@@ -1095,6 +1114,68 @@ func _build_outskirts() -> void:
 		add_child(mmi)
 
 
+## Spatial index of every ground-level edge in the finished road graph.
+func _index_roads() -> void:
+	for i in net.points.size():
+		var pi: Vector3 = net.points[i]
+		for j in net.neighbours(i):
+			if j <= i:
+				continue
+			var pj: Vector3 = net.points[j]
+			if pi.y > 2.0 and pj.y > 2.0:
+				continue   # flyover decks: buildings may stand beneath
+			_hash_seg(_road_grid, pi, pj, maxf(net.widths[i], net.widths[j]), 0)
+
+
+## True if an oriented box (centre, unscaled basis, size) comes within margin
+## of any road's carriageway.
+func _box_on_road(centre: Vector3, basis: Basis, size: Vector3, margin: float) -> bool:
+	var inv := basis.orthonormalized().inverse()
+	var hx := size.x * 0.5
+	var hz := size.z * 0.5
+	var reach := sqrt(hx * hx + hz * hz)
+	var seen := {}
+	for x in range(floori((centre.x - reach) / SEG_CELL), floori((centre.x + reach) / SEG_CELL) + 1):
+		for z in range(floori((centre.z - reach) / SEG_CELL), floori((centre.z + reach) / SEG_CELL) + 1):
+			for it in _road_grid.get(Vector2i(x, z), []):
+				var key := hash(it)
+				if seen.has(key):
+					continue
+				seen[key] = true
+				var a: Vector3 = it[0]
+				var b: Vector3 = it[1]
+				var hw: float = it[2]
+				if _dist_seg_xz(centre, a, b) > reach + hw + margin:
+					continue
+				var n := maxi(1, ceili(a.distance_to(b) / 1.5))
+				for k in n + 1:
+					var q := a.lerp(b, float(k) / n) - centre
+					q.y = 0.0
+					var l := inv * q
+					if absf(l.x) < hx + hw + margin and absf(l.z) < hz + hw + margin:
+						return true
+	return false
+
+
+func _solid_cyl(body: StaticBody3D, r: float, h: float, at: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var cy := CylinderShape3D.new()
+	cy.radius = r
+	cy.height = h
+	cs.shape = cy
+	cs.position = at
+	body.add_child(cs)
+
+
+func _solid_box(body: StaticBody3D, size: Vector3, xf: Transform3D) -> void:
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = size
+	cs.shape = bx
+	cs.transform = xf
+	body.add_child(cs)
+
+
 func _near_road(p: Vector3, margin: float) -> bool:
 	return _kerb_gap(p, -99, margin)
 
@@ -1127,10 +1208,15 @@ func _build_lamps() -> void:
 	head_mm.transform_format = MultiMesh.TRANSFORM_3D
 	head_mm.mesh = Paint.box(Vector3(0.5, 0.18, 1.2))
 	head_mm.instance_count = poles.size()
+	var pole_body := StaticBody3D.new()
+	pole_body.name = "LampPoles"
+	add_child(pole_body)
 	for i in poles.size():
 		var p: Vector3 = poles[i][0]
 		var out: Vector3 = poles[i][1]
 		pole_mm.set_instance_transform(i, Transform3D(Basis(), p + Vector3(0, 4.0, 0)))
+		if p.y < 1.0:   # poles on flyovers stand on the deck, which has its own railings
+			_solid_cyl(pole_body, 0.16, 8.0, p + Vector3(0, 4.0, 0))
 		head_mm.set_instance_transform(i, Transform3D(Basis.looking_at(out, Vector3.UP), p + Vector3(0, 8.0, 0) + out * 0.6))
 	var pmi := MultiMeshInstance3D.new()
 	pmi.multimesh = pole_mm

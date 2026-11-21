@@ -119,19 +119,56 @@ func _ready() -> void:
 	var hits := []
 	car.hazard_hit.connect(func(k, v): hits.append([k, v]))
 	var bt: Vector3 = br.t
-	car.place(br.pos - bt * 40.0 + Vector3(0, 0.8, 0), bt)
+	car.place(br.pos - bt * 20.0 + Vector3(0, 0.8, 0), bt)
 	car.throttle = 1.0
 	var max_y := 0.0
 	for i in 360:
 		await get_tree().physics_frame
 		if car.global_position.distance_to(br.pos) < 6.0:
 			max_y = maxf(max_y, car.global_position.y)
-		if car.global_position.distance_to(br.pos - bt * 40.0) > 60.0:
+		if car.global_position.distance_to(br.pos - bt * 20.0) > 40.0:
 			break
 	var kinds := hits.map(func(h): return h[0])
 	check("breaker" in kinds, "driving over a speed breaker is felt (%s, body rose to %.2f m)" % [str(kinds), max_y])
 	car.throttle = 0.0
 	car.hazards = null
+	print("== solid world")
+	var solids := {"lamp post": city.get_node_or_null("LampPoles"), "building": null, "tree": null, "stall": null}
+	for c in city.get_children():
+		if solids.tree == null and String(c.name).begins_with("TreeTrunks_") and c.get_child_count() > 0:
+			solids.tree = c
+		if solids.stall == null and String(c.name).begins_with("Stalls_") and c.get_child_count() > 0:
+			solids.stall = c
+		if solids.building == null and String(c.name).begins_with("Buildings_") and c.get_child_count() > 0:
+			solids.building = c
+	var cm := city.get_node_or_null("charminar")
+	solids["Charminar minaret"] = cm.get_node_or_null("Solid") if cm else null
+	for what in solids:
+		var body: Node = solids[what]
+		check(body != null and body.get_child_count() > 0, "%s has a collider" % what)
+		if body == null or body.get_child_count() == 0:
+			continue
+		var passed := await _ram(car, city, body.get_child(body.get_child_count() / 2))
+		check(not passed, "the taxi can't drive through a %s" % what)
+	var pad_clear := true
+	var solid_count := 0
+	var space := get_viewport().world_3d.direct_space_state
+	for ty in ["fuel", "food", "garage", "home", "hospital", "safehouse"]:
+		var sp := ServicePoint.new()
+		add_child(sp)
+		sp.setup({"type": ty, "name": "t_" + ty, "district": "x", "pos": Vector3(7000, 0, 7000), "facing": Vector3.FORWARD, "road": Vector3.ZERO, "food": ""})
+		await get_tree().physics_frame
+		for n in sp.find_children("Solid", "StaticBody3D", true, false):
+			solid_count += n.get_child_count()
+		for off in [Vector3.ZERO, Vector3(3, 0, 0), Vector3(-3, 0, 0), Vector3(0, 0, 3), Vector3(0, 0, -3)]:
+			var q := PhysicsPointQueryParameters3D.new()
+			q.position = Vector3(7000, 0.9, 7000) + off
+			if space.intersect_point(q, 1).size() > 0:
+				pad_clear = false
+		sp.free()
+	check(solid_count >= 10, "garage, home, hospital and the rest are solid (%d colliders)" % solid_count)
+	check(pad_clear, "every stop's pad stays clear to drive onto")
+	car.throttle = 0.0
 	print("== pedestrians")
 	car.brake = 1.0
 	car.place(start + Vector3(0, 0.8, 0), home.facing)
@@ -438,6 +475,33 @@ func _ready() -> void:
 	es.queue_free()
 	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Drive flat out at a collider from the nearest road and report whether the
+## taxi ended up beyond it (it went through).
+func _ram(car: Vehicle, city: CityBuilder, cs: CollisionShape3D) -> bool:
+	var target := cs.global_position
+	target.y = 0.0
+	var id := city.net.nearest(target, 200.0)
+	var from := city.net.points[id] if id >= 0 else target + Vector3(20, 0, 0)
+	from.y = 0.0
+	var dir := (target - from)
+	if dir.length() < 8.0:
+		dir = dir.normalized() * 14.0 if dir.length() > 0.1 else Vector3(14, 0, 0)
+	var start := target - dir.normalized() * maxf(dir.length(), 14.0)
+	dir = dir.normalized()
+	car.brake = 0.0
+	car.place(start + Vector3(0, 0.8, 0), dir)
+	await get_tree().physics_frame
+	car.throttle = 1.0
+	var beyond := false
+	for i in 240:
+		await get_tree().physics_frame
+		if (car.global_position - target).dot(dir) > 1.5:
+			beyond = true
+			break
+	car.throttle = 0.0
+	return beyond
 
 
 func _files(dir: String, ext: String) -> Array:
