@@ -520,6 +520,7 @@ static func _glass(rng: RandomNumberGenerator) -> AudioStreamWAV:
 const RAGAS := {
 	"bhairav": [0, 1, 4, 5, 7, 8, 11], "yaman": [0, 2, 4, 6, 7, 9, 11], "bilawal": [0, 2, 4, 5, 7, 9, 11],
 	"kafi": [0, 2, 3, 5, 7, 9, 10], "bhupali": [0, 2, 4, 7, 9], "marwa": [0, 1, 4, 6, 7, 9, 11],
+	"malkauns": [0, 3, 5, 8, 10], "todi": [0, 1, 3, 6, 7, 8, 11],
 }
 ## Tabla thekas: strokes per beat. dha = both drums, ge = bass, na/ta/tin = treble, "" = rest.
 const THEKAS := {
@@ -535,6 +536,11 @@ const STREET := {
 	"electro": {"raga": "bhupali", "root": 110.0, "bpm": 118.0, "taal": "keherwa", "lead": "sitar", "pulse": true},
 	"campus": {"raga": "bhupali", "root": 123.47, "bpm": 104.0, "taal": "keherwa", "lead": "santoor", "pulse": true},
 	"shehnai": {"raga": "marwa", "root": 130.81, "bpm": 70.0, "taal": "dadra", "lead": "shehnai", "nagara": true},
+	# events and moods, played over the place's tune when they matter more
+	"night": {"raga": "malkauns", "root": 123.47, "bpm": 66.0, "taal": "dadra", "lead": "santoor"},
+	"highway": {"raga": "bhupali", "root": 116.54, "bpm": 126.0, "taal": "keherwa", "lead": "sitar", "pulse": true, "snare": true},
+	"chase": {"raga": "todi", "root": 138.59, "bpm": 152.0, "taal": "keherwa", "lead": "shehnai", "pulse": true, "snare": true, "nagara": true},
+	"rush": {"raga": "bhupali", "root": 146.83, "bpm": 138.0, "taal": "keherwa", "lead": "brass", "pulse": true, "claps": true},
 }
 
 

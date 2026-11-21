@@ -406,6 +406,11 @@ func _ready() -> void:
 	var tune := Synth.street_loop("qawwali")
 	check(tune.loop_mode == AudioStreamWAV.LOOP_FORWARD and tune.data.size() > Synth.RATE * 2 * 6, "street tune is a loop of 6+ s")
 	check(Audio.MUSIC.has("street_qawwali") and tunes.size() >= 6, "%d different street tunes" % tunes.size())
+	var ev_ok := true
+	for k in ["night", "highway", "chase", "rush"]:
+		ev_ok = ev_ok and Synth.STREET.has(k) and Audio.MUSIC.has("street_" + k)
+	var chase_tune: AudioStreamWAV = Audio.stream("street_chase")
+	check(ev_ok and chase_tune != null and chase_tune.data.size() > Synth.RATE * 2 * 4, "event tunes for night, open road, police chases and rush mode")
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")

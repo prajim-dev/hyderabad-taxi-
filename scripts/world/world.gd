@@ -410,14 +410,32 @@ func _on_prop_knocked(kind: String, kmh: float, _at: Vector3) -> void:
 func _update_area_music() -> void:
 	if races.active or Story.is_busy() or dialogue.visible or menu.visible:
 		return
-	var cue := ""
-	if bool(Settings.data.get("drive_music", true)):
-		var d := city.district_at(car.global_position)
-		var kind: String = d.get("data", {}).get("music", "")
-		if kind != "":
-			cue = "street_" + kind
+	var cue := music_for(car.global_position)
+	var vol := -14.0 if fares.busy() else -11.0
+	if cue in ["street_chase", "street_rush"]:
+		vol = -8.0
 	if cue != Audio.music_cue():
-		Audio.music(cue, -14.0 if fares.busy() else -11.0)
+		Audio.music(cue, vol)
+
+
+## The score for this moment: a police chase or rush mode take over, then
+## the night raga after dark, the open-road tune past the districts, and
+## otherwise the place's own street tune.
+func music_for(p: Vector3) -> String:
+	if police.level() > 0:
+		return "street_chase"
+	if rush.active:
+		return "street_rush"
+	if not bool(Settings.data.get("drive_music", true)):
+		return ""
+	var d := city.district_at(p)
+	var kind: String = d.get("data", {}).get("music", "")
+	var night := GameState.time_of_day >= 21.0 or GameState.time_of_day < 5.0
+	if night and kind != "electro":
+		return "street_night"
+	if kind == "":
+		return "street_highway"
+	return "street_" + kind
 
 
 ## Tell the player when a new hotspot opens up (rush hour, dinner time).

@@ -45,6 +45,8 @@ const MUSIC := {
 	"street_qawwali": ["street", "qawwali"], "street_lake": ["street", "lake"], "street_band": ["street", "band"],
 	"street_ghazal": ["street", "ghazal"], "street_electro": ["street", "electro"], "street_campus": ["street", "campus"],
 	"street_shehnai": ["street", "shehnai"],
+	"street_night": ["street", "night"], "street_highway": ["street", "highway"],
+	"street_chase": ["street", "chase"], "street_rush": ["street", "rush"],
 }
 
 
