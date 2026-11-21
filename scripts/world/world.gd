@@ -593,8 +593,15 @@ func _reset_to_road() -> void:
 func _on_crash(strength: float, other: Node) -> void:
 	_last_impact = strength
 	cam.shake(clampf(strength / 12.0, 0.1, 1.0))
+	# louder, lower crunches for harder hits; glass and a scrape on the big ones
 	if strength > 9.0:
-		Audio.play_at("crash", car, 0.0, randf_range(0.9, 1.1))
+		Audio.play_at("crash", car, clampf(-4.0 + strength * 0.25, -4.0, 3.0), randf_range(0.8, 1.05) - clampf(strength / 120.0, 0.0, 0.15))
+		if strength > 16.0:
+			Audio.play_at("glass", car, -6.0, randf_range(0.9, 1.15))
+		if strength > 12.0 and randf() < 0.6:
+			Audio.play_at("scrape", car, -8.0, randf_range(0.85, 1.1))
+		if other is TrafficCar and randf() < 0.5:
+			Audio.play_at("horn_auto" if other.kind == "auto" else "horn", other, -4.0, randf_range(0.9, 1.1))
 	else:
 		Audio.play_at("bump", car, -2.0, randf_range(0.9, 1.2))
 	if other is TrafficCar and randf() < 0.4:

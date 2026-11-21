@@ -40,6 +40,21 @@ func _physics_process(delta: float) -> void:
 			_cars.erase(c)
 	if _cars.size() < max_cars:
 		_spawn(p)
+	_update_engines(p)
+
+
+## Only the nearest few vehicles run an engine sound, so the street hums
+## around the taxi without spending voices on cars you can't hear.
+const ENGINE_VOICES := 6
+
+func _update_engines(p: Vector3) -> void:
+	var near := _cars.filter(func(c): return is_instance_valid(c) and c.global_position.distance_to(p) < 60.0)
+	near.sort_custom(func(a, b): return a.global_position.distance_squared_to(p) < b.global_position.distance_squared_to(p))
+	for i in near.size():
+		near[i].set_engine(i < ENGINE_VOICES)
+	for c in _cars:
+		if is_instance_valid(c) and not c in near:
+			c.set_engine(false)
 
 
 func _spawn(around: Vector3) -> void:

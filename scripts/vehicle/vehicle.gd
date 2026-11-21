@@ -40,6 +40,8 @@ var slip := 0.0                 # 0..1 for tyre squeal
 var nitro_charge := 1.0
 
 var visual: Node3D
+var engine: EngineSound
+var engine_audio := true       # traffic-free test rigs can switch it off
 var _wheel_pivots: Array = []
 var _wheel_local: Array[Vector3] = []
 var _wheel_contact: Array[bool] = []
@@ -133,6 +135,13 @@ func _build() -> void:
 	if stats.get("plate", false):
 		CarBuilder.add_plates(visual, stats.get("body", "sedan"), r, wb, tr)
 	add_child(visual)
+	if engine_audio:
+		engine = EngineSound.new()
+		engine.name = "EngineSound"
+		engine.kind = EngineSound.kind_for_body(String(stats.get("body", "sedan")))
+		engine.full = is_player
+		engine.volume_db = -3.0 if is_player else -6.0
+		add_child(engine)
 	_wheel_pivots = visual.get_meta("wheels")
 	_wheel_local.clear()
 	_wheel_contact.clear()
@@ -162,6 +171,18 @@ func _build() -> void:
 
 
 # ------------------------------------------------------------------ physics
+
+func _process(_delta: float) -> void:
+	if engine:
+		# the engine note: revs from the gearbox, rising a little under load at a standstill
+		var rev := rpm
+		if absf(speed) < 2.0:
+			rev = lerpf(rpm, 2400.0, clampf(throttle, 0.0, 1.0) * 0.6)
+		engine.rpm = rev
+		engine.throttle_load = clampf(throttle, 0.0, 1.0) if (not is_player or GameState.fuel > 0.0) else 0.0
+		engine.slip = clampf(slip, 0.0, 1.0) if on_ground else 0.0
+		engine.speed = absf(speed)
+
 
 func _physics_process(delta: float) -> void:
 	if stats.is_empty():

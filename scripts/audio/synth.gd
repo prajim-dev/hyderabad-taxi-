@@ -642,3 +642,75 @@ static func _note(a: PackedFloat32Array, at: int, dur: float, f: float, voice: S
 				var x := TAU * f * vib * t
 				v = (sin(x) + 0.6 * sin(3.0 * x) + 0.35 * sin(5.0 * x) + 0.2 * sin(7.0 * x)) * g3 * 0.12
 		a[at + i] += v
+
+
+# ------------------------------------------------------------------ engines
+
+## Engine voices: [firing Hz at the low layer, at the high layer, exhaust
+## resonance in cycles per firing (low, high), rasp noise, roughness].
+const ENGINES := {
+	"petrol": [32.0, 118.0, 5.5, 3.2, 0.25, 0.10],   # four-cylinder taxis and cars
+	"auto": [42.0, 95.0, 4.0, 2.6, 0.55, 0.30],      # two-stroke auto-rickshaw putt-putt
+	"diesel": [22.0, 64.0, 7.0, 4.5, 0.35, 0.18],    # buses and trucks
+	"bike": [48.0, 160.0, 3.5, 2.2, 0.35, 0.12],     # 125 cc motorbikes
+}
+
+
+## One second-long, seamless engine loop. Each firing is a decaying pulse that
+## rings the exhaust at a resonance, with a little noise for rasp and a random
+## wobble per cycle so it never sounds like a pure tone. The game plays a low
+## and a high layer and pitches and crossfades them with the revs.
+static func engine_loop(kind: String, layer: String) -> AudioStreamWAV:
+	var e: Array = ENGINES.get(kind, ENGINES.petrol)
+	var high := layer == "high"
+	var f: float = e[1] if high else e[0]
+	var ratio: float = e[3] if high else e[2]
+	var rasp: float = e[4]
+	var rough: float = e[5]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind + layer)
+	var cycles := int(round(f * 1.0))
+	var per := int(round(RATE / f))
+	var a := PackedFloat32Array()
+	a.resize(cycles * per)
+	var noise_lp := 0.0
+	for c in cycles:
+		var amp := 1.0 + rng.randf_range(-rough, rough)
+		var ring := ratio * (1.0 + rng.randf_range(-0.04, 0.04))
+		var decay := 5.0 if high else 7.0
+		for j in per:
+			var p := float(j) / per
+			var env := exp(-p * decay)
+			var v := sin(TAU * p * ring) * env
+			# a second, lower body mode for weight
+			v += 0.5 * sin(TAU * p * ring * 0.5 + 0.3) * exp(-p * decay * 0.6)
+			noise_lp += 0.25 * (rng.randf_range(-1.0, 1.0) - noise_lp)
+			v += noise_lp * rasp * exp(-p * 3.0)
+			a[c * per + j] = v * amp
+	a = _lowpass(a, 2600.0 if high else 1400.0)
+	return _wav(_normalise(a, 0.7), true)
+
+
+## Tyre squeal: a narrow band of noise around 1 kHz with a wavering pitch.
+static func squeal_loop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var a := _buf(1.2)
+	for i in a.size():
+		a[i] = rng.randf_range(-1.0, 1.0)
+	a = _bandpass(a, 1150.0, 14.0)
+	for i in a.size():
+		var t := float(i) / RATE
+		a[i] *= 0.8 + 0.2 * sin(TAU * 5.0 * t)
+	return _wav(_normalise(_seam(a, 0.2), 0.6), true)
+
+
+## Road and wind roar that rises with speed.
+static func road_loop() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 91
+	var a := _buf(2.2)
+	for i in a.size():
+		a[i] = rng.randf_range(-1.0, 1.0)
+	a = _lowpass(a, 420.0)
+	return _wav(_normalise(_seam(a, 0.3), 0.6), true)

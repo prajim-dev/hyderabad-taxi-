@@ -16,6 +16,7 @@ var _wheels: Array = []
 var _spin := 0.0
 var _blocked_time := 0.0
 var lane_offset := 2.2
+var engine: EngineSound
 static var hazards: RoadHazards = null   # shared: traffic slows for speed breakers
 static var peds: PedestrianManager = null   # shared: traffic stops for people crossing
 static var make_way_for: Vehicle = null      # rush mode: traffic squeezes to the kerb for this car
@@ -127,6 +128,29 @@ func _pick_next(rng: RandomNumberGenerator = null) -> void:
 		_to = choices[(rng.randi() if rng else randi()) % choices.size()]
 	if prev == _to:
 		pass
+
+
+func set_engine(on: bool) -> void:
+	if on and engine == null:
+		engine = EngineSound.new()
+		engine.kind = EngineSound.kind_for_body(String(KINDS[kind].body))
+		engine.volume_db = 2.0 if kind in ["bus", "truck", "auto"] else -2.0
+		add_child(engine)
+	elif not on and engine != null:
+		engine.queue_free()
+		engine = null
+
+
+func _process(_delta: float) -> void:
+	if engine:
+		# fake a gearbox: revs climb through each "gear" and drop back
+		var v := linear_velocity.length()
+		var band := 5.5 if kind != "bike" else 7.0
+		var g := floorf(v / band)
+		var lo: float = EngineSound.LOW_RPM.get(engine.kind, 960.0)
+		engine.rpm = lo + (fmod(v, band) / band) * lo * 2.2 + g * lo * 0.25
+		engine.throttle_load = 0.8 if v < cruise * 0.9 else 0.35
+		engine.speed = v
 
 
 func _physics_process(delta: float) -> void:

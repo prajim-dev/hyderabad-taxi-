@@ -414,6 +414,23 @@ func _ready() -> void:
 	print("== audio")
 	for n in ["horn", "crash", "chime", "win", "amb_bazaar", "amb_lake", "amb_railway"]:
 		check(Audio.stream(n) != null, "sound " + n)
+	var eng_ok := true
+	for k in Synth.ENGINES:
+		for l in ["low", "high"]:
+			var w: AudioStreamWAV = Audio.stream("eng_%s_%s" % [k, l])
+			eng_ok = eng_ok and w != null and w.loop_mode == AudioStreamWAV.LOOP_FORWARD and w.data.size() > Synth.RATE
+	check(eng_ok, "four engine voices (taxi, auto, diesel, bike), each a low and high loop")
+	check(EngineSound.kind_for_body("auto") == "auto" and EngineSound.kind_for_body("bus") == "diesel" and EngineSound.kind_for_body("classic") == "petrol", "each vehicle gets the right engine voice")
+	var es := EngineSound.new()
+	es.full = true
+	add_child(es)
+	await get_tree().process_frame
+	es.rpm = 3500.0
+	es.throttle_load = 1.0
+	for i in 30:
+		await get_tree().process_frame
+	check(es._ready_ok and es._high.pitch_scale > 0.85 and es._high.volume_db > es._low.volume_db, "high revs bring in the high engine layer")
+	es.queue_free()
 	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
