@@ -665,6 +665,34 @@ func _ready() -> void:
 	check(Audio.stream("moo") is AudioStreamWAV, "cows moo")
 	life.queue_free()
 	lcar.queue_free()
+	# the taxi wears its damage, steams when hurt and lights up at night
+	check(CarLook.marks_for(100.0) == 0 and CarLook.marks_for(50.0) == 3 and CarLook.marks_for(5.0) == 7, "more scrapes and dents as condition drops")
+	var keep_cond := GameState.condition
+	var dcar := Vehicle.new()
+	add_child(dcar)
+	dcar.setup("hatchback_cab", {}, true)
+	var lk := CarLook.new()
+	add_child(lk)
+	GameState.condition = 100.0
+	lk.setup(dcar)
+	check(lk.mark_count() == 0 and not lk._smoke.emitting, "a healthy car is clean")
+	GameState.condition = 20.0
+	lk._process(0.016)
+	check(lk.mark_count() == 6 and lk._smoke.emitting, "a battered car shows scrapes and smokes from the bonnet")
+	GameState.condition = 100.0
+	lk._process(0.016)
+	check(lk.mark_count() == 0 and not lk._smoke.emitting, "a repair wipes the damage away")
+	lk.night = 1.0
+	lk._process(0.016)
+	check(lk._lights.size() == 2 and lk._lights[0].visible, "headlights come on at night")
+	dcar.brake = 1.0
+	dcar.linear_velocity = Vector3(0, 0, -8)
+	dcar.speed_kmh = 28.0
+	lk._process(0.016)
+	check(lk._brake[0].visible, "brake lights flare when braking")
+	GameState.condition = keep_cond
+	lk.queue_free()
+	dcar.queue_free()
 	# sticks: a radial deadzone that still reaches full travel
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")

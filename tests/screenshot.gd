@@ -71,6 +71,11 @@ func _ready() -> void:
 	GameState.time_of_day = 21.0
 	await _wait(1.0)
 	await _shot("11_night")
+	# a battered taxi: scrapes, dents and a smoking bonnet, headlights on
+	GameState.condition = 22.0
+	world.cam.orbit_yaw = 2.3
+	await _wait(1.5)
+	await _shot("20_damaged_night")
 	print("shots saved to ", ProjectSettings.globalize_path("user://shots"))
 	get_tree().quit()
 

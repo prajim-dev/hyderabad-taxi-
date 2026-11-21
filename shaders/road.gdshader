@@ -59,9 +59,9 @@ void fragment() {
 	// monsoon: wet asphalt goes darker and glossy, with standing water in the
 	// wheel tracks and dips first
 	float pool = smoothstep(0.55, 0.8, noise(w * 0.35)) * wet;
-	col *= 1.0 - 0.38 * wet;
+	col *= 1.0 - 0.26 * wet;
 	col = mix(col, vec3(0.16, 0.17, 0.19), pool * 0.5);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.92 - paint * 0.3 - track * 0.12, 0.18, clamp(wet * 0.75 + pool * 0.4 + track * wet * 0.2, 0.0, 0.95));
+	ROUGHNESS = mix(0.92 - paint * 0.3 - track * 0.12, 0.26, clamp(wet * 0.75 + pool * 0.4 + track * wet * 0.2, 0.0, 0.95));
 	SPECULAR = 0.5 + 0.3 * wet;
 }

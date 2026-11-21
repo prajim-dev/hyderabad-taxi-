@@ -24,13 +24,13 @@ var listener_pos := Vector3.ZERO
 
 ## Random one-shots per ambience: [sound, min gap s, max gap s, volume dB]
 const ONESHOTS := {
-	"bazaar": [["horn_auto", 2.0, 6.0, -8.0], ["horn_far", 3.0, 8.0, -12.0], ["vendor", 4.0, 10.0, -10.0], ["pigeons", 8.0, 20.0, -10.0], ["bell", 25.0, 50.0, -18.0]],
+	"bazaar": [["horn_auto", 2.0, 6.0, -8.0], ["horn_far", 3.0, 8.0, -12.0], ["vendor", 4.0, 10.0, -10.0], ["pigeons", 8.0, 20.0, -10.0], ["bell", 25.0, 50.0, -18.0], ["moo", 30.0, 70.0, -20.0]],
 	"lake": [["bird", 3.0, 9.0, -14.0], ["horn_far", 6.0, 14.0, -16.0], ["vendor", 10.0, 25.0, -16.0]],
 	"railway": [["train_horn", 18.0, 40.0, -10.0], ["rail_clack", 2.0, 5.0, -16.0], ["horn_bus", 8.0, 16.0, -12.0], ["horn_far", 3.0, 7.0, -12.0]],
 	"upscale": [["bird", 2.0, 6.0, -12.0], ["horn_far", 10.0, 20.0, -18.0]],
 	"tech": [["horn_far", 3.0, 8.0, -12.0], ["horn_bus", 10.0, 20.0, -14.0], ["whoosh", 4.0, 9.0, -16.0]],
 	"open_roads": [["whoosh", 3.0, 8.0, -12.0], ["bird", 6.0, 14.0, -16.0]],
-	"fort": [["drum", 6.0, 16.0, -12.0], ["bird", 3.0, 8.0, -12.0], ["bell", 20.0, 40.0, -20.0]],
+	"fort": [["drum", 6.0, 16.0, -12.0], ["bird", 3.0, 8.0, -12.0], ["bell", 20.0, 40.0, -20.0], ["moo", 35.0, 80.0, -22.0]],
 	"night": [["horn_far", 8.0, 18.0, -18.0]],
 }
 

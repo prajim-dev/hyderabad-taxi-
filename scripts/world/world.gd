@@ -36,6 +36,7 @@ var nitro_fx: NitroFX
 var ambient: AmbientLife
 var weather: Weather
 var life: StreetLife
+var look: CarLook
 var props: StreetProps
 var hints: DriveHints
 var _save_timer := 0.0
@@ -135,6 +136,10 @@ func _ready() -> void:
 	nitro_fx.name = "NitroFX"
 	add_child(nitro_fx)
 	nitro_fx.setup(car, cam)
+	look = CarLook.new()
+	look.name = "CarLook"
+	add_child(look)
+	look.setup(car)
 	life = StreetLife.new()
 	life.name = "StreetLife"
 	add_child(life)
@@ -282,6 +287,8 @@ func _apply_time() -> void:
 	env.ambient_light_energy = lerpf(0.6, 1.0, dayf)
 	env.fog_light_color = horizon
 	RenderingServer.global_shader_parameter_set("night", night)
+	if look:
+		look.night = night
 
 
 # ------------------------------------------------------------------ player and services
@@ -337,6 +344,7 @@ func _process(delta: float) -> void:
 	_apply_time()
 	weather.step(delta, delta * HOURS_PER_SECOND)
 	weather.shade(sun, env, sky_mat)
+	look.wet = weather.wet
 	cam.set_haze(clampf((25.0 - GameState.energy) / 25.0, 0.0, 1.0))
 	_save_timer += delta
 	if _save_timer > 1.0:
