@@ -483,6 +483,96 @@
    "unlocked": true,
    "blurb": "Wide, fast and calm, until the 4 AM international arrivals land.",
    "music": "lake"
+  },
+  {
+   "id": "uppal",
+   "name": "Uppal",
+   "center": [
+    720,
+    -240
+   ],
+   "radius": 150,
+   "style": "market",
+   "grid": 44,
+   "heights": [
+    8,
+    22
+   ],
+   "palette": [
+    "#e9d6bc",
+    "#d4c9b6",
+    "#c7d3d8",
+    "#e2b49a",
+    "#dcd2c0"
+   ],
+   "landmarks": [
+    "uppal_stadium"
+   ],
+   "ambience": "bazaar",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "Cricket nights at the stadium, crowded bus stops and the Warangal highway rush.",
+   "music": "band"
+  },
+  {
+   "id": "lb_nagar",
+   "name": "LB Nagar",
+   "center": [
+    680,
+    620
+   ],
+   "radius": 100,
+   "style": "market",
+   "grid": 40,
+   "heights": [
+    8,
+    20
+   ],
+   "palette": [
+    "#efd9bf",
+    "#dccab2",
+    "#cdd6cc",
+    "#e6bfa2",
+    "#d8cdb8"
+   ],
+   "landmarks": [
+    "lbnagar_metro"
+   ],
+   "ambience": "bazaar",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "The last metro stop, the Vijayawada highway and flyovers stacked over a roaring junction.",
+   "music": "shehnai"
+  },
+  {
+   "id": "mehdipatnam",
+   "name": "Mehdipatnam",
+   "center": [
+    -360,
+    320
+   ],
+   "radius": 120,
+   "style": "market",
+   "grid": 40,
+   "heights": [
+    8,
+    18
+   ],
+   "palette": [
+    "#eedcc4",
+    "#d7c8b4",
+    "#cbd5d0",
+    "#e4baa0",
+    "#dfd3bd"
+   ],
+   "landmarks": [
+    "rythu_bazaar"
+   ],
+   "ambience": "bazaar",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "Bus depot crowds, the morning Rythu Bazaar and the road out to Golconda and the IT corridor.",
+   "music": "qawwali"
   }
  ],
  "roads": [
@@ -941,6 +1031,90 @@
      1250
     ]
    ]
+  },
+  {
+   "id": "uppal_road",
+   "name": "Tarnaka · Uppal Road",
+   "width": 16,
+   "points": [
+    [
+     480,
+     -520
+    ],
+    [
+     600,
+     -380
+    ],
+    [
+     720,
+     -240
+    ],
+    [
+     900,
+     -200
+    ]
+   ]
+  },
+  {
+   "id": "nagole_road",
+   "name": "Uppal · Nagole Road",
+   "width": 14,
+   "points": [
+    [
+     720,
+     -240
+    ],
+    [
+     780,
+     60
+    ],
+    [
+     840,
+     330
+    ]
+   ]
+  },
+  {
+   "id": "vijayawada_highway",
+   "name": "Vijayawada Highway",
+   "width": 18,
+   "points": [
+    [
+     840,
+     330
+    ],
+    [
+     680,
+     620
+    ],
+    [
+     800,
+     700
+    ]
+   ]
+  },
+  {
+   "id": "masab_tank_road",
+   "name": "Masab Tank · Mehdipatnam Road",
+   "width": 14,
+   "points": [
+    [
+     -380,
+     -60
+    ],
+    [
+     -370,
+     140
+    ],
+    [
+     -360,
+     320
+    ],
+    [
+     -280,
+     360
+    ]
+   ]
   }
  ],
  "services": [
@@ -1244,6 +1418,63 @@
     70
    ],
    "food": "cafe"
+  },
+  {
+   "type": "food",
+   "name": "Uppal Stadium Tiffins",
+   "district": "uppal",
+   "offset": [
+    -60,
+    50
+   ],
+   "food": "tiffin"
+  },
+  {
+   "type": "fuel",
+   "name": "Uppal Fuels",
+   "district": "uppal",
+   "offset": [
+    70,
+    -60
+   ]
+  },
+  {
+   "type": "food",
+   "name": "LB Nagar Irani Café",
+   "district": "lb_nagar",
+   "offset": [
+    -50,
+    -50
+   ],
+   "food": "irani_chai"
+  },
+  {
+   "type": "fuel",
+   "name": "Highway Fuels LB Nagar",
+   "district": "lb_nagar",
+   "offset": [
+    60,
+    60
+   ]
+  },
+  {
+   "type": "food",
+   "name": "Mehdipatnam Biryani Point",
+   "district": "mehdipatnam",
+   "offset": [
+    50,
+    -40
+   ],
+   "food": "biryani"
+  },
+  {
+   "type": "garage",
+   "name": "Mehdipatnam Motor Works",
+   "district": "mehdipatnam",
+   "offset": [
+    -50,
+    50
+   ]
   }
  ],
  "foods": {
@@ -1537,6 +1768,27 @@
    "label": "Biryani rush: family dinners in Kukatpally",
    "pay": 1.3,
    "biryani": true
+  },
+  {
+   "district": "uppal",
+   "from": 18,
+   "to": 23,
+   "label": "Match night crowd leaving Uppal stadium",
+   "pay": 1.4
+  },
+  {
+   "district": "lb_nagar",
+   "from": 6,
+   "to": 10,
+   "label": "Morning commuters off the last metro at LB Nagar",
+   "pay": 1.25
+  },
+  {
+   "district": "mehdipatnam",
+   "from": 5,
+   "to": 9,
+   "label": "Early shoppers at Mehdipatnam Rythu Bazaar",
+   "pay": 1.2
   }
  ],
  "_note_hotspots": "Busy places by time of day. More passengers wave there and fares picked up there pay x pay. Hours are game hours, from inclusive, to exclusive."

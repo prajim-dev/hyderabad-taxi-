@@ -68,7 +68,7 @@ func _ready() -> void:
 		await _shot("21_event_" + kind)
 	world.events.stop()
 	# visit some districts
-	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"], ["ameerpet", "12_ameerpet"], ["abids_koti", "13_abids_koti"], ["dilsukhnagar", "14_dilsukhnagar"], ["airport_road", "15_airport_road"], ["begumpet", "16_begumpet"], ["kukatpally", "17_kukatpally"]]
+	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"], ["ameerpet", "12_ameerpet"], ["abids_koti", "13_abids_koti"], ["dilsukhnagar", "14_dilsukhnagar"], ["airport_road", "15_airport_road"], ["begumpet", "16_begumpet"], ["kukatpally", "17_kukatpally"], ["uppal", "24_uppal"], ["lb_nagar", "25_lb_nagar"], ["mehdipatnam", "26_mehdipatnam"]]
 	for p in places:
 		var d := DataDB.district(p[0])
 		var c := Vector3(float(d.center[0]) * 2.0, 0, float(d.center[1]) * 2.0)

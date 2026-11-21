@@ -165,7 +165,10 @@ func _audit_district(world: Node, city: CityBuilder, car: Vehicle, d: Dictionary
 	elif worst_tilt < 0.3:
 		_bad("taxi rolled over (up.y %.2f)" % worst_tilt)
 	elif moved < 15.0:
-		_bad("taxi only moved %.0f m in %.0f s (stuck?) near %s" % [moved, DRIVE_S, car.global_position.round()])
+		var touching := []
+		for b in car.get_colliding_bodies():
+			touching.append(String(b.name))
+		_bad("taxi only moved %.0f m in %.0f s (stuck?) near %s, touching %s, route %d points" % [moved, DRIVE_S, car.global_position.round(), touching, ai.path.size()])
 	else:
 		_ok("taxi drove %.0f m, steady" % moved)
 	# people around

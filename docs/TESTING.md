@@ -108,7 +108,20 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 3b: Ramzan nights (current build)
+### Phase 3c: Uppal, LB Nagar and Mehdipatnam (current build)
+Get the build from the `phase3c/east-west-areas` pull request's Actions run. Open the city map (M) to find the three new areas.
+
+Functionality
+- [ ] Uppal (north-east, on the road out of Secunderabad): the cricket stadium stands south-west of the junction. There is a tiffin stop and a fuel pump, and from 6 PM a match-night hotspot.
+- [ ] LB Nagar (south of Dilsukhnagar, on the Vijayawada Highway to the ring road): an elevated metro station, an Irani café and a fuel pump. Morning commuter hotspot 6–10 AM.
+- [ ] Mehdipatnam (between Banjara Hills and the PVNR Expressway): the Rythu Bazaar sheds with heaps of vegetables, a biryani point and a new garage (Mehdipatnam Motor Works) for repairs.
+- [ ] The Nagole road links Uppal down to Dilsukhnagar, and Masab Tank Road links Banjara Hills to Mehdipatnam. Each new area shows its name and blurb as you drive in.
+- [ ] At busy junctions (for example Secunderabad, where the Uppal road starts) no lamp post or bench stands in a lane.
+
+Performance
+- [ ] Driving through the new areas holds 30–45 fps on the laptop and 60 on the phone.
+
+### Phase 3b: Ramzan nights
 Get the build from the `phase3b/ramzan-nights` pull request's Actions run. Ramzan days are day 2 and 3 of each week (then 9 and 10, and so on).
 
 Functionality
