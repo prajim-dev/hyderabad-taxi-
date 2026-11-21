@@ -108,7 +108,14 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 3c: Uppal, LB Nagar and Mehdipatnam (current build)
+### Fix: black roads and freezes (current build)
+Get the build from the `fix/black-roads-freezes` pull request's Actions run.
+
+- [ ] Roads are grey asphalt with visible lane markings at morning, dusk and night, on both devices. Shadows are dark but not solid black.
+- [ ] Drive for 10 minutes through several districts, honk, hit a cone, take a fare: no freezes or stutters when a sound plays or a new area comes into view.
+- [ ] The loading screen shows "Warming up the paint" briefly, and loading still takes about as long as before.
+
+### Phase 3c: Uppal, LB Nagar and Mehdipatnam
 Get the build from the `phase3c/east-west-areas` pull request's Actions run. Open the city map (M) to find the three new areas.
 
 Functionality

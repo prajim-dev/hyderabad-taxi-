@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Fix: pitch-black roads and first-time freezes (branch `fix/black-roads-freezes`, 2026-11-21)
+- Black roads: the world post-process (`shaders/painted_world.gdshader`) applied its contrast curve to linear colour on Vulkan (Mobile renderer), which crushed every dark value, so asphalt and shadows went pitch black. OpenGL hands the pass display colour, so the bug never showed in OpenGL screenshots. Grading now converts to display colour first and back after, and the depth read handles both renderers. Asphalt is a shade lighter too.
+- Freezes: a sound effect was synthesised on the main thread the first time it played (4–50 ms, more on a phone), and Vulkan compiled each new material the first time it was drawn. All 42 effects are now made at boot on a worker thread, and a late one plays from the next frame instead of stalling. `scripts/fx/shader_warmup.gd` draws every material kind once behind the loading screen.
+- Testing: Vulkan screenshots now run in the container (lavapipe). New run_tests checks: every effect is pre-made, an uncached effect returns in under 3 ms, the warm-up finds at least 10 material kinds.
+
 ## Phase 3c: Uppal, LB Nagar and Mehdipatnam (branch `phase3c/east-west-areas`, 2026-11-21)
 - Three market districts in `data/city/hyderabad.json` (19 in all): Uppal [720, -240], LB Nagar [680, 620] and Mehdipatnam [-360, 320]. LB Nagar sits inside the ORR: further east it fell past the city's edge wall.
 - Roads: Tarnaka · Uppal Road (Secunderabad to the ORR), Uppal · Nagole Road (down to Dilsukhnagar), Vijayawada Highway (Dilsukhnagar through LB Nagar to the ORR) and Masab Tank · Mehdipatnam Road (Banjara Hills to the PVNR Expressway).

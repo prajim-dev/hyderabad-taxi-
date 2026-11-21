@@ -802,6 +802,7 @@ func _ready() -> void:
 	_test_city_events(city)
 	await _test_city_map(city, car)
 	_test_ramzan(city)
+	await _test_no_freezes(city)
 	# sticks: a radial deadzone that still reaches full travel
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
@@ -1094,3 +1095,34 @@ func _peak(w: AudioStreamWAV) -> float:
 	for i in d.size() / 2:
 		m = maxf(m, absf(d.decode_s16(i * 2) / 32768.0))
 	return m
+
+
+## Nothing heavy on the main thread when a sound first plays or a new kind of
+## thing first comes into view.
+func _test_no_freezes(city: CityBuilder) -> void:
+	print("== no freezes")
+	var missing := []
+	for n in Audio.EFFECTS:
+		if not n in Audio.heavy_names():
+			missing.append(n)
+	check(missing.is_empty(), "every sound effect is made at boot (%s)" % [missing])
+	# a sound that isn't ready is made on a worker and skipped, never made here
+	var name := "click"
+	Audio._mutex.lock()
+	var had: AudioStream = Audio._cache.get(name)
+	Audio._cache.erase(name)
+	Audio._mutex.unlock()
+	var t0 := Time.get_ticks_usec()
+	Audio.play(name)
+	var took := (Time.get_ticks_usec() - t0) / 1000.0
+	check(took < 3.0, "playing a sound that isn't ready yet returns at once (%.1f ms)" % took)
+	var waited := 0
+	while not Audio.is_cached(name) and waited < 300:
+		await get_tree().process_frame
+		waited += 1
+	check(Audio.is_cached(name), "it is ready a moment later, made on a worker")
+	if had and not Audio.is_cached(name):
+		Audio._cache[name] = had
+	var found := {}
+	ShaderWarmup._collect(city, found)
+	check(found.size() >= 10, "the shader warm-up finds the world's materials (%d kinds)" % found.size())

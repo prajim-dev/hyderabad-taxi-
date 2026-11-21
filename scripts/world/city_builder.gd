@@ -87,7 +87,7 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	_street_mat = ShaderMaterial.new()
 	_street_mat.shader = _road_mat.shader
 	_street_mat.set_shader_parameter("lanes", 1)
-	_street_mat.set_shader_parameter("asphalt", Color(0.3, 0.29, 0.29))
+	_street_mat.set_shader_parameter("asphalt", Color(0.38, 0.37, 0.36))
 	_building_mat = ShaderMaterial.new()
 	_building_mat.shader = load("res://shaders/building.gdshader")
 	_kerb_mat = ShaderMaterial.new()

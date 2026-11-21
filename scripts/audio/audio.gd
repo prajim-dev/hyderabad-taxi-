@@ -6,6 +6,7 @@ extends Node
 const OVERRIDE_DIR := "res://assets/audio/"
 
 var _cache := {}
+var _pending := {}         # sounds being made on a worker right now
 var _mutex := Mutex.new()
 var _warm_task := -1
 var _stop_warm := false
@@ -33,6 +34,12 @@ const ONESHOTS := {
 	"fort": [["drum", 6.0, 16.0, -12.0], ["bird", 3.0, 8.0, -12.0], ["bell", 20.0, 40.0, -20.0], ["moo", 35.0, 80.0, -22.0]],
 	"night": [["horn_far", 8.0, 18.0, -18.0]],
 }
+
+## Every one-shot Synth.make() knows: all are made on the worker at boot.
+const EFFECTS := ["click", "chime", "beep", "go", "cash", "win", "lose", "horn", "horn_auto", "horn_bus",
+	"horn_far", "crash", "bump", "scrape", "bell", "pigeons", "bird", "train_horn", "rail_clack", "vendor",
+	"drum", "whoosh", "siren", "pickup", "dropoff", "fuel", "door_slam", "knock", "pothole", "breaker",
+	"splash", "splat", "skid", "whistle", "air_horn", "order", "glass", "thunder", "moo", "bark", "bleat", "yelp"]
 
 const MUSIC := {
 	"theme": ["drone", 130.81], "theme_soft": ["drone", 130.81], "memory": ["drone", 110.0],
@@ -132,6 +139,10 @@ func heavy_names() -> Array:
 	for k in ONESHOTS:
 		for o in ONESHOTS[k]:
 			names.append(o[0])
+	# every short effect as well: making one the first time it plays took
+	# 5-50 ms here and several times that on a phone, a visible freeze
+	for n in EFFECTS:
+		names.append(n)
 	var out := []
 	for n in names:
 		if not n in out:
@@ -194,6 +205,26 @@ func apply_volumes() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), linear_to_db(maxf(Settings.data.sfx_volume * 0.8, 0.001)))
 
 
+## The stream for a sound if it is ready. If not, it is made on a worker
+## and this play is skipped (null), so a sound never freezes a frame.
+func stream_ready(name: String) -> AudioStream:
+	_mutex.lock()
+	var cached: AudioStream = _cache.get(name)
+	var pending: bool = _pending.has(name)
+	if cached == null and not pending:
+		_pending[name] = true
+	_mutex.unlock()
+	if cached == null and not pending:
+		WorkerThreadPool.add_task(func():
+			var s := _make(name)
+			_mutex.lock()
+			if not _cache.has(name):
+				_cache[name] = s
+			_pending.erase(name)
+			_mutex.unlock())
+	return cached
+
+
 func stream(name: String) -> AudioStream:
 	_mutex.lock()
 	var cached: AudioStream = _cache.get(name)
@@ -252,9 +283,12 @@ static func level(name: String, volume_db: float) -> float:
 
 func play(name: String, volume_db := 0.0, pitch := 1.0) -> void:
 	volume_db = level(name, volume_db)
+	var st := stream_ready(name)
+	if st == null:
+		return
 	for p in _sfx_players:
 		if not p.playing:
-			p.stream = stream(name)
+			p.stream = st
 			p.volume_db = volume_db
 			p.pitch_scale = pitch
 			p.play()
@@ -266,9 +300,12 @@ func play_at(name: String, parent: Node3D, volume_db := 0.0, pitch := 1.0) -> vo
 	if parent == null or not parent.is_inside_tree():
 		play(name, volume_db, pitch)
 		return
+	var st := stream_ready(name)
+	if st == null:
+		return
 	var p := AudioStreamPlayer3D.new()
 	p.bus = "SFX"
-	p.stream = stream(name)
+	p.stream = st
 	p.volume_db = level(name, volume_db)
 	p.max_db = 0.0
 	p.pitch_scale = pitch
