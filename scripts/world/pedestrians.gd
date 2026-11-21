@@ -26,7 +26,7 @@ var _frame := 0
 var _types := {}
 var _weights_by_style := {}
 
-const SIDEWALK := 1.3            # metres beyond the road edge
+const SIDEWALK := 0.75           # metres beyond the road edge: the kerb side of the footpath
 const DESPAWN := 190.0
 const DIZZY_TIME := 4.0
 

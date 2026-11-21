@@ -47,6 +47,9 @@ jobs:
           done
           ! grep -E "SCRIPT ERROR|Parse Error" smoke.log
 
+      - name: Map audit (objects, people and cars in every district)
+        run: ./godot --headless --path . res://tests/map_audit.tscn 2>&1 | tee audit.log; test "${PIPESTATUS[0]}" -eq 0; ! grep -E "SCRIPT ERROR|Parse Error" audit.log
+
       - name: Performance budget (CPU time per frame in the city)
         run: ./godot --headless --path . res://tests/perf_check.tscn 2>&1 | tee perf.log; test "${PIPESTATUS[0]}" -eq 0
 
