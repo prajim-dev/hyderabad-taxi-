@@ -61,30 +61,32 @@ func setup(c: Vehicle, camera: ChaseCamera) -> void:
 			_flames.append(f)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(0.5, 0.7, 1.0)
-	_light.omni_range = 5.0
+	_light.omni_range = 3.2
 	_light.light_energy = 0.0
 	_light.shadow_enabled = false
 	_light.position = Vector3(0, r + 0.3, L * 0.5 + 0.8)
 	_light.visible = false
 	add_child(_light)
 	_trail = CPUParticles3D.new()
-	_trail.amount = 40
-	_trail.lifetime = 0.45
-	_trail.local_coords = false
+	# sparks ride with the car (local coords) and die within a metre or two,
+	# so they never drift back into the camera
+	_trail.amount = 28
+	_trail.lifetime = 0.22
+	_trail.local_coords = true
 	_trail.emitting = false
 	_trail.direction = Vector3(0, 0.2, 1)
 	_trail.spread = 14.0
-	_trail.initial_velocity_min = 4.0
-	_trail.initial_velocity_max = 8.0
+	_trail.initial_velocity_min = 3.0
+	_trail.initial_velocity_max = 6.0
 	_trail.gravity = Vector3(0, 0.5, 0)
-	_trail.scale_amount_min = 0.05
-	_trail.scale_amount_max = 0.12
+	_trail.scale_amount_min = 0.5
+	_trail.scale_amount_max = 1.0
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.85, 0.95, 1.0, 1.0))
+	grad.set_color(0, Color(0.6, 0.8, 1.0, 0.7))
 	grad.set_color(1, Color(0.3, 0.5, 1.0, 0.0))
 	_trail.color_ramp = grad
 	var q := QuadMesh.new()
-	q.size = Vector2.ONE
+	q.size = Vector2(0.14, 0.14)
 	_trail.mesh = q
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -92,6 +94,7 @@ func setup(c: Vehicle, camera: ChaseCamera) -> void:
 	pm.vertex_color_use_as_albedo = true
 	pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.albedo_texture = Effects._soft_dot()
 	_trail.material_override = pm
 	_trail.position = Vector3(0, r + 0.22, L * 0.5 + 0.3)
 	add_child(_trail)
@@ -119,7 +122,7 @@ func _process(delta: float) -> void:
 			var len := _k * flick * (1.0 if i % 2 == 0 else 0.8)
 			f.get_parent().scale = Vector3(0.8 + _k * 0.4, len, 0.8 + _k * 0.4)
 	_light.visible = on
-	_light.light_energy = _k * flick * 2.2
+	_light.light_energy = _k * flick * 0.7
 	_trail.emitting = active
 	if cam:
 		cam.boost = _k

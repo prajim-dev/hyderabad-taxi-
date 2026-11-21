@@ -307,6 +307,12 @@ static func ribbon(st: SurfaceTool, pts: PackedVector3Array, width: float, y_off
 	var prev_l := Vector3.ZERO
 	var prev_r := Vector3.ZERO
 	var prev_v := 0.0
+	# vertex colour red fades the paint out near open ends, so where two
+	# roads overlap at a junction both surfaces look the same (no flicker)
+	var total := 0.0
+	for i in n - 1:
+		total += pts[i].distance_to(pts[i + 1])
+	var fade_len := maxf(width * 0.7, 3.0)
 	for i in n + (1 if closed else 0):
 		var p := pts[i % n]
 		var a := pts[(i - 1 + n) % n] if (closed or i > 0) else p
@@ -319,7 +325,10 @@ static func ribbon(st: SurfaceTool, pts: PackedVector3Array, width: float, y_off
 			along += pts[i % n].distance_to(pts[(i - 1) % n])
 			st.set_normal(Vector3.UP)
 			for v in [[prev_l, 0.0, prev_v], [r, 1.0, along], [prev_r, 1.0, prev_v], [prev_l, 0.0, prev_v], [l, 0.0, along], [r, 1.0, along]]:
-				st.set_uv(Vector2(v[1], v[2]))
+				var vv: float = v[2]
+				var fade := 1.0 if closed else clampf(minf(vv, total - vv) / fade_len, 0.0, 1.0)
+				st.set_color(Color(fade, 1, 1, 1))
+				st.set_uv(Vector2(v[1], vv))
 				st.add_vertex(v[0])
 		prev_l = l
 		prev_r = r

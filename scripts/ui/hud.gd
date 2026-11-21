@@ -172,12 +172,12 @@ func _ready() -> void:
 	root.add_child(_guide)
 	# first-drive tip card, above the prompt
 	_hint = UIKit.panel(0.86)
-	# under the place banner, clear of the taxi in the middle of the screen
-	UIKit.place(_hint, Control.PRESET_CENTER_TOP, Vector2(-300, 136), Vector2(600, 90))
+	# top-left under the money and day, so the road ahead stays clear
+	UIKit.place(_hint, Control.PRESET_TOP_LEFT, Vector2(16, 128), Vector2(360, 78))
 	_hint.visible = false
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_hint)
-	_hint_label = UIKit.label("", 18, UIKit.PAPER)
+	_hint_label = UIKit.label("", 16, UIKit.PAPER)
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_child(_hint_label)
