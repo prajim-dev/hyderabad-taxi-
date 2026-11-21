@@ -2,7 +2,7 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
-## Phase 2a: whole-map check, softer sound, lifelike people (branch `phase2a/monsoon-story`, in progress, 2026-11-21)
+## Phase 2a: whole-map check, softer sound, lifelike people (branch `phase2a/monsoon-story`, 2026-11-21)
 Done
 - Whole-map audit (`tests/map_audit.tscn`, also in CI): the taxi drives every district on autopilot and the test fails on props inside walls, on the carriageway or floating, people inside walls, cars flipped or sunk, or a stuck taxi. Fixed 735 props on roads, 495 inside stalls and trees, and a pedestrian inside a stall.
 - Softer sound: every synthesised sound is low-passed and gently saturated, engines and squeals lose their rasp, each effect has a level trim, and the mix runs through a compressor and a limiter so nothing spikes.
@@ -11,10 +11,12 @@ Done
 - Monsoon showers: now and then (most often on afternoons) the sky greys, rain sweeps in and the light and fog close down. Roads go dark and glossy with standing water, grip drops by up to a fifth, the taxi throws spray, and heavy storms bring lightning and rolling thunder. Roads stay wet for a while after the rain. Fares picked up in the rain pay 15% more and passengers talk about the weather. Settings key `weather` turns it off. (Container perf runs are noisy at 7 to 13 ms; CI measured 3.7 ms on the same code.)
 - Cows and hand carts: zebu cows with painted horns stand, lie and chew at the road edge and sometimes amble across; a honk sends them off at a trot. Fruit carts are pushed along the left kerb by their vendors. Both are solid and other traffic brakes for them. Bumping a cow makes it moo and walk off; clipping a cart spills fruit and gets you an earful; both cost ride safety. Map audit checks them too.
 - The taxi wears its day: scrapes and dents appear on the panels as condition drops, the bonnet steams below 35% and smokes black when it's nearly gone, and a repair wipes it clean. Headlights throw real light from dusk and in heavy rain; brake lights flare when you brake. Cows now and then moo in the bazaar and fort soundscapes.
+- Modern story and chats: new lines for ten passenger types (UPI, metro, startups, placements, reels, coaching classes, hybrid work), rain lines, and the backstory crash moved from 1998 to 2007 so today is the present (Sameer 24, Ayesha 19, Vikram 39 all line up). The first shower brings back Sameer's memory of his father's last night.
 - Controls: a radial stick deadzone that still reaches full lock and is gentle near the centre, for steering and camera look. `tools/soak.sh` starts the city several times and calls each run PASS, HANG or CRASH (method from console-skill, MIT).
 
 Next
-- Modern story lines and chats; PR and builds.
+- Prajim tests against the Phase 2a checklist in docs/TESTING.md.
+- Then: festivals and baraats blocking roads, VIP convoys, painted portraits, the OSM Old City slice, Uppal, LB Nagar and Mehdipatnam.
 
 ## Phase 1c: solid world, car effects, sharper cars, clearer directions (branch `phase1c/world-polish`, 2026-11-21)
 Done

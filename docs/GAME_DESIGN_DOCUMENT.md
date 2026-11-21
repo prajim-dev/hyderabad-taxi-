@@ -8,7 +8,7 @@ The story itself is in [`data/story/script.md`](../data/story/script.md).
 Sameer Khan drives his late father's Ambassador-style taxi through a painted, living Hyderabad.
 By day he earns fares to pay his sister's medical-college fees. By night he races the city's six crews,
 climbing from the Old City lanes to the Financial District towers, to save his mentor's garage and to
-find out who caused his father's crash in 1998.
+find out who caused his father's crash in 2007.
 
 ## 2. Pillars
 1. **A driver's game first.** Fares, fuel, food, repairs and traffic are the core loop. Racing is how you rise.

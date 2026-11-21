@@ -19,10 +19,10 @@ Keep the scene ids stable. `data/story/story.json` decides when each scene plays
 - **Ayesha Khan** (19). His sister, born five months after the crash, a first-year medical student at Osmania. The only person who can make him slow down.
 - **Ustad Rafiq** (63). Mechanic, mentor, once the fastest driver in the twin cities. Runs Ustad Rafiq Motors in a lane behind Charminar.
 - **Imran** (25). Sameer's best friend and Rafiq's apprentice. Talks too much, fixes anything. His flat is the safe house.
-- **Iqbal Khan** (late). Sameer's father. A taxi driver and street racer who died in a crash in 1998 on the old Tank Bund road.
-- **Vikram Rao** (39). Property tycoon, Rao Infra. Buying up the Old City lane by lane. In 1998 he was a young racer with rich friends.
+- **Iqbal Khan** (late). Sameer's father. A taxi driver and street racer who died in a crash in 2007 on the old Tank Bund road.
+- **Vikram Rao** (39). Property tycoon, Rao Infra. Buying up the Old City lane by lane. In 2007 he was a young racer with rich friends.
 - **Javed 'Ustaad' Pasha** (58). Leader of the Old City Runners. Raced Iqbal and lost, many times.
-- **Inspector Naidu** (50). A policeman who rides Sameer's taxi off duty. He never closed the 1998 file.
+- **Inspector Naidu** (50). A policeman who rides Sameer's taxi off duty. He never closed the 2007 file.
 - **Nawab Saab** (80). Retired Urdu poet, a regular passenger, who knew Iqbal.
 - **Deepa** (28). Programmer at HITEC City, a regular who keeps missing her shuttle.
 
@@ -31,8 +31,8 @@ Keep the scene ids stable. `data/story/story.json` decides when each scene plays
 ## scene prologue_1998
 bg: rain_night_tankbund
 music: memory
-place: Tank Bund Road, 1998
-> Monsoon, 1998. Rain on the Hussain Sagar. Two cars side by side under the old street lamps.
+place: Tank Bund Road, 2007
+> Monsoon, 2007. Rain on the Hussain Sagar. Two cars side by side under the old street lamps.
 > One is a black-and-yellow Ambassador. The other is a red imported coupe.
 IQBAL: Rafiq, if I win tonight, the garage loan is paid. The kids get new school bags.
 RAFIQ: And if you lose?
@@ -45,7 +45,7 @@ IQBAL: (Dakhni) Haarne ka sawaal nakko, miyan. // Losing isn't on the menu, my f
 bg: old_city_dawn
 music: theme_soft
 place: Old City, today
-> Twenty years later. The azaan rises over Charminar. Pigeons lift off the minarets.
+> Nineteen years later. The azaan rises over Charminar. Pigeons lift off the minarets.
 AYESHA: Bhaiya, the fee notice came again. Two lakh, by the end of the term.
 SAMEER: I'll find it.
 AYESHA: You said that last month.
@@ -123,7 +123,7 @@ music: fort
 place: Golconda Fort
 > Story mission: Rafiq asks for a ride to Golconda. On the walls, a guide claps and the echo carries to the top.
 RAFIQ: The kings built this so a clap at the gate reaches the top. A warning system. Sound travels faster than an army.
-RAFIQ: Rumours travel faster than both. Vikram's people know you're asking about 1998.
+RAFIQ: Rumours travel faster than both. Vikram's people know you're asking about 2007.
 SAMEER: Then tell me what happened.
 RAFIQ: Win more. Then you'll be ready to hear it.
 
@@ -162,7 +162,7 @@ RAJA: That is why I will not let you win easily.
 bg: tank_bund_sunset
 music: memory
 place: Tank Bund at sunset
-RAJA: The red coupe in 1998. It belonged to a friend's son. His name was Vikram.
+RAJA: The red coupe in 2007. It belonged to a friend's son. His name was Vikram.
 SAMEER: Vikram Rao.
 RAJA: He was nineteen. His father paid, and the file went to sleep. I am not proud of my silence.
 RAJA: Beat the Outlaws in Jubilee Hills. Vikram owns them now. When they fall, he will come out himself.
@@ -186,7 +186,7 @@ place: Ustad Rafiq Motors, night
 IMRAN: Everyone's out! Ustad is fine, only his moustache is angry.
 RAFIQ: Tools burn. Hands don't. We work from Imran's place now.
 AYESHA: Bhaiya, this is because of the races, isn't it?
-SAMEER: It's because of 1998. The races are how it ends.
+SAMEER: It's because of 2007. The races are how it ends.
 > The safe house is now the main base. Repairs cost more until the garage is rebuilt.
 
 ## scene ch4_mustafa_beaten
@@ -205,7 +205,7 @@ place: Chapter 5 – Clean Lines
 > Gachibowli. Wide roads, a stadium, real racing lines painted on the asphalt.
 COACH: Street racers. Always fast, never clean. Here we race with respect.
 CAPTAIN: Win my circuit and you'll be invited to the Legends. Lose, and go back to your meter.
-NAIDU: (in the back seat) I reopened the 1998 file this morning. If you can make Vikram race you, in public, in front of the city... people talk when they lose.
+NAIDU: (in the back seat) I reopened the 2007 file this morning. If you can make Vikram race you, in public, in front of the city... people talk when they lose.
 > Chapter goal: beat the Gachibowli Circuit. Clean driving earns bonus street cred.
 
 ## scene ch5_captain_beaten
@@ -214,7 +214,7 @@ music: legend_rise
 place: Financial District
 CAPTAIN: Clean. Fast. Respectful. You're ready.
 CAPTAIN: The Legends meet at the top of the city. Vikram Rao will be there. He always is.
-DEEPA: I found it. The tender approvals were signed with the same pen that signed the 1998 hospital bills. Rao money.
+DEEPA: I found it. The tender approvals were signed with the same pen that signed the 2007 hospital bills. Rao money.
 > The Financial District opens up. Chapter 6 begins.
 
 ## scene ch6_intro
@@ -232,8 +232,8 @@ SAMEER: Deal.
 ## scene ch6_rafiq_ghost
 bg: tank_bund_rain
 music: memory
-place: Rafiq's 1998 lap
-RAFIQ: Before the end, you must beat one more driver. Me. The me of 1998.
+place: Rafiq's 2007 lap
+RAFIQ: Before the end, you must beat one more driver. Me. The me of 2007.
 RAFIQ: That night I was in the passenger seat. I told Iqbal to let Vikram go. He wouldn't.
 RAFIQ: I've carried that for twenty-six years. Beat my old lap record and I'll put it down.
 > A ghost car appears on the road: Rafiq's legendary lap, recorded in the old way, by memory.

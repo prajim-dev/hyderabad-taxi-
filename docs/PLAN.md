@@ -35,7 +35,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [~] Inventive extras of Claude's own. Done: hotspots by time of day, near-miss combos in rush mode, Abba's logbook, newcomers asking Sameer about the city, food parcels as treats for the next passenger, the air horn that parts traffic. Monsoon showers with wet roads, spray, thunder and rain fares. Still to do: the Ganesh and Bonalu festival processions blocking roads, a biryani rush hour, wedding baraats, and VIP convoys that close roads.
 
 ## Story
-- [x] 30 rivals, each with a backstory and a beef with Sameer. Each beaten rival reveals a fragment of Sameer's father's taxi years, building to the 1998 crash.
+- [x] 30 rivals, each with a backstory and a beef with Sameer. Each beaten rival reveals a fragment of Sameer's father's taxi years, building to the 2007 crash.
 - [ ] Character profiles with painted portraits, and richer scenes with more characterisation.
 
 ## Guidance and UX

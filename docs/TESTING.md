@@ -106,7 +106,28 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 1c: Solid world, car effects, sharper cars, clearer directions (current build)
+### Phase 2a: Bigger city, monsoon, street life, lifelike people (current build)
+Get the build from the `phase2a/monsoon-story` pull request's Actions run.
+
+Functionality
+- [ ] Drive to Ameerpet, Kukatpally, Begumpet, Abids–Koti, Dilsukhnagar and Airport Road: each shows its name banner, landmarks (metro stations, old airport, GPO, Residency, bus station, the Shamshabad terminal), its own stops and nothing stands on the roads.
+- [ ] Play past 2 PM game time: a shower comes. The sky greys, rain falls, the road turns dark and shiny, spray comes off the taxi, and in heavy rain there's lightning and thunder. The taxi slides a little more when braking. A message says fares pay 15% more. After the rain the road stays wet for a while.
+- [ ] Old City, Abids–Koti and other older areas have cows at the road edge and fruit carts along the left kerb. Honk near a cow: it walks off the road. Bump one: it moos and walks away. Clip a cart: fruit flies and the vendor shouts. Other traffic slows behind them.
+- [ ] Crash a few times: scrapes and dents appear on the taxi; below about a third the bonnet steams, then smokes. A garage repair cleans it all off.
+- [ ] After dusk the headlights light the road ahead; the brake lights flare when you brake.
+- [ ] Passengers introduce themselves ("Priya, 27 · Office worker · on a call") and sound like it: women and men, young and old, in Indian English where your device has that voice. Their mood changes how much they talk and tip.
+- [ ] Get chased: the officer has a name and a manner (Head Constable Khaja Pasha, SI Lavanya Reddy, Constable Yadagiri, Constable Shabana) with their own lines when the chase starts, when you're caught and when you get away.
+- [ ] Gamepad or touch steering: small stick movements don't twitch the car, and full lock is still there.
+
+Gameplay
+- [ ] Sounds are soft and friendly: no harsh hiss, no effect much louder than the rest.
+- [ ] Rain makes driving a little harder but still fun; cows and carts make the older lanes feel alive without blocking you for long.
+- [ ] The prologue now dates the crash to 2007, so today's story is set in the present.
+
+Performance
+- [ ] Laptop holds 30–45 fps and phone 60 (never below 30) in heavy rain in the Old City.
+
+### Phase 1c: Solid world, car effects, sharper cars, clearer directions
 Get the build from the `phase1c/world-polish` pull request's Actions run.
 
 Functionality

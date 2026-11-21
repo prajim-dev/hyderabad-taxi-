@@ -351,7 +351,7 @@
    "rematch": "Winner-takes-car rematch",
    "leader": true,
    "backstory": "Raja Saheb Devendra is old-money royalty with the finest garage in the city. He speaks softly and carries a hypercar.",
-   "beef": "Raja kept silent about the red coupe in 1998, and Sameer has heard whispers that he knows something.",
+   "beef": "Raja kept silent about the red coupe in 2007, and Sameer has heard whispers that he knows something.",
    "memory": "1997. 'Raja Saheb's mother. Floods of '89, I drove her to Osmania. Today Raja Saheb sent a basket of mangoes and a note: I will never forget. I wonder what he'll owe me next.'",
    "intro_line": "Your father helped my mother. I owe him a fair race.",
    "beaten_line": "The red coupe. Its owner's name was Vikram. Now you know."
@@ -390,7 +390,7 @@
    "rematch": "Tandem drift battle",
    "backstory": "Nikhil runs the drift nights in Jubilee Hills car parks. Smoke, music, a crowd of phones. He loves the show more than the win.",
    "beef": "Nikhil's drift crowd blocked a lane while Sameer rushed a pregnant woman to the hospital. Sameer had to reverse four hundred metres.",
-   "memory": "1998, January. 'The kids at the car parks do this new sliding thing. Drifting. I tried it in the Badshah. Ammi found out. I am not allowed to try it again.'",
+   "memory": "2007, January. 'The kids at the car parks do this new sliding thing. Drifting. I tried it in the Badshah. Ammi found out. I am not allowed to try it again.'",
    "intro_line": "Style points, taxi. Nobody remembers the fastest, they remember the prettiest.",
    "beaten_line": "Okay, your father's slide was prettier. I'll stop blocking the road."
   },
@@ -409,9 +409,9 @@
    "rematch": "Lights-off night escape",
    "backstory": "Rani 'Ghost' Begum drove for a smuggling ring in the 90s and then for nobody. Nobody sees her coming.",
    "beef": "Rani was hired by Rao Infra to follow Sameer. She's been on his tail for a month.",
-   "memory": "1998, March. 'A woman in a black car follows me everywhere for a week. Today she got in at Abids. Said Vikram Rao's people pay her to watch me. She asked me to drive her to her mother instead. I did. She'll be alright.'",
+   "memory": "2007, March. 'A woman in a black car follows me everywhere for a week. Today she got in at Abids. Said Vikram Rao's people pay her to watch me. She asked me to drive her to her mother instead. I did. She'll be alright.'",
    "intro_line": "I followed your father once. Now I follow you.",
-   "beaten_line": "I'm done following anyone. Ask me about March 1998."
+   "beaten_line": "I'm done following anyone. Ask me about March 2007."
   },
   {
    "id": "r19",
@@ -428,7 +428,7 @@
    "rematch": "Film-set stunt race",
    "backstory": "Danny D'Souza did stunts for Tollywood films until a jump went wrong. Now he races eliminations where only nerve survives.",
    "beef": "Danny's film crew 'borrowed' the Badshah for a chase scene without asking. It came back with a dent and a fan club.",
-   "memory": "1998, April. 'A film crew wants the Badshah for a chase scene. Five thousand rupees. I said yes if I drive. The hero was scared of my driving. The stuntman, Danny's father, was not.'",
+   "memory": "2007, April. 'A film crew wants the Badshah for a chase scene. Five thousand rupees. I said yes if I drive. The hero was scared of my driving. The stuntman, Danny's father, was not.'",
    "intro_line": "Last one standing gets the girl. Or the trophy. Whatever.",
    "beaten_line": "My father always said Iqbal was the real hero of that film."
   },
@@ -447,8 +447,8 @@
    "rematch": "Fort-wall final showdown",
    "leader": true,
    "backstory": "Bhai Saab Mustafa runs the underground scene and owes money to the Legends. His armoured SUV, 'Tank', has never lost a fight.",
-   "beef": "Mustafa sold the Badshah's racing secrets to Vikram after 1998. Sameer found the receipt in Rafiq's burnt garage.",
-   "memory": "1998, June. 'Mustafa says Vikram Rao wants a race. Big money. Tank Bund, monsoon, midnight. Rafiq says don't go. I said the money buys Sameer's school fees for ten years.'",
+   "beef": "Mustafa sold the Badshah's racing secrets to Vikram after 2007. Sameer found the receipt in Rafiq's burnt garage.",
+   "memory": "2007, June. 'Mustafa says Vikram Rao wants a race. Big money. Tank Bund, monsoon, midnight. Rafiq says don't go. I said the money buys Sameer's school fees for ten years.'",
    "intro_line": "Business is business, kid. Your father understood.",
    "beaten_line": "I sold his secrets. I'm sorry. Here is the rest of the file."
   },
@@ -467,7 +467,7 @@
    "rematch": "Rally-stage rematch on gravel",
    "backstory": "Coach Thomas trains young racers at the Gachibowli track. Former rally co-driver, calm as a monk.",
    "beef": "Coach Thomas refused to train Sameer: 'Your father's style killed him.' Sameer hasn't forgotten.",
-   "memory": "1998, July. 'A rally man came to watch me drive. Said I brake too late and love too much. I said both keep me alive. He wrote it down in a little book.'",
+   "memory": "2007, July. 'A rally man came to watch me drive. Said I brake too late and love too much. I said both keep me alive. He wrote it down in a little book.'",
    "intro_line": "Show me your father's style. Then show me yours.",
    "beaten_line": "I was wrong. It wasn't his style. It was his heart."
   },
@@ -486,7 +486,7 @@
    "rematch": "Rain time-attack",
    "backstory": "Sana Fatima is an engineering student and karting champion from Tolichowki. Her lightweight track car is 3D-printed in places.",
    "beef": "Sana's team needed a sponsor. Rao Infra offered. Taking it means racing against the Old City.",
-   "memory": "1998, August. 'Drove a little girl from Tolichowki to her first karting race. She cried at the start and won at the end. Her name was Sana. She said she'll beat me one day.'",
+   "memory": "2007, August. 'Drove a little girl from Tolichowki to her first karting race. She cried at the start and won at the end. Her name was Sana. She said she'll beat me one day.'",
    "intro_line": "My sponsor wants you gone. I just want the lap record.",
    "beaten_line": "I'm returning the sponsorship. Some debts are older than money."
   },
@@ -505,7 +505,7 @@
    "rematch": "Construction-zone rematch",
    "backstory": "Harry Singh moved from Chandigarh to race the south's best. Loud, generous, and allergic to losing.",
    "beef": "Harry called Hyderabad drivers 'chai-break drivers' on a podcast and named Sameer as Exhibit A.",
-   "memory": "1998, August. 'A Sikh trucker's son from the north rode with me to the station. Said he'd come back one day to race. Gave me a kada for luck. I wear it on the gear stick.'",
+   "memory": "2007, August. 'A Sikh trucker's son from the north rode with me to the station. Said he'd come back one day to race. Gave me a kada for luck. I wear it on the gear stick.'",
    "intro_line": "Punjab versus Deccan. Loser buys the lassi.",
    "beaten_line": "Lassi's on me, paaji. Your father's kada is still on your gear stick."
   },
@@ -523,8 +523,8 @@
    "bio": "Physics lecturer who has never lost an endurance race.",
    "rematch": "Full ORR loop",
    "backstory": "Venkat 'Professor' Naidu lectures physics and has never lost an endurance race. He is Inspector Naidu's younger brother.",
-   "beef": "The Professor told his brother to close the 1998 file 'for the family's sake'. Sameer overheard.",
-   "memory": "1998, September. 'Inspector Naidu's brother rode with me tonight. Asked about friction, momentum, rain on tarmac. I said in rain, you drive with your ears. He laughed. He'll remember.'",
+   "beef": "The Professor told his brother to close the 2007 file 'for the family's sake'. Sameer overheard.",
+   "memory": "2007, September. 'Inspector Naidu's brother rode with me tonight. Asked about friction, momentum, rain on tarmac. I said in rain, you drive with your ears. He laughed. He'll remember.'",
    "intro_line": "Friction, momentum, patience. Let's test all three.",
    "beaten_line": "My brother was right to keep the file open. I'll tell him so."
   },
@@ -544,7 +544,7 @@
    "leader": true,
    "backstory": "Capt. Aditya Rathore is an ex-air force pilot who treats racing like a mission brief. His prototype 'Falcon' is the fastest thing on the Gachibowli circuit.",
    "beef": "Rathore's security firm guarded Rao Infra's bulldozers on the night Rafiq's garage burned.",
-   "memory": "1998, October 2nd. 'Monsoon is late this year. Rain tonight. Tank Bund. If I win, the school fees are done, the loan is done, and I stop racing. I promised Ammi. Last race.'",
+   "memory": "2007, October 2nd. 'Monsoon is late this year. Rain tonight. Tank Bund. If I win, the school fees are done, the loan is done, and I stop racing. I promised Ammi. Last race.'",
    "intro_line": "Mission brief: beat the taxi. Simple.",
    "beaten_line": "My men guarded the wrong side that night. That ends now."
   },
@@ -562,8 +562,8 @@
    "bio": "Nobody knows his name. He has raced every road in the city.",
    "rematch": "Reverse cross-city run",
    "backstory": "Nobody knows Shadow's name. He has raced every road in the city and leaves no tyre marks.",
-   "beef": "Shadow was on Tank Bund on the night of the 1998 crash. He's never said what he saw.",
-   "memory": "1998, October 2nd, 11:40 p.m. 'Wrote this before the start. Sameer, if you read this: the Badshah pulls left. Like me. Always towards trouble. Look after Ammi.'",
+   "beef": "Shadow was on Tank Bund on the night of the 2007 crash. He's never said what he saw.",
+   "memory": "2007, October 2nd, 11:40 p.m. 'Wrote this before the start. Sameer, if you read this: the Badshah pulls left. Like me. Always towards trouble. Look after Ammi.'",
    "intro_line": "I saw your father's last race. Want to see how it ended?",
    "beaten_line": "He swerved. He didn't lose control. He swerved, for them."
   },
@@ -582,7 +582,7 @@
    "rematch": "Battery-limit duel",
    "backstory": "Rukhsana 'Queen' Mirza owns half the garages in the city and wants the rest. She once rented a bay from Rafiq.",
    "beef": "Queen bought the debts on Rafiq's land and sold them to Vikram. Sameer's family garage is next.",
-   "memory": "After 1998. Rafiq's note in the logbook: 'Iqbal's last fare was a family on the Tank Bund: a mother, a father and two children walking home in the rain. The red coupe came at them. He put the Badshah between them.'",
+   "memory": "After 2007. Rafiq's note in the logbook: 'Iqbal's last fare was a family on the Tank Bund: a mother, a father and two children walking home in the rain. The red coupe came at them. He put the Badshah between them.'",
    "intro_line": "Business is war, Khan. I play to win.",
    "beaten_line": "The debts are void. Tell Rafiq to rebuild."
   },
@@ -600,8 +600,8 @@
    "bio": "Film producer's son. Pays fines with pocket money.",
    "rematch": "Premiere-night rematch",
    "backstory": "Bobby Chowdary is a film producer's son who pays his fines with pocket money and his races with other people's cars.",
-   "beef": "Bobby filmed the 1998 crash scene for a movie and turned Iqbal Khan into the villain.",
-   "memory": "After 1998. Ammi's note: 'Ayesha was born in March, five months after. She has his eyes. Bobby's father made a film about the crash; the villain drives a black-and-yellow taxi. I did not watch it. Sameer, you must not either.'",
+   "beef": "Bobby filmed the 2007 crash scene for a movie and turned Iqbal Khan into the villain.",
+   "memory": "After 2007. Ammi's note: 'Ayesha was born in March, five months after. She has his eyes. Bobby's father made a film about the crash; the villain drives a black-and-yellow taxi. I did not watch it. Sameer, you must not either.'",
    "intro_line": "My dad made your dad famous. You're welcome.",
    "beaten_line": "I'll tell my father to re-cut the film. The taxi driver is the hero."
   },
@@ -613,15 +613,15 @@
    "color": "#2f8f8a",
    "power": 1.22,
    "personality": "technical",
-   "challenge": "Ghost race against Rafiq's legendary 1998 lap record",
+   "challenge": "Ghost race against Rafiq's legendary 2007 lap record",
    "type": "time_trial",
    "reward": 30000,
    "bio": "Your mentor's ghost lap. Beat the record Sameer's father helped set.",
    "rematch": "Father-and-son tribute run",
-   "backstory": "Ustad Rafiq, in his 1998 prime, in his racing Ambassador 'Toofan'. A ghost lap of the record Rafiq and Iqbal set together on Tank Bund.",
-   "beef": "Rafiq kept the truth about 1998 from Sameer for twenty years. He says he was protecting him. Sameer says he was hiding.",
+   "backstory": "Ustad Rafiq, in his 2007 prime, in his racing Ambassador 'Toofan'. A ghost lap of the record Rafiq and Iqbal set together on Tank Bund.",
+   "beef": "Rafiq kept the truth about 2007 from Sameer for twenty years. He says he was protecting him. Sameer says he was hiding.",
    "memory": "Rafiq, today: 'Your father didn't follow Vikram that night. He was trying to stop him before he hit that family. He swerved for them. I couldn't say it. I should have.'",
-   "intro_line": "Before the end, beat one more driver. Me, the me of 1998.",
+   "intro_line": "Before the end, beat one more driver. Me, the me of 2007.",
    "beaten_line": "You drive like him. Better. Go and finish it."
   },
   {
@@ -635,15 +635,15 @@
    "challenge": "Final duel: the whole city, Charminar to the ORR and back",
    "type": "sprint",
    "reward": 200000,
-   "bio": "Property tycoon behind the plan to bulldoze Old City garages. Raced Sameer's father in 1998 and caused the crash that ended his career.",
+   "bio": "Property tycoon behind the plan to bulldoze Old City garages. Raced Sameer's father in 2007 and caused the crash that ended his career.",
    "rematch": "Endless rematches after the campaign",
    "leader": true,
-   "backstory": "Vikram Rao, property tycoon, was a nineteen-year-old in a red coupe in 1998. He bought silence then and is buying the Old City now.",
-   "beef": "Vikram's red coupe forced Iqbal Khan off Tank Bund in 1998. Now he wants to bulldoze the lane where Iqbal's taxi was born.",
+   "backstory": "Vikram Rao, property tycoon, was a nineteen-year-old in a red coupe in 2007. He bought silence then and is buying the Old City now.",
+   "beef": "Vikram's red coupe forced Iqbal Khan off Tank Bund in 2007. Now he wants to bulldoze the lane where Iqbal's taxi was born.",
    "memory": "The last page. Sameer's own words: 'Abba, I raced him. In public. In front of the city. He lost, and people talked. The file is open again. The Badshah is still pulling left.'",
    "intro_line": "Your father was a taxi driver who thought he was a racer. Are you?",
    "beaten_line": "...The file is open. I'll tell them what happened on the bund."
   }
  ],
- "_note_story": "Each rival has a backstory, a beef with Sameer, intro and beaten lines, and a 'memory': a page of Iqbal Khan's taxi logbook that unlocks when you beat them. In rival order the pages tell Iqbal's life from buying the Badshah in 1984 to the night on Tank Bund in 1998."
+ "_note_story": "Each rival has a backstory, a beef with Sameer, intro and beaten lines, and a 'memory': a page of Iqbal Khan's taxi logbook that unlocks when you beat them. In rival order the pages tell Iqbal's life from buying the Badshah in 1984 to the night on Tank Bund in 2007."
 }

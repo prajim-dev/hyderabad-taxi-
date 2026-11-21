@@ -428,6 +428,13 @@ func _update_district(force: bool) -> void:
 func _on_shower(started: bool) -> void:
 	fares.raining = started
 	fares.rain_pay = Weather.RAIN_PAY if started else 1.0
+	if started and not GameState.has_flag("seen:first_rain"):
+		# the first rain takes Sameer back to the night on Tank Bund
+		GameState.set_flag("seen:first_rain")
+		var line := "Rain again. Abba's last night on Tank Bund was just like this. Slow hands, Sameer."
+		get_tree().create_timer(4.0).timeout.connect(func():
+			hud.say("Sameer", line)
+			Voice.speak(line, Voice.sameer()))
 	if started:
 		GameState.message.emit("Monsoon shower! Roads get slippery, so brake early. Fares pay 15% more in the rain.", "warn")
 	else:
