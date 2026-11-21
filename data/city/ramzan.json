@@ -1,0 +1,29 @@
+{
+	"_note": "Ramzan nights (Phase 3b). The game compresses the holy month into Ramzan days: day % 7 in days_mod7. On those days: an iftar rush before sunset (people racing home to break the fast pay a bonus if dropped in time), and after dark the Old City and Tolichowki light up for the night bazaar with haleem stalls, string lights and crowds until sehri. hours are game hours [from, to).",
+	"days_mod7": [2, 3],
+	"iftar": [17.5, 19.0],
+	"night": [19.0, 3.5],
+	"iftar_bonus": 80,
+	"lights_districts": ["old_city", "golconda"],
+	"light_colors": ["#ffd27a", "#7ee0a1", "#ff8fb1", "#f4f1ea", "#8fd0ff"],
+	"hotspots": [
+		{"district": "old_city", "from": 19, "to": 3.5, "label": "Ramzan night bazaar: haleem, shopping and crowds around Charminar till sehri", "pay": 1.5, "ramzan": true},
+		{"district": "golconda", "from": 20, "to": 2, "label": "Ramzan nights: the haleem stalls of Tolichowki are packed", "pay": 1.3, "ramzan": true},
+		{"district": "abids_koti", "from": 17.5, "to": 19, "label": "Iftar rush: office-goers racing home to break the fast", "pay": 1.25, "ramzan": true}
+	],
+	"alert_day": "Ramzan days in the city. Before sunset people race home for iftar, and after dark the Old City and Tolichowki light up for the night bazaar.",
+	"alert_night": "Ramzan night bazaar is on! The Old City is lit up and full of people. Fares around Charminar pay more till sehri.",
+	"alert_iftar": "Iftar rush: drop your passenger before sunset at 7 PM and they tip extra.",
+	"iftar_lines": [
+		"Bhai, thoda fast please, iftar is at seven! Ammi will kill me if I'm late.",
+		"Dates are in my bag, boss, just get me home before the azaan.",
+		"Whole day fasting, yaar, I can smell the haleem from here."
+	],
+	"iftar_thanks": "Made it before the azaan! Shukriya, bhai. Here, keep a little extra for iftar.",
+	"night_lines": [
+		"Look at the lights, anna! Charminar looks like a wedding every Ramzan night.",
+		"Take me to the haleem place near Madina, the one with the long queue. Worth it, trust me.",
+		"Sehri at Shah Ghouse at three, then straight home. Night shift, Ramzan style."
+	],
+	"menu_extra": ["haleem", "sheer_khurma"]
+}

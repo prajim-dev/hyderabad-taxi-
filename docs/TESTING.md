@@ -108,7 +108,19 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 3a: No invisible walls, explorable city map (current build)
+### Phase 3b: Ramzan nights (current build)
+Get the build from the `phase3b/ramzan-nights` pull request's Actions run. Ramzan days are day 2 and 3 of each week (then 9 and 10, and so on).
+
+Functionality
+- [ ] On day 2 a green message announces Ramzan days. Around 5:30 PM an iftar rush message appears; passengers say they need to get home for iftar. Drop one on time before 7 PM: they thank you and the fare includes an iftar bonus.
+- [ ] After 7 PM: a message says the night bazaar is on. Drive to the Old City: strings of coloured bulbs and star lanterns hang across the streets around Charminar, and there are more people about. Tolichowki (Golconda) is lit too.
+- [ ] The Old City hotspot pays ×1.5 until 3:30 AM. On day 4 nights the lights stay off.
+- [ ] Any food stop on a Ramzan evening offers haleem and sheer khurma.
+
+Performance
+- [ ] Driving through the lit Old City at night holds 30–45 fps on the laptop and 60 on the phone.
+
+### Phase 3a: No invisible walls, explorable city map
 Get the build from the `phase3a/kerbs-and-ramzan` pull request's Actions run.
 
 Functionality

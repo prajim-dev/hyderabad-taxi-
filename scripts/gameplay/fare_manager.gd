@@ -256,6 +256,13 @@ func _board(h: Node3D) -> void:
 	state["stars"] = 5
 	state["rain"] = rain_pay if mission == "" else 1.0
 	state["hotspot"] = DataDB.hotspot_pay(String(city.district_at(from).get("id", "")), GameState.time_of_day) if mission == "" else 1.0
+	# Ramzan: racing home for iftar, or out for the night bazaar
+	var phase := DataDB.ramzan_phase(GameState.day, GameState.time_of_day) if mission == "" else ""
+	if phase != "":
+		state["ramzan"] = phase
+		var rl: Array = DataDB.ramzan.get(phase + "_lines", [])
+		if not rl.is_empty():
+			_line(pname, String(rl[rng.randi() % rl.size()]))
 	# a parcel of food bought for whoever got in next: they love it
 	if GameState.treat != "":
 		var dish: Dictionary = _dishes().get(GameState.treat, {})
@@ -433,10 +440,15 @@ func _arrive() -> void:
 	var stars: int = safety.stars() if safety else 5
 	if not on_time:
 		stars = maxi(1, stars - 1)
-	var total := int(round(fare + tip))
+	# dropped home before the iftar azaan: a little extra to break the fast
+	var iftar := 0
+	if state.get("ramzan", "") == "iftar" and on_time and DataDB.ramzan_phase(GameState.day, GameState.time_of_day) == "iftar":
+		iftar = int(DataDB.ramzan.get("iftar_bonus", 80))
+		_line(String(state.name), String(DataDB.ramzan.get("iftar_thanks", "Shukriya, bhai!")))
+	var total := int(round(fare + tip)) + iftar
 	var summary := {"name": state.name, "dest": state.dest_name, "base": int(round(base)), "safety_bonus": int(round(base * mult - base)),
 		"tip": int(round(tip)), "total": total, "stars": stars, "safety": int(safety.score if safety else 100.0),
-		"on_time": on_time, "worst": safety.worst() if safety else "", "hotspot": float(state.get("hotspot", 1.0)), "rain": float(state.get("rain", 1.0))}
+		"on_time": on_time, "worst": safety.worst() if safety else "", "hotspot": float(state.get("hotspot", 1.0)), "rain": float(state.get("rain", 1.0)), "iftar": iftar}
 	_say("drop")
 	Audio.play("cash")
 	GameState.add_cash(total, "Fare from %s%s" % [state.name, " + tip" if tip > 1.0 else ""])

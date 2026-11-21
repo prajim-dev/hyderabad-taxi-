@@ -254,6 +254,7 @@ func toast(text: String, kind := "info") -> void:
 		"rep": col = Color("#9fe0c8")
 		"mission", "level": col = Color("#ffd98a")
 		"race": col = Color("#7fd0ff")
+		"ramzan": col = Color("#7ee0a1")
 	var l := UIKit.label(text, 18, col)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

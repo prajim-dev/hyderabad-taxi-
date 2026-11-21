@@ -794,6 +794,7 @@ func _ready() -> void:
 	dcar.queue_free()
 	_test_city_events(city)
 	await _test_city_map(city, car)
+	_test_ramzan(city)
 	# sticks: a radial deadzone that still reaches full travel
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
@@ -805,6 +806,38 @@ func _ready() -> void:
 ## Festival processions, baraats and VIP convoys: they start where the
 ## roads allow, shut their stretch for the GPS, hold up traffic, reward
 ## patience, punish ploughing through, and tidy up after themselves.
+func _test_ramzan(city: CityBuilder) -> void:
+	print("== ramzan nights")
+	check(DataDB.is_ramzan(2, 12.0) and DataDB.is_ramzan(9, 12.0) and not DataDB.is_ramzan(5, 12.0), "Ramzan days come round every week (days 2 and 3, 9 and 10...)")
+	check(DataDB.is_ramzan(4, 1.0) and not DataDB.is_ramzan(2, 1.0), "a Ramzan night runs on past midnight until sehri")
+	check(DataDB.ramzan_phase(2, 18.0) == "iftar" and DataDB.ramzan_phase(2, 21.0) == "night" and DataDB.ramzan_phase(3, 2.0) == "night" and DataDB.ramzan_phase(2, 12.0) == "", "iftar rush before sunset, night bazaar after dark")
+	var on_ramzan := false
+	for h in DataDB.hotspots_at(21.0, 2):
+		on_ramzan = on_ramzan or h.get("ramzan", false)
+	var off_ramzan := false
+	for h in DataDB.hotspots_at(21.0, 5):
+		off_ramzan = off_ramzan or h.get("ramzan", false)
+	check(on_ramzan and not off_ramzan, "the night bazaar hotspot appears only on Ramzan nights")
+	check(DataDB.hotspot_pay("old_city", 21.0) >= 1.0, "hotspot pay still works")
+	var lights := RamzanLights.new()
+	add_child(lights)
+	lights.build(city)
+	check(lights.strings >= 100 and lights.bulb_count == lights.strings * RamzanLights.BULBS and lights.bulbs.get_child_count() > 3, "string lights across the Old City and Tolichowki streets (%d strings)" % lights.strings)
+	lights.update(2, 21.0)
+	var lit := lights.visible
+	lights.update(5, 21.0)
+	check(lit and not lights.visible, "the lights come on only on Ramzan nights")
+	lights.queue_free()
+	var d: Dictionary = DataDB.ramzan
+	check(Array(d.get("iftar_lines", [])).size() >= 3 and Array(d.get("night_lines", [])).size() >= 3 and _city_dish("sheer_khurma"), "Ramzan passengers have their own lines, and sheer khurma is on the menu")
+
+
+func _city_dish(id: String) -> bool:
+	var f := FileAccess.open("res://data/city/hyderabad.json", FileAccess.READ)
+	var j: Dictionary = JSON.parse_string(f.get_as_text())
+	return j.get("dishes", {}).has(id)
+
+
 func _test_city_map(city: CityBuilder, car: Vehicle) -> void:
 	print("== city map")
 	var cm := CityMap.new()
