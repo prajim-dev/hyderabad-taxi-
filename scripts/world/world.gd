@@ -190,6 +190,10 @@ func _ready() -> void:
 	car.totalled.connect(_on_totalled)
 	Audio.ambience_enabled = true
 	SaveSystem.enabled = true
+	# build every shader now, behind the loading screen, instead of freezing
+	# the first time each kind of thing comes into view
+	_load_step.text = "Warming up the paint"
+	await ShaderWarmup.run(self, cam)
 	_loading.queue_free()
 	ready_to_play = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED if not Settings.touch_ui() else Input.MOUSE_MODE_VISIBLE)

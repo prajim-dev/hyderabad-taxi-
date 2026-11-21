@@ -23,8 +23,22 @@ uniform float boost = 0.0;  // nitro: radial speed blur at the edges of the view
 
 float lin_depth(vec2 uv, mat4 inv_proj) {
 	float d = texture(depth_tex, uv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	d = d * 2.0 - 1.0;   // OpenGL depth runs -1..1; Vulkan's runs 0..1
+#endif
 	vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, d, 1.0);
 	return -v.z / v.w;
+}
+
+// Grading works on display (gamma) values. The Mobile and Forward+ renderers
+// hand this pass linear HDR colour, where the dark half of the picture sits
+// below 0.2: a contrast pivot of 0.5 there pushed asphalt at dusk and night
+// to pure black. OpenGL already gives display values.
+vec3 to_display(vec3 c) {
+	return OUTPUT_IS_SRGB ? c : pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+}
+vec3 to_output(vec3 c) {
+	return OUTPUT_IS_SRGB ? c : pow(max(c, vec3(0.0)), vec3(2.2));
 }
 
 void vertex() {
@@ -76,6 +90,7 @@ void fragment() {
 		col *= 1.0 + vec3(0.04, 0.06, 0.12) * edge_k;
 	}
 	if (quality >= 1) {
+		col = to_display(col);
 		// warm highlights, cool shadows, a touch more contrast
 		float lum = dot(col, vec3(0.299, 0.587, 0.114));
 		col *= mix(cool, warm, smoothstep(0.15, 0.7, lum));
@@ -85,6 +100,7 @@ void fragment() {
 		col = mix(col, vec3(0.84, 0.84, 0.82), smoothstep(180.0, 700.0, dc) * 0.2 + haze * 0.35);
 		vec2 c = uv - 0.5;
 		col *= 1.0 - dot(c, c) * vignette;
+		col = to_output(col);
 	}
 	ALBEDO = max(col, vec3(0.0));
 }

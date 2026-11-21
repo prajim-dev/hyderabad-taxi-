@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-uniform vec3 asphalt : source_color = vec3(0.24, 0.23, 0.25);
+uniform vec3 asphalt : source_color = vec3(0.33, 0.32, 0.33);
 uniform int lanes = 2;
 uniform float worn = 0.3;
 global uniform float wet;
