@@ -28,9 +28,20 @@ void fragment() {
 		paint = max(paint, edge);
 	}
 	paint *= 1.0 - worn * noise(uv * vec2(20.0, 1.5));
+	// tyre-polished wheel tracks in each lane: darker and a little shinier
+	float lanes_n = lanes >= 2 ? 4.0 : 2.0;
+	float lane_u = fract(uv.x * lanes_n);
+	float track = smoothstep(0.12, 0.2, abs(lane_u - 0.5)) * (1.0 - smoothstep(0.32, 0.4, abs(lane_u - 0.5)));
+	col *= 1.0 - track * 0.1;
+	// repair patches and oil drips
+	vec2 cellp = floor(vec2(uv.x * 3.0, uv.y / 7.0));
+	float patch = step(0.88, hash(cellp)) * step(0.15, fract(uv.x * 3.0)) * step(fract(uv.x * 3.0), 0.85) * step(0.2, fract(uv.y / 7.0)) * step(fract(uv.y / 7.0), 0.7);
+	col = mix(col, asphalt * 0.75, patch * 0.6);
+	float oil = smoothstep(0.35, 0.0, length(fract(vec2(uv.x * 4.0, uv.y / 3.0)) - 0.5)) * step(0.9, hash(floor(vec2(uv.x * 4.0, uv.y / 3.0)) + 3.1));
+	col *= 1.0 - oil * 0.35 * abs(lane_u - 0.5) * 2.0;
 	col = mix(col, vec3(0.92, 0.9, 0.84), paint);
 	// dusty kerb edges
 	col = mix(col, vec3(0.55, 0.5, 0.44), smoothstep(0.03, 0.0, uv.x) + smoothstep(0.97, 1.0, uv.x));
 	ALBEDO = col;
-	ROUGHNESS = 0.92 - paint * 0.3;
+	ROUGHNESS = 0.92 - paint * 0.3 - track * 0.12;
 }

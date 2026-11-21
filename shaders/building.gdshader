@@ -65,8 +65,14 @@ void fragment() {
 			base = mix(base, glass_col, win * 0.9);
 			emit = vec3(1.0, 0.72, 0.38) * win * step(0.55, rnd) * night * (ground ? 1.4 : 0.8);
 		}
-		// floor ledges
+		// floor ledges, with a pale lit lip on top
 		base *= 1.0 - step(0.95, fract(v / fh)) * 0.15;
+		base += step(0.93, fract(v / fh)) * step(fract(v / fh), 0.95) * 0.06;
+		// monsoon grime: dark streaks running down from the ledges
+		float streak = smoothstep(0.55, 0.95, hash(vec2(floor(u / 0.45), custom.g * 7.0))) * (1.0 - fract(v / fh));
+		base *= 1.0 - streak * 0.12 * (style == 2 ? 0.3 : 1.0);
+		// soot and shade where the wall meets the street
+		base *= mix(0.62, 1.0, smoothstep(0.0, 2.2, v));
 	} else {
 		// roofs: water tanks and dish clutter read as patches
 		base *= 0.82 + 0.1 * hash(floor(wpos.xz / 3.0));

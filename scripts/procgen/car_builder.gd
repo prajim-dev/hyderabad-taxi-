@@ -245,7 +245,7 @@ static func add_plates(root: Node3D, body: String, wheel_radius: float, wheelbas
 		var l := Label3D.new()
 		l.text = "TS 09 UA 1591"
 		l.font_size = 32
-		l.pixel_size = 0.0034
+		l.pixel_size = 0.0026
 		l.modulate = Color("#1d1a24")
 		l.outline_size = 0
 		l.position = Vector3(0, ride + 0.2, z + sd * 0.008)

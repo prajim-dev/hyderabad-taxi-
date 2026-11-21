@@ -17,7 +17,9 @@ var police: PoliceManager
 var rush: RushMode
 var sun: DirectionalLight3D
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var sky_mat: ShaderMaterial
+var _cloud_drift := 0.0
+var _hotspots_checked := false
 var pads: Array[ServicePoint] = []
 var _pad: ServicePoint = null
 var _district_id := ""
@@ -211,8 +213,10 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/sky.gdshader")
 	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.9
@@ -247,13 +251,17 @@ func _apply_time() -> void:
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden)
 	if day < 0.0:
 		sun.light_color = Color(0.55, 0.62, 0.9)
-	sky_mat.sky_top_color = Color("#1e2350").lerp(Color("#4a86c6"), dayf).lerp(Color("#4a3a6a"), golden * 0.5)
-	sky_mat.sky_horizon_color = Color("#4a4068").lerp(Color("#e9dcc6"), dayf).lerp(Color("#f08a4a"), golden * 0.7)
-	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
-	sky_mat.ground_bottom_color = Color("#1d1a24").lerp(Color("#8a7d68"), dayf)
-	env.ambient_light_energy = lerpf(0.6, 1.0, dayf)
-	env.fog_light_color = sky_mat.sky_horizon_color
+	var top := Color("#1e2350").lerp(Color("#4a86c6"), dayf).lerp(Color("#4a3a6a"), golden * 0.5)
+	var horizon := Color("#4a4068").lerp(Color("#e9dcc6"), dayf).lerp(Color("#f08a4a"), golden * 0.7)
 	var night := clampf(1.0 - dayf * 1.4, 0.0, 1.0)
+	_cloud_drift += get_process_delta_time() * 0.004
+	sky_mat.set_shader_parameter("top_color", top)
+	sky_mat.set_shader_parameter("horizon_color", horizon)
+	sky_mat.set_shader_parameter("ground_color", Color("#1d1a24").lerp(Color("#8a7d68"), dayf))
+	sky_mat.set_shader_parameter("night", night)
+	sky_mat.set_shader_parameter("drift", _cloud_drift)
+	env.ambient_light_energy = lerpf(0.6, 1.0, dayf)
+	env.fog_light_color = horizon
 	RenderingServer.global_shader_parameter_set("night", night)
 
 
@@ -377,7 +385,10 @@ func _update_district(force: bool) -> void:
 	var data: Dictionary = d.data
 	var locked := not Story.district_unlocked(id)
 	hud.show_banner(data.name + ("  ·  crew territory locked" if locked and data.get("crew") != null else ""))
-	GameState.message.emit(data.get("blurb", ""), "info")
+	# the flavour line only on the first visit, so the screen stays calm
+	if not GameState.has_flag("seen:" + id):
+		GameState.set_flag("seen:" + id)
+		GameState.message.emit(data.get("blurb", ""), "info")
 	var amb: String = data.get("ambience", "")
 	if GameState.time_of_day > 21.0 or GameState.time_of_day < 5.0:
 		amb = "night" if amb in ["upscale", "tech"] else amb
@@ -446,6 +457,10 @@ func _check_hotspots() -> void:
 		return
 	var before := _hotspot_key
 	_hotspot_key = key
+	if not _hotspots_checked:
+		# hotspots already open when you start are on the map, not in a toast
+		_hotspots_checked = true
+		return
 	for h in now:
 		if not before.contains(String(h.label)):
 			GameState.message.emit("Hotspot: %s. Fares ×%.2f there for now." % [h.label, float(h.pay)], "money")
@@ -460,20 +475,20 @@ func _update_prompt() -> void:
 	elif _pad and not races.active:
 		text = "Stop on the pad for %s" % _pad.info.name
 	hud.set_prompt(text)
+	# one clear next step, always the same place the GPS arrows lead
 	var obj := ""
 	if races.active:
 		obj = races.info.rival.challenge
-	elif fares.busy():
-		obj = "Drop %s at %s" % [fares.state.name, fares.state.dest_name]
 	else:
-		var ms := Story.active_missions()
-		if ms.size() > 0:
-			obj = "%s: %s" % [ms[0].title, ms[0].hint]
-		else:
-			var ch := Story.chapter_info(GameState.chapter)
-			obj = "Chapter %d · %s: %s" % [GameState.chapter, ch.get("title", ""), ch.get("goal", "")]
-	if _waypoint != null:
-		obj += "   ·   GPS: " + _waypoint_name
+		var g := _gps_target()
+		obj = String(g.get("say", ""))
+		if obj == "":
+			var ms := Story.active_missions()
+			if ms.size() > 0:
+				obj = "%s: %s" % [ms[0].title, ms[0].hint]
+			else:
+				var ch := Story.chapter_info(GameState.chapter)
+				obj = "Chapter %d · %s" % [GameState.chapter, ch.get("goal", "")]
 	hud.set_objective(obj)
 
 
@@ -481,31 +496,32 @@ func _update_prompt() -> void:
 ## {pos, color, label}, or empty when there is nowhere in particular to go.
 func _gps_target() -> Dictionary:
 	if fares.busy():
-		return {"pos": fares.state.dest, "color": Color("#f2c230"), "label": fares.state.dest_name}
+		return {"pos": fares.state.dest, "color": Color("#f2c230"), "label": fares.state.dest_name, "say": "Drop %s at %s" % [fares.state.name, fares.state.dest_name]}
 	if _waypoint != null:
-		return {"pos": _waypoint, "color": Color("#7fd0ff"), "label": _waypoint_name}
+		return {"pos": _waypoint, "color": Color("#7fd0ff"), "label": _waypoint_name, "say": "Drive to %s" % _waypoint_name}
 	if GameState.fuel < 20.0:
 		var f := city.nearest_service("fuel", car.global_position)
 		if not f.is_empty():
-			return {"pos": f.pos, "color": Color("#ff8a70"), "label": f.name}
+			return {"pos": f.pos, "color": Color("#ff8a70"), "label": f.name, "say": "Fuel is low: fill up at %s" % f.name}
 	if GameState.energy < 20.0:
 		var e := city.nearest_service("food", car.global_position)
 		if not e.is_empty():
-			return {"pos": e.pos, "color": Color("#f2c230"), "label": e.name}
+			return {"pos": e.pos, "color": Color("#f2c230"), "label": e.name, "say": "Sameer is tired: stop at %s" % e.name}
 	# story missions: the named passenger waiting, or the stop to visit
 	for m in Story.active_missions():
 		if m.type == "escort":
 			for h in fares.hails:
 				if is_instance_valid(h) and h.get_meta("mission", "") == m.id:
-					return {"pos": h.global_position, "color": Color("#f2c230"), "label": String(h.get_meta("name", "Passenger"))}
+					var who := String(h.get_meta("name", "Passenger"))
+					return {"pos": h.global_position, "color": Color("#f2c230"), "label": who, "say": "%s: pick up %s" % [m.title, who]}
 		elif m.type == "service":
 			var sv := city.nearest_service(String(m.get("service", "")), car.global_position)
 			if not sv.is_empty():
-				return {"pos": sv.pos, "color": Color(ServicePoint.COLORS.get(sv.type, "#7fd0ff")), "label": sv.name}
+				return {"pos": sv.pos, "color": Color(ServicePoint.COLORS.get(sv.type, "#7fd0ff")), "label": sv.name, "say": "%s: %s" % [m.title, m.hint]}
 	# otherwise, the nearest person waving for a taxi
 	var hail := fares.nearest_hail(car.global_position)
 	if hail and hail.global_position.distance_to(car.global_position) < 380.0:
-		return {"pos": hail.global_position, "color": Color("#7fd0c8"), "label": "Passenger waving"}
+		return {"pos": hail.global_position, "color": Color("#7fd0c8"), "label": "Passenger waving", "say": "Pick up the passenger waving by the road"}
 	return {}
 
 

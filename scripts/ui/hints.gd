@@ -72,7 +72,9 @@ func _check() -> void:
 		show_once("ride")
 	else:
 		var h := fares.nearest_hail(car.global_position)
-		if h:
+		# only teach passengers when a passenger is what the arrows lead to
+		var leads_to_hail: bool = not world.has_method("_gps_target") or String(world._gps_target().get("label", "")) == "Passenger waving"
+		if h and leads_to_hail:
 			var d := h.global_position.distance_to(car.global_position)
 			if d < 160.0:
 				show_once("passenger")
