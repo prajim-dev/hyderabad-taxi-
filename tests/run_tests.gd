@@ -675,13 +675,13 @@ func _ready() -> void:
 	add_child(lk)
 	GameState.condition = 100.0
 	lk.setup(dcar)
-	check(lk.mark_count() == 0 and not lk._smoke.emitting, "a healthy car is clean")
+	check(lk.mark_count() == 0 and not lk._smoke.visible, "a healthy car is clean")
 	GameState.condition = 20.0
 	lk._process(0.016)
-	check(lk.mark_count() == 6 and lk._smoke.emitting, "a battered car shows scrapes and smokes from the bonnet")
+	check(lk.mark_count() == 6 and lk._smoke.visible, "a battered car shows scrapes and smokes from the bonnet")
 	GameState.condition = 100.0
 	lk._process(0.016)
-	check(lk.mark_count() == 0 and not lk._smoke.emitting, "a repair wipes the damage away")
+	check(lk.mark_count() == 0 and not lk._smoke.visible, "a repair wipes the damage away")
 	lk.night = 1.0
 	lk._process(0.016)
 	check(lk._lights.size() == 2 and lk._lights[0].visible, "headlights come on at night")

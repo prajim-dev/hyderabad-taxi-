@@ -92,8 +92,8 @@ func step(delta: float, game_hours: float) -> void:
 		# dry weather: only the spray off a still-wet road needs watching
 		if wet > 0.25:
 			_update_spray(delta)
-		elif _spray.emitting:
-			_spray.emitting = false
+		elif _spray.visible:
+			_spray.visible = false
 		_update_audio()
 		return
 	_update_drops()
@@ -116,7 +116,7 @@ func _update_spray(delta: float) -> void:
 	# ride behind the rear wheels (the car's forward is -z)
 	_spray.global_transform = car.global_transform.translated_local(Vector3(0, 0.25, float(car.stats.get("wheelbase", 2.6)) * 0.5 + 0.35))
 	var fast := car.speed_kmh > 22.0 and wet > 0.25 and car.global_position.y < 1.5
-	_spray.emitting = fast
+	_spray.visible = fast
 	if fast:
 		_spray.initial_velocity_max = clampf(car.speed_kmh / 22.0, 1.2, 4.0)
 
@@ -209,7 +209,11 @@ func _make_spray() -> CPUParticles3D:
 	p.name = "Spray"
 	p.amount = 24
 	p.lifetime = 0.45
-	p.emitting = false
+	# Always emitting, shown or hidden instead: on the OpenGL fallback renderer,
+	# particles not yet born draw as a solid black disc for the first lifetime.
+	p.emitting = true
+	p.preprocess = 0.45
+	p.visible = false
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	p.emission_box_extents = Vector3(0.8, 0.05, 0.2)

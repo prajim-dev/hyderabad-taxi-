@@ -27,9 +27,11 @@ var data := {
 }
 
 const PRESETS := {
-	"low": {"render_scale": 0.7, "shadows": false, "msaa": 0, "traffic": 8, "pedestrians": 10, "draw_distance": 160.0, "post": 1},
-	"medium": {"render_scale": 0.85, "shadows": true, "msaa": 0, "traffic": 14, "pedestrians": 18, "draw_distance": 260.0, "post": 2},
-	"high": {"render_scale": 1.0, "shadows": true, "msaa": 2, "traffic": 22, "pedestrians": 26, "draw_distance": 400.0, "post": 2},
+	# every preset keeps sun shadows and anti-aliasing now: they are what make
+	# the world read in 3D. Low trades resolution (upscaled with FSR) instead.
+	"low": {"render_scale": 0.8, "shadows": true, "shadow_dist": 70.0, "msaa": 0, "fxaa": true, "traffic": 8, "pedestrians": 12, "draw_distance": 160.0, "post": 1},
+	"medium": {"render_scale": 0.9, "shadows": true, "shadow_dist": 110.0, "msaa": 0, "fxaa": true, "traffic": 14, "pedestrians": 20, "draw_distance": 260.0, "post": 2},
+	"high": {"render_scale": 1.0, "shadows": true, "shadow_dist": 150.0, "msaa": 2, "fxaa": false, "traffic": 22, "pedestrians": 28, "draw_distance": 400.0, "post": 2},
 }
 
 ## action name -> list of default events (keys, mouse buttons, joypad buttons/axes)
@@ -106,7 +108,10 @@ func apply() -> void:
 	var vp := get_viewport()
 	if vp:
 		vp.scaling_3d_scale = preset.render_scale
+		# FSR upscaling keeps edges crisp when rendering below native resolution
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if preset.render_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
 		vp.msaa_3d = preset.msaa
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if bool(preset.get("fxaa", false)) else Viewport.SCREEN_SPACE_AA_DISABLED
 	_set_bus_volume("Master", data.master_volume)
 	changed.emit()
 

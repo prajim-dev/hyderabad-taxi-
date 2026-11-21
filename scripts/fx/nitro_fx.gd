@@ -73,7 +73,9 @@ func setup(c: Vehicle, camera: ChaseCamera) -> void:
 	_trail.amount = 28
 	_trail.lifetime = 0.22
 	_trail.local_coords = true
-	_trail.emitting = false
+	_trail.emitting = true     # always on, shown or hidden: unborn particles draw black on OpenGL
+	_trail.preprocess = 0.22
+	_trail.visible = false
 	_trail.direction = Vector3(0, 0.2, 1)
 	_trail.spread = 14.0
 	_trail.initial_velocity_min = 3.0
@@ -123,7 +125,7 @@ func _process(delta: float) -> void:
 			f.get_parent().scale = Vector3(0.8 + _k * 0.4, len, 0.8 + _k * 0.4)
 	_light.visible = on
 	_light.light_energy = _k * flick * 0.7
-	_trail.emitting = active
+	_trail.visible = active
 	if cam:
 		cam.boost = _k
 		if active and car.speed_kmh > 60.0:
