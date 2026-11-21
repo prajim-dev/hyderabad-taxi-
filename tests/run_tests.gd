@@ -284,6 +284,46 @@ func _ready() -> void:
 		if target.state in ["stagger", "walk"]:
 			break
 	check(target.state in ["stagger", "walk", "shout"], "the pedestrian gets back up (%s)" % target.state)
+	# a leap towards a wall stops at the wall instead of going inside it
+	var wall := StaticBody3D.new()
+	wall.name = "TestWall"
+	var wshape := CollisionShape3D.new()
+	var wbox := BoxShape3D.new()
+	wbox.size = Vector3(2, 3, 6)
+	wshape.shape = wbox
+	wall.add_child(wshape)
+	var leaper: Dictionary = pm.peds[3]
+	var lp0: Vector3 = car.global_position + Vector3(30, 0, 0)
+	wall.position = lp0 + Vector3(2.4, 1.5, 0)
+	add_child(wall)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	leaper.pos = lp0
+	leaper.safe = lp0
+	leaper.state = "dive"
+	leaper.t = 0.55
+	leaper.vel = Vector3(6.5, 3.6, 0)
+	for i in 50:
+		pm._update(leaper, 1.0 / 60.0, car.global_position, Vector3.ZERO, car.global_transform, 0.0)
+	check(not pm._blocked(leaper.pos) and leaper.pos.x < wall.position.x - 0.9, "someone leaping at a wall stays outside it")
+	wall.queue_free()
+	# a traffic car knocked onto its roof gets back on its wheels
+	var tipper := TrafficCar.new()
+	tipper.setup(city.net, "hatch", city.net.nearest(car.global_position + Vector3(0, 0, -60), 80.0), RandomNumberGenerator.new())
+	add_child(tipper)
+	await get_tree().physics_frame
+	PhysicsServer3D.body_set_state(tipper.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, Transform3D(Basis(Vector3.FORWARD, PI), tipper.global_position + Vector3(0, 1.0, 0)))
+	var was_flipped := false
+	var righted := false
+	for i in 300:
+		await get_tree().physics_frame
+		if tipper.global_transform.basis.y.y < 0.0:
+			was_flipped = true
+		if was_flipped and tipper.global_transform.basis.y.y > 0.9:
+			righted = true
+			break
+	check(was_flipped and righted, "a flipped traffic car rights itself")
+	tipper.queue_free()
 	car.linear_velocity = Vector3.ZERO
 	print("== police")
 	var pol := PoliceManager.new()

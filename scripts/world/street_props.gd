@@ -134,9 +134,12 @@ func knock(i: int) -> void:
 	body.collision_mask = 1 | 8
 	# a beat later it can also bounce off the taxi and traffic (not at once:
 	# it starts out overlapping the bumper)
+	# capture a weak ref: the piece may be cleared before the timer fires
+	var wr: WeakRef = weakref(body)
 	get_tree().create_timer(0.25).timeout.connect(func():
-		if is_instance_valid(body):
-			body.collision_mask = 1 | 2 | 8)
+		var b0 := wr.get_ref() as RigidBody3D
+		if b0:
+			b0.collision_mask = 1 | 2 | 8)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	var aabb := mesh_for(pr.kind).get_aabb()
@@ -158,9 +161,10 @@ func knock(i: int) -> void:
 		body.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
 	_debris.append(body)
 	get_tree().create_timer(5.0).timeout.connect(func():
-		if is_instance_valid(body):
-			_debris.erase(body)
-			body.queue_free())
+		var b1 := wr.get_ref() as RigidBody3D
+		if b1:
+			_debris.erase(b1)
+			b1.queue_free())
 	while _debris.size() > MAX_DEBRIS:
 		var old: RigidBody3D = _debris.pop_front()
 		if is_instance_valid(old):

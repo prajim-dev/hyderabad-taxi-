@@ -145,6 +145,7 @@ func _spawn() -> void:
 		"t": 0.0, "phase": rng.randf() * TAU, "checked": false, "target": Vector3.ZERO, "vel": Vector3.ZERO,
 		"color": _paint_color(def), "dizzy": null, "cooldown": 0.0,
 	}
+	pd.safe = pd.pos
 	pd.target = _kerb_end(pd)
 	if _blocked(pd.pos):
 		fig.queue_free()     # that bit of footpath is inside a landmark
@@ -290,6 +291,17 @@ func _update(pd: Dictionary, delta: float, car_pos: Vector3, car_vel: Vector3, c
 				_shout(pd, true)   # back on their feet and furious
 				# back onto the nearest kerb
 				pd.side = 1.0 if (pd.pos - city.net.points[pd.from]).dot(_left_of(pd)) > 0.0 else -1.0
+	# a leap, a stagger or a fling can carry someone into a wall or pillar:
+	# keep them on the last open spot instead
+	if pd.state in ["dive", "stagger", "flung", "down"]:
+		if _blocked(pd.pos):
+			var safe: Vector3 = pd.get("safe", pd.pos)
+			pd.pos = Vector3(safe.x, pd.pos.y, safe.z)
+			pd.vel = Vector3(0, pd.vel.y, 0)
+		else:
+			pd.safe = pd.pos
+	elif pd.state == "walk" or pd.state == "cross":
+		pd.safe = pd.pos
 	fig.position = pd.pos
 	if near and rel.length_squared() < 16.0 and not pd.state in ["flung", "down"] and float(pd.cooldown) <= 0.0:
 		_check_hit(pd, car_pos, car_vel, car_x, kmh)
