@@ -90,6 +90,22 @@ func _spawn(around: Vector3) -> void:
 	_cars.append(car)
 
 
+## Remove the cars standing on a stretch of road (a VIP closure is about to
+## start), except those near enough to the taxi that you'd see them vanish.
+func clear_near(path: PackedVector3Array, radius: float, keep_near: Vector3, keep_dist: float) -> int:
+	var gone := 0
+	for c in _cars.duplicate():
+		if not is_instance_valid(c) or c.global_position.distance_to(keep_near) < keep_dist:
+			continue
+		for i in range(0, path.size(), 3):
+			if c.global_position.distance_to(path[i]) < radius:
+				c.queue_free()
+				_cars.erase(c)
+				gone += 1
+				break
+	return gone
+
+
 func clear() -> void:
 	for c in _cars:
 		if is_instance_valid(c):

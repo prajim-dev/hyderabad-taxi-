@@ -23,6 +23,7 @@ static func build(body: String, colors: Dictionary, wheel_radius := 0.34, wheelb
 		var bw := W + (0.08 if body == "suv" else 0.0)
 		var bl := L + (0.2 if body == "suv" else 0.0)
 		var roof_y := CarShell.build(root, body, bw, bl, wheelbase, wheel_radius, ride, paint, top, trim, dark, glass)
+		_details(root, body, bw, bl, ride, paint, trim, dark)
 		match body:
 			"classic":
 				# chrome grille and a sun visor over the windscreen, like the old Hyderabad taxis
@@ -346,9 +347,91 @@ static func _wheels(root: Node3D, body: String, r: float, wb: float, tr: float, 
 		spin.name = "Spin"
 		pivot.add_child(spin)
 		Paint.part(spin, Paint.cyl(r, r, 0.1 if body == "bike" else 0.24, 14), tyre, Vector3.ZERO, Vector3(0, 0, PI / 2))
-		Paint.part(spin, Paint.cyl(r * 0.55, r * 0.55, 0.26, 10), hub, Vector3.ZERO, Vector3(0, 0, PI / 2))
+		if body != "bike" and body != "auto":
+			# a dark wheel well behind bright five-spoke rims
+			Paint.part(spin, Paint.cyl(r * 0.55, r * 0.55, 0.26, 10), tyre, Vector3.ZERO, Vector3(0, 0, PI / 2))
+			Paint.part(spin, _rim(r), hub, Vector3.ZERO)
+		else:
+			Paint.part(spin, Paint.cyl(r * 0.55, r * 0.55, 0.26, 10), hub, Vector3.ZERO, Vector3(0, 0, PI / 2))
 		out.append(pivot)
 	return out
+
+
+static var _detail_cache := {}
+static var _rim_cache := {}
+
+
+## Door shut-lines, handles, wing mirrors and wipers. Built once per body size
+## and merged into three meshes (paint, chrome, black), so the detail costs
+## three draws a car however many pieces it has.
+static func _details(root: Node3D, body: String, W: float, L: float, ride: float, paint: Material, trim: Material, dark: Material) -> void:
+	var key := "%s_%.2f_%.2f" % [body, W, L]
+	if not _detail_cache.has(key):
+		_detail_cache[key] = _make_details(body, W, L)
+	var d: Dictionary = _detail_cache[key]
+	Paint.part(root, d.paint, paint, Vector3(0, ride, 0))
+	Paint.part(root, d.trim, trim, Vector3(0, ride, 0))
+	Paint.part(root, d.dark, dark, Vector3(0, ride, 0))
+
+
+static func _make_details(body: String, W: float, L: float) -> Dictionary:
+	var sp: Dictionary = CarShell.SPECS[body]
+	var hood: float = sp.hood
+	var belt := hood + 0.02
+	var z_ws := float(sp.scuttle) * L
+	var z_c := float(sp.c) * L
+	var seams := [z_ws + 0.04, (z_ws + z_c) * 0.5, z_c + 0.06]
+	if body in ["coupe", "hatch"]:
+		seams = [z_ws + 0.04, z_c * 0.6 + 0.08]
+	var st_p := SurfaceTool.new()
+	var st_t := SurfaceTool.new()
+	var st_d := SurfaceTool.new()
+	for st in [st_p, st_t, st_d]:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for sd in [-1.0, 1.0]:
+		# shut-lines from the sill up to the waist
+		var y0 := 0.12
+		var yc := (y0 + belt) * 0.5
+		for z in seams:
+			var x: float = sd * (CarShell.half_width(body, W, yc) + 0.002)
+			_add_box(st_d, Vector3(x, yc, float(z)), Vector3(0.012, belt - y0 - 0.04, 0.014))
+		# door handles just behind each front shut-line
+		for i in seams.size() - 1:
+			var hy := belt - 0.09
+			_add_box(st_t, Vector3(sd * (CarShell.half_width(body, W, hy) + 0.01), hy, float(seams[i + 1]) - 0.17), Vector3(0.025, 0.035, 0.13))
+		# wing mirror on a short stalk, black glass facing back
+		var mx: float = sd * (CarShell.half_width(body, W, belt) + 0.12)
+		var mz := z_ws + 0.12
+		_add_box(st_p, Vector3(mx, belt + 0.07, mz), Vector3(0.17, 0.11, 0.08))
+		_add_box(st_d, Vector3(mx - sd * 0.08, belt + 0.03, mz + 0.01), Vector3(0.1, 0.03, 0.04))
+		_add_box(st_d, Vector3(mx, belt + 0.07, mz + 0.045), Vector3(0.14, 0.085, 0.012))
+		# wipers parked at the base of the windscreen
+		var wy := CarShell.top_at(body, z_ws - 0.05, L) + 0.02
+		_add_box(st_d, Vector3(sd * 0.25, wy, z_ws - 0.05), Vector3(0.46, 0.015, 0.025), sd * 0.12)
+	return {"paint": st_p.commit(), "trim": st_t.commit(), "dark": st_d.commit()}
+
+
+static func _add_box(st: SurfaceTool, c: Vector3, size: Vector3, yaw := 0.0) -> void:
+	st.append_from(Paint.box(size), 0, Transform3D(Basis(Vector3.UP, yaw), c))
+
+
+## Five-spoke wheel faces on both sides of a tyre, one merged mesh per size.
+static func _rim(r: float) -> Mesh:
+	var key := snappedf(r, 0.01)
+	if _rim_cache.has(key):
+		return _rim_cache[key]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		for k in 5:
+			var ang := k * TAU / 5.0
+			var b := Basis(Vector3.RIGHT, ang)
+			st.append_from(Paint.box(Vector3(0.02, r * 0.42, 0.05)), 0, Transform3D(b, Vector3(side * 0.136, 0, 0) + b.y * r * 0.3))
+		# a rim lip around the spokes
+		st.append_from(Paint.cyl(r * 0.6, r * 0.6, 0.012, 16), 0, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(side * 0.131, 0, 0)))
+	var m := st.commit()
+	_rim_cache[key] = m
+	return m
 
 
 static var _shadow_mat: StandardMaterial3D

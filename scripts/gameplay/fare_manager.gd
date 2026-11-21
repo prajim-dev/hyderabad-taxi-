@@ -164,11 +164,22 @@ func _pick_type(district_id: String) -> String:
 		# people new to the city turn up everywhere, not just in their district
 		if types[k].get("newcomer", false):
 			w = maxf(w, 1.5)
+		# biryani rush: families and food vloggers head out for dinner together
+		if k in ["family", "food_vlogger"] and biryani_rush(district_id):
+			w *= 3.0
 		for i in int(w * 2):
 			pool.append(k)
 	if pool.is_empty():
 		return "office_worker"
 	return pool[rng.randi() % pool.size()]
+
+
+## True while a biryani rush hotspot is on in this district.
+static func biryani_rush(district_id: String) -> bool:
+	for h in DataDB.hotspots_at(GameState.time_of_day):
+		if h.get("biryani", false) and h.district == district_id:
+			return true
+	return false
 
 
 func _make_hail(node_id: int, meta: Dictionary) -> void:
@@ -389,6 +400,16 @@ func _on_safety_event(kind: String, penalty: float, text: String) -> void:
 		return
 	_complain_t = 8.0
 	_line(state.get("name", "Passenger"), lines[rng.randi() % lines.size()])
+
+
+## The passenger remarks on a city event the taxi is passing.
+func remark(kind: String) -> void:
+	if state.is_empty():
+		return
+	var lines: Array = DataDB.passengers.get("event_lines", {}).get(kind, [])
+	if lines.is_empty():
+		return
+	_line(String(state.get("name", "Passenger")), String(lines[rng.randi() % lines.size()]))
 
 
 func _arrive() -> void:

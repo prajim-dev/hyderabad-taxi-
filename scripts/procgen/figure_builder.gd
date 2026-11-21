@@ -114,6 +114,27 @@ static func person(def: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		Paint.part(head, Paint.box(Vector3(0.18, 0.02, 0.12)), Paint.gouache(accent, 0.3), Vector3(0, 0.16, -0.14))
 	if extra == "lungi":
 		Paint.part(head, Paint.cyl(0.15, 0.15, 0.06, 8), Paint.gouache(Color("#f4f1ea"), 0.2), Vector3(0, 0.16, 0))
+	# a face that reads from the driver's seat: eyes, brows, a nose; a neck
+	# and rounded shoulders so the figure isn't a stack of tubes
+	var kid: bool = float(def.get("scale", 1.0)) < 0.85
+	var womanly := extra in ["sari", "salwar", "robe"]
+	if extra != "robe":
+		for sd in [-1, 1]:
+			Paint.part(head, Paint.sphere(0.018, -1.0, 5), m_hair, Vector3(sd * 0.045, 0.08, -0.118))
+			Paint.part(head, Paint.box(Vector3(0.05, 0.012, 0.015)), m_hair, Vector3(sd * 0.045, 0.115, -0.122))
+		Paint.part(head, Paint.box(Vector3(0.028, 0.05, 0.03)), m_skin, Vector3(0, 0.045, -0.13))
+		if not womanly and not kid and rng.randf() < 0.45:
+			Paint.part(head, Paint.box(Vector3(0.085, 0.016, 0.02)), m_hair, Vector3(0, 0.005, -0.124))
+	if womanly and extra != "robe":
+		# a long plait down the back, often with jasmine at the top
+		Paint.part(head, Paint.box(Vector3(0.06, 0.42, 0.05)), m_hair, Vector3(0, -0.14, 0.13))
+		if rng.randf() < 0.5:
+			Paint.part(head, Paint.sphere(0.045, -1.0, 6), Paint.gouache(Color("#f4f1ea"), 0.3), Vector3(0, 0.07, 0.15))
+	Paint.part(root, Paint.cyl(0.06, 0.07, 0.1, 6), m_skin if extra != "robe" else m_top, Vector3(0, 1.5, 0))
+	for arm_name in ["ArmL", "ArmR"]:
+		Paint.part(root.get_node(arm_name), Paint.sphere(0.078, -1.0, 6), m_skin if extra == "lungi" else m_top, Vector3(0, -0.02, 0))
+	if extra in ["", "backpack", "bag", "hoodie", "kettle", "hat"]:
+		Paint.part(root, Paint.cyl(0.205, 0.205, 0.045, 8), Paint.gouache(Color("#3a2a20"), 0.5), Vector3(0, 0.88, 0))
 	var s: float = def.get("scale", 1.0)
 	root.scale = Vector3.ONE * s * rng.randf_range(0.94, 1.06)
 	if def.get("bake", true):
@@ -276,6 +297,46 @@ static func flail_pose(fig: Node3D, t: float) -> void:
 	hips.get_node("LegR").rotation.x = sin(t * 15.0 + 1.0) * 0.9
 	fig.get_node("ArmL").rotation.x = -1.6 + sin(t * 19.0) * 1.2
 	fig.get_node("ArmR").rotation.x = -1.6 + sin(t * 21.0 + 2.0) * 1.2
+
+
+## Dancing in a procession or a baraat: arms up and swaying, a bounce on
+## every beat, the hips turning. `t` runs in seconds, `beat` in beats per second.
+static func dance_pose(fig: Node3D, t: float, beat := 2.2, style := 0) -> void:
+	var hips := fig.get_node_or_null("Hips")
+	if hips == null:
+		return
+	var ph := t * beat * TAU
+	var bounce := absf(sin(ph * 0.5))
+	hips.get_node("LegL").rotation.x = sin(ph * 0.5) * 0.35
+	hips.get_node("LegR").rotation.x = -sin(ph * 0.5) * 0.35
+	var arm_l: Node3D = fig.get_node("ArmL")
+	var arm_r: Node3D = fig.get_node("ArmR")
+	if style == 0:
+		# both hands up, wrists turning: the teenmaar step
+		arm_l.rotation.x = -2.5 + sin(ph) * 0.3
+		arm_r.rotation.x = -2.5 - sin(ph) * 0.3
+		arm_l.rotation.z = -0.5 + sin(ph * 0.5) * 0.25
+		arm_r.rotation.z = 0.5 + sin(ph * 0.5) * 0.25
+	elif style == 2:
+		# beating a drum held at the chest: forearms forward, sticks alternating
+		arm_l.rotation.x = -1.3 + maxf(0.0, sin(ph * 2.0)) * 0.45
+		arm_r.rotation.x = -1.3 + maxf(0.0, -sin(ph * 2.0)) * 0.45
+		arm_l.rotation.z = -0.25
+		arm_r.rotation.z = 0.25
+	else:
+		# one hand up, one at the hip: the baraat bhangra-and-nagin mix
+		arm_l.rotation.x = -2.8 + sin(ph) * 0.2
+		arm_r.rotation.x = -0.6 + sin(ph * 0.5) * 0.5
+		arm_l.rotation.z = -0.2
+		arm_r.rotation.z = 0.7
+	hips.position.y = 0.82 + bounce * 0.05
+	var body := fig.get_node_or_null("Baked")
+	if body:
+		body.position.y = bounce * 0.05
+		body.rotation.z = sin(ph * 0.5) * 0.08
+		arm_l.position.y = 1.44 + bounce * 0.05
+		arm_r.position.y = 1.44 + bounce * 0.05
+	fig.rotation.x = 0.0
 
 
 static func _pick(arr: Array, rng: RandomNumberGenerator) -> String:

@@ -44,6 +44,29 @@ func _ready() -> void:
 		world.cam.snap()
 		await _wait(1.0)
 		await _shot("19_" + kind)
+	# city events: a Ganesh procession, a Bonalu procession, a baraat, a VIP convoy
+	GameState.time_of_day = 17.5
+	world.events.enabled = false
+	for kind in ["ganesh", "bonalu", "baraat", "vip"]:
+		world.events.stop()
+		var eid: int = world.city.net.nearest(car.global_position + Vector3(120, 0, 0), 300.0)
+		if not world.events.start(kind, eid):
+			continue
+		var ev: Dictionary = world.events.ev
+		var s_look: float = float(ev.head) + 9.0 if ev.type != "convoy" else 4.0
+		var t: Vector3 = world.events.tangent(s_look)
+		if ev.type == "convoy":
+			ev.phase_t = 0.0
+			await _wait(0.2)
+			ev.head = 38.0
+			s_look = 70.0
+			t = world.events.tangent(s_look)
+		car.place(world.events.at(s_look) + Vector3(t.z, 0, -t.x) * 3.0 + Vector3(0, 0.8, 0), -t)
+		await get_tree().physics_frame
+		world.cam.snap()
+		await _wait(1.2)
+		await _shot("21_event_" + kind)
+	world.events.stop()
 	# visit some districts
 	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"], ["ameerpet", "12_ameerpet"], ["abids_koti", "13_abids_koti"], ["dilsukhnagar", "14_dilsukhnagar"], ["airport_road", "15_airport_road"], ["begumpet", "16_begumpet"], ["kukatpally", "17_kukatpally"]]
 	for p in places:

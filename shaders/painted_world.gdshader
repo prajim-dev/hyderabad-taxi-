@@ -47,16 +47,21 @@ void fragment() {
 		// neighbours (within the radius) mean this point sits in a crease
 		float r_px = ao_radius / max(dc, 0.5) * VIEWPORT_SIZE.y * 0.6;
 		r_px = clamp(r_px, 2.0, 40.0);
+		// opposite samples in pairs: a flat wall seen at a grazing angle is
+		// level with the average of each pair, so only real creases darken
+		// (no speckle from depth precision on slanted planes)
 		float occ = 0.0;
-		for (int i = 0; i < 8; i++) {
+		float lo = 0.03 + dc * 0.004;
+		for (int i = 0; i < 4; i++) {
 			float a = float(i) * 0.785398 + 0.4;
-			float rr = r_px * (0.5 + 0.5 * float(i % 2));
+			float rr = r_px * (0.6 + 0.4 * float(i % 2));
 			vec2 o = vec2(cos(a), sin(a)) * rr * px;
-			float ds = lin_depth(uv + o, INV_PROJECTION_MATRIX);
-			float diff = dc - ds;
-			occ += smoothstep(0.02, 0.25, diff) * (1.0 - smoothstep(ao_radius, ao_radius * 3.0, diff));
+			float d1 = lin_depth(uv + o, INV_PROJECTION_MATRIX);
+			float d2 = lin_depth(uv - o, INV_PROJECTION_MATRIX);
+			float diff = dc - 0.5 * (d1 + d2);
+			occ += smoothstep(lo, lo + 0.3, diff) * (1.0 - smoothstep(ao_radius, ao_radius * 3.0, diff));
 		}
-		occ = occ / 8.0;
+		occ = occ / 4.0;
 		col *= 1.0 - occ * ao_strength * (1.0 - smoothstep(60.0, 120.0, dc));
 	}
 	if (boost > 0.01) {

@@ -47,6 +47,7 @@ const MUSIC := {
 	"street_shehnai": ["street", "shehnai"],
 	"street_night": ["street", "night"], "street_highway": ["street", "highway"],
 	"street_chase": ["street", "chase"], "street_rush": ["street", "rush"],
+	"street_teenmaar": ["street", "teenmaar"],
 }
 
 
@@ -124,7 +125,7 @@ func heavy_names() -> Array:
 	names.append("amb_open_roads")
 	names.append("amb_rain")
 	names.append("thunder")
-	for n in ["moo", "bark", "bleat", "yelp"]:
+	for n in ["moo", "bark", "bleat", "yelp", "siren"]:
 		names.append(n)
 	for cue in MUSIC:
 		names.append(_music_key(cue))

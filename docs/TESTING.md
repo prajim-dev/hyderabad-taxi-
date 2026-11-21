@@ -106,7 +106,27 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 2b: New 3D look, breakable carts, animals, musical streets (current build)
+### Phase 2c: Festivals, baraats, VIP convoys, Hinglish voices, more detail (current build)
+Get the build from the `phase2c/festivals` pull request's Actions run.
+
+Functionality
+- [ ] Drive for a couple of minutes: a message names an event and where it is (a Ganesh procession or a baraat in the evening, a VIP convoy in the daytime, a Bonalu procession on weekend mornings). The minimap shows it (pink column, or a red closed road) and the GPS line goes around it.
+- [ ] Drive up to a procession: drummers, dancers and the float (or the band, light bearers and the groom on a white horse) walk down the road with their own music. Traffic waits behind it. Stay close and slow for a few seconds: you get a reward message.
+- [ ] Drive into the crowd: people leap aside and shout, and you lose street cred (and ride safety if you have a passenger). Fast, and the police take notice.
+- [ ] VIP convoy: barricades and constables close a stretch, then white SUVs with beacons and police jeeps speed through with sirens. Driving past a barricade gets you a wanted star; waiting at one earns a nod. The road reopens afterwards.
+- [ ] At lunch or dinner time a biryani rush hotspot appears (Old City, Secunderabad, Kukatpally) and pays more.
+- [ ] Voices sound smoother and say lines mostly in English with local slang ("bhai", "yaar", "anna", "arre").
+- [ ] Reverse (hold brake when stopped) is quicker but tops out around 30 km/h.
+- [ ] Close up, cars have spoked rims, side mirrors and door lines; people have faces; cows and dogs look rounder, with eyes; buildings have AC units, balconies and shop signs. Walls at sunset no longer look dotted or grainy.
+- [ ] Everything from Phase 2b still works the same.
+
+Gameplay
+- [ ] Events slow you down but never trap you: the GPS always finds a way, and a closure lasts only a few minutes.
+
+Performance
+- [ ] Laptop holds 30–45 fps and phone 60 (never below 30), including next to a procession.
+
+### Phase 2b: New 3D look, breakable carts, animals, musical streets
 Get the build from the `phase2b/street-life` pull request's Actions run.
 
 Functionality

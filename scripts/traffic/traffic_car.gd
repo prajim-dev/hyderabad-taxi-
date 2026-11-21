@@ -15,10 +15,12 @@ var _honk_cd := 0.0
 var _wheels: Array = []
 var _spin := 0.0
 var _blocked_time := 0.0
+var _event_wait := 0.0
 var lane_offset := 2.2
 var engine: EngineSound
 static var hazards: RoadHazards = null   # shared: traffic slows for speed breakers
 static var peds: PedestrianManager = null   # shared: traffic stops for people crossing
+static var events: CityEvents = null        # shared: traffic queues behind processions and stops at closures
 static var make_way_for: Vehicle = null      # rush mode: traffic squeezes to the kerb for this car
 static var horn_from: Vehicle = null         # musical air horn: traffic ahead makes way for a few seconds
 static var horn_until := 0
@@ -122,6 +124,10 @@ func _pick_next(rng: RandomNumberGenerator = null) -> void:
 	for nb in nbs:
 		if int(nb) != _to:
 			choices.append(int(nb))
+	# don't turn into a road a procession or a convoy has shut, if there's another way
+	var open := choices.filter(func(n): return not net.is_closed(n))
+	if not open.is_empty():
+		choices = open
 	var prev := _to
 	if choices.is_empty():
 		_to = int(nbs[0])
@@ -192,6 +198,20 @@ func _physics_process(delta: float) -> void:
 		if _honk_cd <= 0.0 and randf() < 0.02:
 			_honk_cd = randf_range(3.0, 6.0)
 			Audio.play_at("horn_auto" if kind == "auto" else "horn", self, -8.0, randf_range(0.95, 1.1))
+	if events and events.blocking(global_position, d, 14.0):
+		want = 0.0
+		_event_wait += delta
+		if _event_wait > 18.0:
+			# tired of waiting: turn round and find another way
+			_event_wait = 0.0
+			var tmp2 := _from
+			_from = _to
+			_to = tmp2
+		elif _honk_cd <= 0.0 and randf() < 0.01:
+			_honk_cd = randf_range(4.0, 8.0)
+			Audio.play_at("horn_auto" if kind == "auto" else "horn", self, -10.0, randf_range(0.95, 1.1))
+	else:
+		_event_wait = 0.0
 	# look ahead for anything in the way
 	var fwd := -global_transform.basis.z
 	var space := get_world_3d().direct_space_state
