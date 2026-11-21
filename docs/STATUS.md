@@ -2,7 +2,14 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
-## Phase 2c: festivals, baraats, VIP convoys, Hinglish voices, detail pass (branch `phase2c/festivals`, 2026-11-21)
+## Fix: steady CI runs (branch `fix/map-audit-flakes`, 2026-11-21)
+Two earlier cloud runs failed on the map audit by chance: a traffic car left on its roof, and people who leapt or were knocked into a wall. Fixes:
+- Traffic cars on their side or roof for 2 s are set back on their wheels in their lane (through `_integrate_forces`, so physics keeps it).
+- People who dive, stagger or get flung stop at walls and pillars instead of ending up inside them.
+- Street-prop timers hold a weak ref to the piece, which removes the "Lambda capture was freed" error from the test log.
+- New tests for both. Functional tests, perf check, vehicle bench, smoke run and three map audits all pass.
+
+## Phase 2c: festivals, baraats, VIP convoys, Hinglish voices, detail pass (merged in PR 10, 2026-11-21)
 Done
 - City events (`scripts/world/city_events.gd`, content in `data/city/events.json`): one at a time, a few hundred metres from the taxi. Ganesh processions (evenings) with dappu drummers, dancers and a decorated float carrying a stylised idol; Bonalu processions (weekend mornings) led by a Potharaju dancer, with women carrying lit bonam pots and the goddess's ghatam; wedding baraats (evenings) with a red-coated brass band, light bearers, dancing relatives and the groom on a white horse; VIP convoys (daytime) that shut a stretch behind barricades and constables, then race through with beacons and sirens.
 - Each event shuts the road points it covers (`RoadNet.set_closed`): the GPS routes around them, traffic queues behind and turns back after a wait, and avoids turning into closed roads. The minimap shows the column in pink and a closure in red (legend updated). A toast names the event and district; the passenger remarks on it; processions bring their own band (teenmaar on dappu drums, or the wedding brass) and the area tune steps aside nearby.

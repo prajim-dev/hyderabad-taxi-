@@ -16,6 +16,8 @@ var _wheels: Array = []
 var _spin := 0.0
 var _blocked_time := 0.0
 var _event_wait := 0.0
+var _tipped := 0.0
+var _upright_to := Vector3.INF   # applied in _integrate_forces so physics keeps it
 var lane_offset := 2.2
 var engine: EngineSound
 static var hazards: RoadHazards = null   # shared: traffic slows for speed breakers
@@ -162,6 +164,19 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_honk_cd = maxf(0.0, _honk_cd - delta)
+	# tipped over by a hard knock: after a moment, set it back on its wheels
+	# in its lane, so crashes stay forgiving and the streets never jam
+	if global_transform.basis.y.y < 0.5:
+		_tipped += delta
+		if _tipped > 2.0 and _to >= 0:
+			_tipped = 0.0
+			var a := net.points[_from]
+			var seg := net.points[_to] - a
+			var f := clampf((global_position - a).dot(seg) / maxf(seg.length_squared(), 0.01), 0.0, 1.0)
+			var dd := _dir()
+			_upright_to = a + seg * f + Vector3(dd.z, 0, -dd.x) * lane_offset + Vector3(0, 0.6, 0)
+	else:
+		_tipped = 0.0
 	if _stun > 0.0:
 		_stun -= delta
 		return
@@ -249,6 +264,16 @@ func _physics_process(delta: float) -> void:
 	_spin += horizontal.length() * delta / 0.3
 	for w in _wheels:
 		w.get_node("Spin").rotation.x = -_spin
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if _upright_to == Vector3.INF:
+		return
+	var d := _dir()
+	state.transform = Transform3D(Basis.looking_at(d if d.length() > 0.1 else Vector3.FORWARD, Vector3.UP), _upright_to)
+	state.linear_velocity = Vector3.ZERO
+	state.angular_velocity = Vector3.ZERO
+	_upright_to = Vector3.INF
 
 
 func _on_hit(body: Node) -> void:
