@@ -278,8 +278,15 @@ func _build_environment() -> void:
 	sun.directional_shadow_max_distance = float(Settings.preset.get("shadow_dist", 120.0))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.5
-	sun.shadow_bias = 0.12
-	sun.shadow_normal_bias = 3.0
+	sun.shadow_bias = 0.08
+	sun.shadow_normal_bias = 2.0
+	# hard-edged filtering: the soft filters rotate their samples with per-pixel
+	# noise that only TAA cleans up, and the Mobile renderer has no TAA, so it
+	# showed as dotted grain on sunlit walls. The higher map resolution keeps
+	# the hard edges clean instead.
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+	RenderingServer.directional_shadow_atlas_set_size(4096 if float(Settings.preset.get("shadow_dist", 120.0)) >= 150.0 else 2048, true)
 	# no PCSS: its random samples speckle the walls with black grain when the
 	# sun is low; the blur above keeps the edges soft instead
 	sun.light_angular_distance = 0.0

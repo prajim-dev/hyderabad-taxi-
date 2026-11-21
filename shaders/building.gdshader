@@ -13,6 +13,18 @@ varying vec3 tint;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 
+// smooth value noise for weathering; cell ids wrapped so sin() keeps its precision
+float vnoise(vec2 p) {
+	vec2 i = mod(floor(p), 289.0);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash(i);
+	float b = hash(mod(i + vec2(1.0, 0.0), 289.0));
+	float c = hash(mod(i + vec2(0.0, 1.0), 289.0));
+	float d = hash(mod(i + vec2(1.0, 1.0), 289.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 // a soft-edged band from a to b, w wide at each edge: no shimmer on window edges
 float band(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
 
@@ -77,11 +89,27 @@ void fragment() {
 			// far away: an even share of glass, so the wall keeps its tone
 			win = mix(ground ? 0.55 : 0.2, win, detail);
 			base = mix(base, glass_col, win * 0.9);
+			if (!ground) {
+				// life on the facade: window AC units, and small balconies with railings
+				float ac = step(0.72, rnd) * step(rnd, 0.86) * band(f.x, 0.76, 0.96, e) * band(f.y, 0.3, 0.5, e) * detail;
+				base = mix(base, vec3(0.8, 0.79, 0.75), ac);
+				base *= 1.0 - ac * step(0.47, f.y) * 0.25;
+				float balc = step(rnd, 0.22) * band(f.x, 0.24, 0.78, e) * band(f.y, 0.03, 0.24, e) * detail;
+				float bars = band(fract(f.x * 14.0), 0.0, 0.3, min(e * 14.0, 0.2));
+				float rail = band(f.y, 0.21, 0.24, e);
+				base = mix(base, vec3(0.16, 0.15, 0.17), balc * max(bars, rail) * 0.85);
+			} else {
+				// shop signboards over the shutters, in the bazaar's colours
+				vec3 sign_col = rnd < 0.25 ? vec3(0.85, 0.32, 0.2) : (rnd < 0.5 ? vec3(0.2, 0.42, 0.7) : (rnd < 0.75 ? vec3(0.95, 0.75, 0.2) : vec3(0.22, 0.55, 0.35)));
+				float sgn = band(f.x, 0.06, 0.94, e) * band(f.y, 0.79, 0.95, e) * detail * (style == 3 ? 0.0 : 1.0);
+				base = mix(base, sign_col, sgn * 0.9);
+				emit += sign_col * sgn * night * 0.35;
+			}
 			base *= 1.0 - reveal * 0.45 * (1.0 - night);
 			base = mix(base, base * 1.25 + vec3(0.05), sill * (ground ? 0.0 : 1.0));
 			rough = mix(rough, 0.18, win * (1.0 - step(0.55, rnd) * night));
 			metal = mix(metal, 0.3, win);
-			emit = vec3(1.0, 0.72, 0.38) * win * step(0.55, rnd) * night * (ground ? 1.4 : 0.8);
+			emit += vec3(1.0, 0.72, 0.38) * win * step(0.55, rnd) * night * (ground ? 1.4 : 0.8);
 		}
 		// floor ledges, with a pale lit lip on top
 		base *= 1.0 - step(0.95, fract(v / fh)) * 0.15;
@@ -89,6 +117,8 @@ void fragment() {
 		// monsoon grime: dark streaks running down from the ledges
 		float streak = smoothstep(0.55, 0.95, hash(vec2(floor(u / 0.45), custom.g * 7.0))) * (1.0 - fract(v / fh)) * detail;
 		base *= 1.0 - streak * 0.12 * (style == 2 ? 0.3 : 1.0);
+		// broad weathering: plaster that has seen many monsoons
+		base *= 0.92 + 0.14 * vnoise(vec2(u, v) * 0.3 + custom.g * 31.0);
 		// soot and shade where the wall meets the street
 		base *= mix(0.62, 1.0, smoothstep(0.0, 2.2, v));
 	} else {

@@ -114,6 +114,27 @@ static func person(def: Dictionary, rng: RandomNumberGenerator) -> Node3D:
 		Paint.part(head, Paint.box(Vector3(0.18, 0.02, 0.12)), Paint.gouache(accent, 0.3), Vector3(0, 0.16, -0.14))
 	if extra == "lungi":
 		Paint.part(head, Paint.cyl(0.15, 0.15, 0.06, 8), Paint.gouache(Color("#f4f1ea"), 0.2), Vector3(0, 0.16, 0))
+	# a face that reads from the driver's seat: eyes, brows, a nose; a neck
+	# and rounded shoulders so the figure isn't a stack of tubes
+	var kid: bool = float(def.get("scale", 1.0)) < 0.85
+	var womanly := extra in ["sari", "salwar", "robe"]
+	if extra != "robe":
+		for sd in [-1, 1]:
+			Paint.part(head, Paint.sphere(0.018, -1.0, 5), m_hair, Vector3(sd * 0.045, 0.08, -0.118))
+			Paint.part(head, Paint.box(Vector3(0.05, 0.012, 0.015)), m_hair, Vector3(sd * 0.045, 0.115, -0.122))
+		Paint.part(head, Paint.box(Vector3(0.028, 0.05, 0.03)), m_skin, Vector3(0, 0.045, -0.13))
+		if not womanly and not kid and rng.randf() < 0.45:
+			Paint.part(head, Paint.box(Vector3(0.085, 0.016, 0.02)), m_hair, Vector3(0, 0.005, -0.124))
+	if womanly and extra != "robe":
+		# a long plait down the back, often with jasmine at the top
+		Paint.part(head, Paint.box(Vector3(0.06, 0.42, 0.05)), m_hair, Vector3(0, -0.14, 0.13))
+		if rng.randf() < 0.5:
+			Paint.part(head, Paint.sphere(0.045, -1.0, 6), Paint.gouache(Color("#f4f1ea"), 0.3), Vector3(0, 0.07, 0.15))
+	Paint.part(root, Paint.cyl(0.06, 0.07, 0.1, 6), m_skin if extra != "robe" else m_top, Vector3(0, 1.5, 0))
+	for arm_name in ["ArmL", "ArmR"]:
+		Paint.part(root.get_node(arm_name), Paint.sphere(0.078, -1.0, 6), m_skin if extra == "lungi" else m_top, Vector3(0, -0.02, 0))
+	if extra in ["", "backpack", "bag", "hoodie", "kettle", "hat"]:
+		Paint.part(root, Paint.cyl(0.205, 0.205, 0.045, 8), Paint.gouache(Color("#3a2a20"), 0.5), Vector3(0, 0.88, 0))
 	var s: float = def.get("scale", 1.0)
 	root.scale = Vector3.ONE * s * rng.randf_range(0.94, 1.06)
 	if def.get("bake", true):

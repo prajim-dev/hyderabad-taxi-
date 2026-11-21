@@ -545,12 +545,24 @@ static func _make_cow(r: RandomNumberGenerator) -> AnimatableBody3D:
 	Paint.part(body, Paint.box(Vector3(0.62, 0.62, 1.55)), hide, Vector3(0, 1.0, 0.05))
 	Paint.part(body, Paint.sphere(0.36, 0.5), hide, Vector3(0, 1.32, -0.45))      # zebu hump
 	Paint.part(body, Paint.box(Vector3(0.3, 0.42, 0.55)), hide, Vector3(0, 0.66, -0.45))   # dewlap
+	# a rounded barrel and haunches over the box frame, so she isn't a crate on legs
+	Paint.part(body, Paint.sphere(0.5, 1.0, 12), hide, Vector3(0, 0.98, 0.05), Vector3.ZERO, Vector3(0.68, 0.66, 1.5))
+	Paint.part(body, Paint.sphere(0.3, 0.6, 10), hide, Vector3(0, 1.08, 0.62), Vector3.ZERO, Vector3(1.05, 1.0, 0.9))
+	if r.randf() < 0.4:
+		# patches on a pale cow
+		var patch := Paint.gouache(Color("#3a302a"), 0.2)
+		for i in 3:
+			var sd := -1.0 if i % 2 == 0 else 1.0
+			Paint.part(body, Paint.box(Vector3(0.02, r.randf_range(0.18, 0.3), r.randf_range(0.2, 0.4))), patch, Vector3(sd * 0.345, 1.0 + r.randf_range(-0.1, 0.12), r.randf_range(-0.4, 0.5)))
 	var head := Node3D.new()
 	head.name = "Head"
 	head.position = Vector3(0, 1.2, -0.85)
 	body.add_child(head)
 	Paint.part(head, Paint.box(Vector3(0.3, 0.32, 0.55)), hide, Vector3(0, -0.05, -0.25))
-	Paint.part(head, Paint.box(Vector3(0.26, 0.18, 0.12)), dark, Vector3(0, -0.13, -0.55))
+	Paint.part(head, Paint.box(Vector3(0.26, 0.18, 0.12)), Paint.gouache(Color("#c99a8a"), 0.3), Vector3(0, -0.13, -0.55))   # soft pink muzzle
+	for s2 in [-1, 1]:
+		Paint.part(head, Paint.sphere(0.035, -1.0, 6), dark, Vector3(s2 * 0.15, 0.02, -0.3))
+		Paint.part(head, Paint.sphere(0.02, -1.0, 5), dark, Vector3(s2 * 0.05, -0.14, -0.615))
 	for s in [-1, 1]:
 		Paint.part(head, Paint.cyl(0.02, 0.05, 0.32, 6), horn, Vector3(s * 0.13, 0.22, -0.1), Vector3(0, 0, -s * 0.5))
 		Paint.part(head, Paint.box(Vector3(0.16, 0.05, 0.1)), hide, Vector3(s * 0.22, 0.04, -0.08))   # ears
@@ -619,6 +631,13 @@ static func _make_dog(r: RandomNumberGenerator) -> AnimatableBody3D:
 	Paint.part(head, Paint.box(Vector3(0.12, 0.1, 0.14)), hide, Vector3(0, -0.04, -0.24))
 	Paint.part(head, Paint.box(Vector3(0.05, 0.04, 0.03)), dark, Vector3(0, -0.01, -0.32))
 	for sd in [-1, 1]:
+		Paint.part(head, Paint.sphere(0.018, -1.0, 5), dark, Vector3(sd * 0.06, 0.06, -0.17))
+	# a deep chest and a tucked waist; some community dogs wear a collar
+	var torso: Node3D = b.get_node("Body")
+	Paint.part(torso, Paint.sphere(0.2, 0.4, 10), hide, Vector3(0, 0.5, -0.18), Vector3.ZERO, Vector3(0.75, 0.85, 1.0))
+	if r.randf() < 0.35:
+		Paint.part(head, Paint.cyl(0.085, 0.085, 0.04, 8), Paint.gouache(Color(["#c4473e", "#3e6fc4", "#f2c230"][r.randi() % 3]), 0.4), Vector3(0, -0.06, 0.05), Vector3(0.4, 0, 0))
+	for sd in [-1, 1]:
 		Paint.part(head, Paint.prism(Vector3(0.07, 0.1, 0.03)), hide, Vector3(sd * 0.07, 0.15, -0.02))
 	var tail: Node3D = b.get_node("Body/Tail")
 	Paint.part(tail, Paint.cyl(0.02, 0.03, 0.3, 5), hide, Vector3(0, 0.1, 0.08), Vector3(-0.7, 0, 0))
@@ -633,6 +652,10 @@ static func _make_goat(r: RandomNumberGenerator) -> AnimatableBody3D:
 	var head: Node3D = b.get_node("Body/Head")
 	Paint.part(head, Paint.box(Vector3(0.16, 0.2, 0.28)), hide, Vector3(0, 0.06, -0.1))
 	Paint.part(head, Paint.box(Vector3(0.05, 0.12, 0.05)), dark, Vector3(0, -0.1, -0.2))
+	for sd in [-1, 1]:
+		Paint.part(head, Paint.sphere(0.02, -1.0, 5), dark, Vector3(sd * 0.075, 0.1, -0.12))
+	var torso: Node3D = b.get_node("Body")
+	Paint.part(torso, Paint.sphere(0.25, 0.5, 10), hide, Vector3(0, 0.6, 0), Vector3.ZERO, Vector3(0.7, 0.72, 1.6))
 	for sd in [-1, 1]:
 		Paint.part(head, Paint.cyl(0.01, 0.025, 0.16, 5), horn, Vector3(sd * 0.05, 0.22, -0.02), Vector3(0.6, 0, 0))
 		Paint.part(head, Paint.box(Vector3(0.14, 0.04, 0.06)), hide, Vector3(sd * 0.13, 0.08, -0.04))
