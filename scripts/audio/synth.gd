@@ -190,6 +190,8 @@ static func make(name: String) -> AudioStreamWAV:
 			return _glass(rng)
 		"thunder":
 			return _thunder(rng)
+		"moo":
+			return _moo()
 	return _tone([440.0], 0.2, 0.01, 0.1, 0.5)
 
 
@@ -567,6 +569,20 @@ static func _thunder(rng: RandomNumberGenerator) -> AudioStreamWAV:
 		var roll := (0.6 + 0.4 * sin(TAU * 1.7 * t + sin(TAU * 0.6 * t) * 2.0)) * _env(t, 0.25, 2.4)
 		out[i] = low[i] * roll * 9.0 + crack[i] * _env(t, 0.005, 0.18) * 1.2
 	return _wav(_normalise(out, 0.7))
+
+
+## A cow's low "mmmoooo": a gliding hum through a nasal vowel, soft at both ends.
+static func _moo() -> AudioStreamWAV:
+	var a := _buf(1.4)
+	var ph := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var f := 118.0 + 26.0 * sin(clampf(t / 1.2, 0.0, 1.0) * PI) - t * 12.0
+		ph += TAU * f / RATE
+		var v := sin(ph) * 0.6 + sin(ph * 2.0) * 0.3 + sin(ph * 3.0) * 0.18 + sin(ph * 4.0) * 0.08
+		var open := clampf(t / 0.35, 0.0, 1.0)   # "mm" opens into "oo"
+		a[i] = v * (0.4 + 0.6 * open) * _env(t, 0.12, 0.7) * (1.0 - smoothstep(1.1, 1.4, t))
+	return _wav(_normalise(_lowpass(a, 900.0), 0.6))
 
 
 static func _splash(rng: RandomNumberGenerator, dur: float, centre: float) -> AudioStreamWAV:

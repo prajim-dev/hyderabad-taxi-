@@ -35,6 +35,7 @@ var skids: SkidMarks
 var nitro_fx: NitroFX
 var ambient: AmbientLife
 var weather: Weather
+var life: StreetLife
 var props: StreetProps
 var hints: DriveHints
 var _save_timer := 0.0
@@ -134,6 +135,11 @@ func _ready() -> void:
 	nitro_fx.name = "NitroFX"
 	add_child(nitro_fx)
 	nitro_fx.setup(car, cam)
+	life = StreetLife.new()
+	life.name = "StreetLife"
+	add_child(life)
+	life.setup(city, car, hud)
+	life.bumped.connect(func(kind, kmh, _at): fares.on_hazard(kind, kmh))
 	weather = Weather.new()
 	weather.name = "Weather"
 	add_child(weather)
@@ -369,6 +375,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("interact"):
 		_interact()
 	elif e.is_action_pressed("horn"):
+		life.on_horn(car.global_position)
 		if GameState.has_addon("air_horn"):
 			Audio.play_at("air_horn", car, 0.0)
 			TrafficCar.horn_from = car
@@ -658,6 +665,8 @@ func _reset_to_road() -> void:
 
 func _on_crash(strength: float, other: Node) -> void:
 	_last_impact = strength
+	if other and other.has_meta("life"):
+		life.on_hit(other, car.speed_kmh)
 	cam.shake(clampf(strength / 12.0, 0.1, 1.0))
 	# louder, lower crunches for harder hits; glass and a scrape on the big ones
 	if strength > 9.0:

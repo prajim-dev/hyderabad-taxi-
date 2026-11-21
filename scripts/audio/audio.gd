@@ -124,6 +124,7 @@ func heavy_names() -> Array:
 	names.append("amb_open_roads")
 	names.append("amb_rain")
 	names.append("thunder")
+	names.append("moo")
 	for cue in MUSIC:
 		names.append(_music_key(cue))
 	for k in ONESHOTS:

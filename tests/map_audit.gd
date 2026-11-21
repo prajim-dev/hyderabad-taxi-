@@ -204,6 +204,20 @@ func _audit_district(world: Node, city: CityBuilder, car: Vehicle, d: Dictionary
 		_bad("traffic: %d flipped, %d sunk or flying, %d inside walls (of %d)" % [flipped, sunk, walled, nt])
 	else:
 		_ok("%d traffic vehicles upright on the road" % nt)
+	# cows and hand carts
+	var lbad := 0
+	var nl := 0
+	for an in world.life.animals:
+		if not is_instance_valid(an.body):
+			continue
+		nl += 1
+		var p: Vector3 = an.body.global_position
+		if not _finite(p) or p.y < -0.3 or p.y > 1.5 or _solid_at(space, p + Vector3(0, 0.9, 0)) or city.in_building(p, 0.0):
+			lbad += 1
+	if lbad > 0:
+		_bad("%d of %d cows and carts inside walls or floating" % [lbad, nl])
+	else:
+		_ok("%d cows and carts in the open" % nl)
 	if shots and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("user://shots/audit/%s.png" % d.id)

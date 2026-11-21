@@ -666,6 +666,16 @@
    "You nearly killed that man!",
    "Stop the car! Is she hurt?",
    "I have children, bhai. Drive like a human."
+  ],
+  "cow": [
+   "Arre! The cow was there the whole time, anna!",
+   "Careful! Hitting a gau mata in this city? People will gather in two minutes.",
+   "She was just chewing, yaar. Slow down near the cows."
+  ],
+  "cart": [
+   "You've knocked the poor man's tomatoes everywhere!",
+   "Anna, that vendor's whole day was on that cart.",
+   "Wah. Now we owe him a kilo of bananas."
   ]
  },
  "_note_safety": "safety_lines are spoken when the ride safety system catches a mistake. Ride safety changes the fare by -25% to +10% (wider on Hard) and scales the tip.",

@@ -630,6 +630,41 @@ func _ready() -> void:
 	wcar.queue_free()
 	wcam.queue_free()
 	RenderingServer.global_shader_parameter_set("wet", 0.0)
+	# cows and hand carts: spawn near the taxi in the right districts, react
+	# to the horn and to being bumped, and never stand inside buildings
+	var lcar := Vehicle.new()
+	add_child(lcar)
+	lcar.setup("ambassador_classic", {}, false)
+	var oc: Dictionary = city.districts[0]
+	var lid: int = city.net.nearest(oc.center, 200.0)
+	lcar.global_position = city.net.points[lid]
+	var life := StreetLife.new()
+	add_child(life)
+	life.setup(city, lcar)
+	life.rng.seed = 5
+	for i in 40:
+		life._recycle()
+	check(life.count("cow") > 0 and life.count("cart") > 0, "cows and hand carts appear in the Old City (%d cows, %d carts)" % [life.count("cow"), life.count("cart")])
+	var inside := 0
+	for an in life.animals:
+		if city.in_building(an.body.global_position, 0.2):
+			inside += 1
+	check(inside == 0, "no cow or cart stands inside a building")
+	var cow: Dictionary = life.animals.filter(func(x): return x.kind == "cow")[0]
+	var shooed := life.on_horn(cow.body.global_position + Vector3(5, 0, 0))
+	check(shooed >= 1 and cow.state == "walk", "a honk sends cows off the road")
+	var cart: Dictionary = life.animals.filter(func(x): return x.kind == "cart")[0]
+	var got := []
+	life.bumped.connect(func(k, _kmh, _at): got.append(k))
+	life.on_hit(cart.body, 20.0)
+	check(cart.state == "stopped" and got == ["cart"], "clipping a cart stops it and counts as a safety hit")
+	var c0: Vector3 = cart.body.global_position
+	for i in 300:
+		life._physics_process(1.0 / 60.0)
+	check(cart.body.global_position.distance_to(c0) > 0.5, "the vendor pushes on after a bump")
+	check(Audio.stream("moo") is AudioStreamWAV, "cows moo")
+	life.queue_free()
+	lcar.queue_free()
 	# sticks: a radial deadzone that still reaches full travel
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
