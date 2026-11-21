@@ -17,34 +17,46 @@ static func build(body: String, colors: Dictionary, wheel_radius := 0.34, wheelb
 	var L := wheelbase + 1.3
 	var W := track + 0.18
 	var ride := wheel_radius + 0.08
+	var shelled := CarShell.has(body)
+	if shelled:
+		var bw := W + (0.08 if body == "suv" else 0.0)
+		var bl := L + (0.2 if body == "suv" else 0.0)
+		var roof_y := CarShell.build(root, body, bw, bl, wheelbase, wheel_radius, ride, paint, top, trim, dark, glass)
+		match body:
+			"classic":
+				# chrome grille and a sun visor over the windscreen, like the old Hyderabad taxis
+				Paint.part(root, Paint.box(Vector3(W * 0.42, 0.22, 0.05)), trim, Vector3(0, ride + 0.3, -L * 0.5 - 0.02))
+				for k in 4:
+					Paint.part(root, Paint.box(Vector3(W * 0.4, 0.015, 0.02)), dark, Vector3(0, ride + 0.22 + k * 0.05, -L * 0.5 - 0.05))
+				_bumpers(root, trim, W, L, ride)
+				_taxi_sign(root, roof_y + 0.09)
+			"hatch", "sedan":
+				_bumpers(root, dark if body == "hatch" else trim, W, L, ride)
+				_taxi_sign(root, roof_y + 0.09)
+			"coupe":
+				# low duck-tail spoiler
+				Paint.part(root, Paint.box(Vector3(W - 0.1, 0.04, 0.26)), top, Vector3(0, ride + 0.5, L * 0.5 - 0.14))
+				for sd in [-1, 1]:
+					Paint.part(root, Paint.box(Vector3(0.04, 0.07, 0.12)), top, Vector3(sd * W * 0.36, ride + 0.46, L * 0.5 - 0.14))
+				_bumpers(root, dark, W, L, ride)
+			"interceptor":
+				for sd in [-1, 1]:
+					Paint.part(root, Paint.box(Vector3(0.012, 0.1, L * 0.9)), trim, Vector3(sd * (CarShell.half_width(body, W, 0.3) + 0.008), ride + 0.3, 0))
+				Paint.part(root, Paint.box(Vector3(W * 0.5, 0.05, 0.3)), top, Vector3(0, ride + CarShell.top_at(body, -L * 0.32, L) + 0.02, -L * 0.32))
+				_bumpers(root, dark, W, L, ride)
+				_police_kit(root, W, L, roof_y + 0.04, 0.05)
+			"suv":
+				for sd in [-1, 1]:
+					Paint.part(root, Paint.box(Vector3(0.05, 0.05, bl * 0.5)), dark, Vector3(sd * W * 0.38, roof_y - 0.005, 0.1))
+				Paint.part(root, Paint.box(Vector3(W * 0.7, 0.24, 0.05)), dark, Vector3(0, ride + 0.42, -bl * 0.5 - 0.02))
+				_bumpers(root, dark, bw, bl, ride)
+			"police_jeep":
+				for sd in [-1, 1]:
+					Paint.part(root, Paint.box(Vector3(0.012, 0.14, L * 0.94)), trim, Vector3(sd * (CarShell.half_width(body, W, 0.52) + 0.008), ride + 0.52, 0))
+				Paint.part(root, Paint.box(Vector3(W * 0.8, 0.32, 0.06)), dark, Vector3(0, ride + 0.42, -L * 0.5 - 0.03))
+				Paint.part(root, Paint.cyl(0.38, 0.38, 0.22, 12), dark, Vector3(0, ride + 0.72, L * 0.5 + 0.12), Vector3(PI / 2, 0, 0))
+				_police_kit(root, W, L, roof_y, 0.1)
 	match body:
-		"classic":
-			# Rounded 1950s-style taxi: tall cabin, domed roof, long bonnet, chrome grille.
-			Paint.part(root, Paint.box(Vector3(W, 0.62, L)), paint, Vector3(0, ride + 0.28, 0))
-			Paint.part(root, Paint.cyl(W * 0.5, W * 0.5, L * 0.98, 20), paint, Vector3(0, ride + 0.55, 0), Vector3(PI / 2, 0, 0), Vector3(1, 1, 0.22))
-			Paint.part(root, Paint.box(Vector3(W - 0.12, 0.62, L * 0.48)), glass, Vector3(0, ride + 0.92, -0.1))
-			Paint.part(root, Paint.box(Vector3(W - 0.08, 0.1, L * 0.46)), top, Vector3(0, ride + 1.25, -0.1))
-			Paint.part(root, Paint.sphere(W * 0.5, 0.36), top, Vector3(0, ride + 1.28, -0.1), Vector3.ZERO, Vector3(1, 1, 1.5))
-			Paint.part(root, Paint.box(Vector3(W * 0.7, 0.3, 0.06)), trim, Vector3(0, ride + 0.32, -L * 0.5 - 0.02))
-			_bumpers(root, trim, W, L, ride)
-			_taxi_sign(root, ride + 1.48)
-		"hatch":
-			Paint.part(root, Paint.box(Vector3(W, 0.55, L)), paint, Vector3(0, ride + 0.25, 0))
-			Paint.part(root, Paint.box(Vector3(W - 0.1, 0.55, L * 0.6)), glass, Vector3(0, ride + 0.8, 0.25))
-			Paint.part(root, Paint.box(Vector3(W - 0.06, 0.08, L * 0.58)), top, Vector3(0, ride + 1.1, 0.25))
-			_bumpers(root, dark, W, L, ride)
-			_taxi_sign(root, ride + 1.25)
-		"sedan":
-			Paint.part(root, Paint.box(Vector3(W, 0.55, L)), paint, Vector3(0, ride + 0.25, 0))
-			Paint.part(root, Paint.box(Vector3(W - 0.12, 0.5, L * 0.45)), glass, Vector3(0, ride + 0.77, 0.05))
-			Paint.part(root, Paint.box(Vector3(W - 0.1, 0.08, L * 0.42)), top, Vector3(0, ride + 1.05, 0.05))
-			_bumpers(root, trim, W, L, ride)
-			_taxi_sign(root, ride + 1.2)
-		"coupe":
-			Paint.part(root, Paint.box(Vector3(W, 0.45, L)), paint, Vector3(0, ride + 0.2, 0))
-			Paint.part(root, Paint.prism(Vector3(W - 0.1, 0.45, L * 0.5)), glass, Vector3(0, ride + 0.65, 0.2), Vector3(0, 0, 0))
-			Paint.part(root, Paint.box(Vector3(W + 0.1, 0.06, 0.35)), top, Vector3(0, ride + 0.62, L * 0.5 - 0.1))
-			_bumpers(root, dark, W, L, ride)
 		"auto":
 			# Three-wheeled auto-rickshaw: yellow canopy, green body.
 			Paint.part(root, Paint.box(Vector3(1.3, 0.5, 2.4)), paint, Vector3(0, ride + 0.2, 0))
@@ -58,32 +70,6 @@ static func build(body: String, colors: Dictionary, wheel_radius := 0.34, wheelb
 			Paint.part(root, Paint.box(Vector3(2.3, 1.6, 2.0)), paint, Vector3(0, ride + 0.9, -2.4))
 			Paint.part(root, Paint.box(Vector3(2.32, 0.6, 0.05)), glass, Vector3(0, ride + 1.3, -3.41))
 			Paint.part(root, Paint.box(Vector3(2.4, 2.0, 4.6)), top, Vector3(0, ride + 1.1, 0.9))
-		"police_jeep":
-			# Tall, boxy white patrol SUV: flat roof, upright glass, a blue waist band.
-			Paint.part(root, Paint.box(Vector3(W, 0.75, L)), paint, Vector3(0, ride + 0.35, 0))
-			Paint.part(root, Paint.box(Vector3(W - 0.06, 0.7, L * 0.68)), glass, Vector3(0, ride + 1.05, 0.25))
-			Paint.part(root, Paint.box(Vector3(W - 0.02, 0.1, L * 0.7)), top, Vector3(0, ride + 1.43, 0.25))
-			Paint.part(root, Paint.box(Vector3(W + 0.02, 0.14, L * 0.98)), trim, Vector3(0, ride + 0.55, 0))
-			Paint.part(root, Paint.box(Vector3(W * 0.8, 0.35, 0.08)), dark, Vector3(0, ride + 0.4, -L * 0.5 - 0.03))
-			Paint.part(root, Paint.cyl(0.38, 0.38, 0.22, 12), dark, Vector3(0, ride + 0.75, L * 0.5 + 0.12), Vector3(PI / 2, 0, 0))
-			_police_kit(root, W, L, ride + 1.48, 0.1)
-		"interceptor":
-			Paint.part(root, Paint.box(Vector3(W, 0.52, L)), paint, Vector3(0, ride + 0.24, 0))
-			Paint.part(root, Paint.box(Vector3(W - 0.12, 0.46, L * 0.45)), glass, Vector3(0, ride + 0.72, 0.05))
-			Paint.part(root, Paint.box(Vector3(W - 0.1, 0.08, L * 0.42)), paint, Vector3(0, ride + 0.98, 0.05))
-			Paint.part(root, Paint.box(Vector3(W + 0.02, 0.12, L * 0.98)), trim, Vector3(0, ride + 0.38, 0))
-			Paint.part(root, Paint.box(Vector3(W * 0.6, 0.06, 0.4)), top, Vector3(0, ride + 0.55, L * 0.5 - 0.2))
-			_bumpers(root, dark, W, L, ride)
-			_police_kit(root, W, L, ride + 1.04, 0.05)
-		"suv":
-			# Tall family SUV: high bonnet, upright glass, roof rails.
-			Paint.part(root, Paint.box(Vector3(W + 0.08, 0.72, L + 0.2)), paint, Vector3(0, ride + 0.36, 0))
-			Paint.part(root, Paint.box(Vector3(W - 0.04, 0.62, L * 0.66)), glass, Vector3(0, ride + 1.03, 0.25))
-			Paint.part(root, Paint.box(Vector3(W, 0.09, L * 0.68)), paint, Vector3(0, ride + 1.38, 0.25))
-			for sd in [-1, 1]:
-				Paint.part(root, Paint.box(Vector3(0.05, 0.05, L * 0.6)), dark, Vector3(sd * W * 0.42, ride + 1.46, 0.25))
-			Paint.part(root, Paint.box(Vector3(W * 0.8, 0.28, 0.06)), dark, Vector3(0, ride + 0.45, -L * 0.5 - 0.12))
-			_bumpers(root, dark, W + 0.08, L + 0.2, ride)
 		"van":
 			# Small boxy minivan with sliding door seams, a city workhorse.
 			Paint.part(root, Paint.box(Vector3(W - 0.1, 1.3, L)), paint, Vector3(0, ride + 0.65, 0))
@@ -124,9 +110,27 @@ static func build(body: String, colors: Dictionary, wheel_radius := 0.34, wheelb
 	elif body == "bike":
 		Paint.part(root, Paint.sphere(0.09), head, Vector3(0, ride + 0.6, -0.68))
 		Paint.part(root, Paint.box(Vector3(0.12, 0.06, 0.04)), tail, Vector3(0, ride + 0.45, 0.66))
+	elif shelled:
+		# lamps sit in the nose and tail, shaped to the body: round on the classic,
+		# swept-back slim units on the modern cars, with an amber indicator beside
+		var sp: Dictionary = CarShell.SPECS[body]
+		var bl := L + (0.2 if body == "suv" else 0.0)
+		var ny: float = ride + float(sp.nose) - 0.1
+		var ty: float = ride + float(sp.deck) - 0.16
+		var amber := Paint.glow(Color(1.0, 0.6, 0.15), 1.2)
+		for s in [-1, 1]:
+			if body == "classic":
+				Paint.part(root, Paint.cyl(0.11, 0.11, 0.06, 14), head, Vector3(s * hw, ny, -bl * 0.5 - 0.01), Vector3(PI / 2, 0, 0))
+				Paint.part(root, Paint.cyl(0.13, 0.13, 0.04, 14), trim, Vector3(s * hw, ny, -bl * 0.5 + 0.01), Vector3(PI / 2, 0, 0))
+			else:
+				var hl := Paint.part(root, Paint.box(Vector3(0.34, 0.09, 0.06)), head, Vector3(s * W * 0.33, ny + 0.02, -bl * 0.5 + 0.01))
+				hl.rotation.y = s * -0.12
+			Paint.part(root, Paint.box(Vector3(0.08, 0.05, 0.04)), amber, Vector3(s * W * 0.44, ny - 0.07, -bl * 0.5 - 0.005))
+			var tl := Paint.part(root, Paint.box(Vector3(0.3, 0.1, 0.05)), tail, Vector3(s * W * 0.36, ty, bl * 0.5 + 0.005))
+			tl.rotation.y = s * 0.1
 	else:
 		for s in [-1, 1]:
-			Paint.part(root, Paint.sphere(0.12) if body == "classic" else Paint.box(Vector3(0.3, 0.12, 0.05)), head, Vector3(s * hw, ride + 0.38, front_z - 0.01))
+			Paint.part(root, Paint.box(Vector3(0.3, 0.12, 0.05)), head, Vector3(s * hw, ride + 0.38, front_z - 0.01))
 			Paint.part(root, Paint.box(Vector3(0.25, 0.12, 0.05)), tail, Vector3(s * hw, ride + 0.4, back_z + 0.01))
 	root.set_meta("wheels", _wheels(root, body, wheel_radius, wheelbase, track, dark, trim))
 	return root
@@ -138,7 +142,9 @@ static func add_extras(root: Node3D, extras: Array, body: String, wheel_radius: 
 	var L := wheelbase + 1.3
 	var W := track + 0.18
 	var ride := wheel_radius + 0.08
-	var roof: float = {"classic": ride + 1.52, "hatch": ride + 1.15, "sedan": ride + 1.1, "coupe": ride + 0.9}.get(body, ride + 1.2)
+	var roof0 := CarShell.roof_top(body, ride)
+	# the carrier rides above the taxi sign
+	var roof: float = roof0 + (0.16 if body in ["classic", "hatch", "sedan"] else 0.0)
 	var dark := Paint.gouache(Color("#1d1a24"), 0.6)
 	var chrome := Paint.gouache(Color("#dedad0"), 0.9)
 	for id in extras:
@@ -160,10 +166,10 @@ static func add_extras(root: Node3D, extras: Array, body: String, wheel_radius: 
 					Paint.part(root, Paint.sphere(0.09, 0.12, 8), Paint.glow(Color(1.0, 0.7, 0.2), 2.5), Vector3(s * W * 0.28, ride + 0.18, -L * 0.5 - 0.05))
 			"air_horn":
 				for s in [-1, 1]:
-					Paint.part(root, Paint.cyl(0.07, 0.025, 0.42, 8), chrome, Vector3(s * 0.16, roof + 0.07, -L * 0.18), Vector3(PI / 2, 0, 0))
+					Paint.part(root, Paint.cyl(0.07, 0.025, 0.42, 8), chrome, Vector3(s * 0.16, roof0 + 0.05, -L * 0.12), Vector3(PI / 2, 0, 0))
 			"dash_charm":
-				Paint.part(root, Paint.sphere(0.05, -1.0, 6), Paint.gouache(Color("#f4f1ea"), 0.4), Vector3(0, roof - 0.42, -L * 0.18))
-				Paint.part(root, Paint.sphere(0.04, -1.0, 6), Paint.gouache(Color("#e8513a"), 0.4), Vector3(0.06, roof - 0.48, -L * 0.18))
+				Paint.part(root, Paint.sphere(0.05, -1.0, 6), Paint.gouache(Color("#f4f1ea"), 0.4), Vector3(0, roof0 - 0.42, -L * 0.12))
+				Paint.part(root, Paint.sphere(0.04, -1.0, 6), Paint.gouache(Color("#e8513a"), 0.4), Vector3(0.06, roof0 - 0.48, -L * 0.12))
 
 
 ## Livery decals painted over the body: checks, stripes, flames, kites, gold
@@ -175,10 +181,18 @@ static func add_livery(root: Node3D, id: String, colors: Dictionary, body: Strin
 	var L := wheelbase + 1.3
 	var W := track + 0.18
 	var ride := wheel_radius + 0.08
-	var top_y: float = {"classic": ride + 0.59, "hatch": ride + 0.525, "sedan": ride + 0.525, "coupe": ride + 0.425}[body]
-	var roof_y: float = {"classic": ride + 1.31, "hatch": ride + 1.15, "sedan": ride + 1.1, "coupe": ride + 0.9}[body]
+	var sp: Dictionary = CarShell.SPECS[body]
+	var roof_y := CarShell.roof_top(body, ride)
 	var waist := ride + (0.3 if body != "coupe" else 0.22)
-	var xs := W * 0.5 + 0.012
+	var xs := CarShell.half_width(body, W, waist - ride) + 0.008
+	var zs: float = float(sp.scuttle) * L
+	var zr: float = float(sp.rear) * L
+	var za: float = float(sp.a) * L
+	var zc: float = float(sp.c) * L
+	var crown: float = sp.crown
+	var bonnet := _top_points(body, -L * 0.5 + 0.14, zs - 0.06, L, ride)
+	var boot := _top_points(body, zr + 0.06, L * 0.5 - 0.14, L, ride)
+	var roof_line := [Vector2(za + 0.08, roof_y - 0.02), Vector2(lerpf(za, zc, 0.5), roof_y + crown * 0.6), Vector2(zc - 0.08, roof_y - 0.02)]
 	var body_col := Color(colors.get("body", "#f2c230"))
 	var black := Paint.gouache(Color("#1d1a24"), 0.3)
 	var white := Paint.gouache(Color("#f4f1ea"), 0.3)
@@ -197,9 +211,9 @@ static func add_livery(root: Node3D, id: String, colors: Dictionary, body: Strin
 		"stripes":
 			var stripe := Paint.gouache(Color("#f4f1ea") if body_col.get_luminance() < 0.5 else Color("#1d1a24"), 0.3)
 			for sx: float in [-0.17, 0.17]:
-				Paint.part(node, Paint.box(Vector3(0.16, 0.012, L * 0.3)), stripe, Vector3(sx, top_y + 0.006, -L * 0.35))
-				Paint.part(node, Paint.box(Vector3(0.16, 0.012, L * 0.2)), stripe, Vector3(sx, top_y + 0.006, L * 0.4))
-				Paint.part(node, Paint.box(Vector3(0.16, 0.012, L * 0.4)), stripe, Vector3(sx, roof_y + 0.01, 0.0))
+				_lay(node, stripe, sx, bonnet, 0.16)
+				_lay(node, stripe, sx, boot, 0.16)
+				_lay(node, stripe, sx, roof_line, 0.16)
 		"flames":
 			var cols := [Paint.gouache(Color("#e8513a"), 0.4), Paint.gouache(Color("#f28a2a"), 0.4), Paint.gouache(Color("#f2c230"), 0.4)]
 			for k in 5:
@@ -223,13 +237,34 @@ static func add_livery(root: Node3D, id: String, colors: Dictionary, body: Strin
 				for k in 7:
 					var z := -L * 0.36 + k * L * 0.12
 					Paint.part(node, Paint.sphere(0.05, 0.1, 6), gold, Vector3(sd * xs, waist + 0.08, z), Vector3.ZERO, Vector3(0.2, 1.4, 1.0))
-			Paint.part(node, Paint.box(Vector3(W * 0.7, 0.012, 0.03)), gold, Vector3(0, top_y + 0.006, -L * 0.3))
+			Paint.part(node, Paint.box(Vector3(W * 0.7, 0.012, 0.03)), gold, Vector3(0, ride + CarShell.top_at(body, -L * 0.3, L) + 0.008, -L * 0.3))
 		"rush":
 			var yel := Paint.gouache(Color("#f2c230"), 0.4)
 			for k in 6:
 				for sd: float in [-1.0, 1.0]:
 					var mi := Paint.part(node, Paint.box(Vector3(0.01, 0.42, 0.11)), yel if k % 2 == 0 else black, Vector3(sd * xs, waist + 0.08, L * 0.18 + k * 0.13))
 					mi.rotation.x = 0.6
+
+
+## Points along the top of the bonnet or boot between z0 and z1.
+static func _top_points(body: String, z0: float, z1: float, L: float, ride: float) -> Array:
+	var out := []
+	if z1 - z0 < 0.2:
+		return out
+	for k in 6:
+		var z := lerpf(z0, z1, k / 5.0)
+		out.append(Vector2(z, ride + CarShell.top_at(body, z, L)))
+	return out
+
+
+## Lay a thin painted strip along a line of (z, y) points, hugging the curve.
+static func _lay(node: Node3D, mat: Material, x: float, pts: Array, width: float) -> void:
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var d := b - a
+		var mi := Paint.part(node, Paint.box(Vector3(width, 0.012, d.length() + 0.01)), mat, Vector3(x, (a.y + b.y) * 0.5 + 0.008, (a.x + b.x) * 0.5))
+		mi.rotation.x = -atan2(d.y, d.x)
 
 
 ## Yellow commercial number plates, front and back, as Hyderabad taxis carry.
@@ -240,7 +275,7 @@ static func add_plates(root: Node3D, body: String, wheel_radius: float, wheelbas
 	var ride := wheel_radius + 0.08
 	var plate := Paint.gouache(Color("#f2c230"), 0.5)
 	for sd: float in [-1.0, 1.0]:
-		var z := sd * (L * 0.5 + 0.12)
+		var z := sd * (L * 0.5 + 0.03)
 		Paint.part(root, Paint.box(Vector3(0.5, 0.12, 0.012)), plate, Vector3(0, ride + 0.2, z))
 		var l := Label3D.new()
 		l.text = "TS 09 UA 1591"

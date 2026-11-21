@@ -14,7 +14,7 @@ const KINDS := {
 	"crash": [20, 0.9, 4.0, 80.0, -8.0, 0.2, ["#3a3a3a", "#c9c2b0", "#8a2f2f"]],
 	"splat": [46, 0.9, 6.0, 80.0, -10.0, 0.3, ["#e8513a", "#f2c230", "#2f8f8a", "#c9408f", "#3e6fc4"]],
 	"smoke": [12, 2.2, 1.2, 25.0, 1.5, 0.9, ["#4a4646", "#6a6464"]],
-	"tyre_smoke": [8, 1.4, 1.0, 40.0, 1.2, 0.8, ["#e6e2da", "#c9c4ba"]],
+	"tyre_smoke": [6, 1.2, 1.0, 40.0, 1.0, 0.5, ["#e6e2da", "#c9c4ba"]],
 	"knock": [16, 0.8, 3.5, 70.0, -9.0, 0.18, ["#e8513a", "#f2c230", "#c9c2b0", "#4f9d4a"]],
 	"confetti": [60, 2.0, 7.0, 60.0, -4.0, 0.15, ["#e8513a", "#f2c230", "#4f9d4a", "#c9408f", "#3e6fc4"]],
 }
@@ -41,7 +41,7 @@ static func burst(parent: Node, kind: String, pos: Vector3, vel := Vector3.ZERO,
 	p.scale_amount_max = float(k[5]) * 1.3
 	var grad := Gradient.new()
 	var cols: Array = k[6]
-	grad.set_color(0, Color(cols[0]))
+	grad.set_color(0, Color(cols[0], 0.55 if kind in ["tyre_smoke", "smoke", "dust"] else 1.0))
 	grad.set_color(1, Color(cols[cols.size() - 1], 0.0))
 	if cols.size() > 2:
 		grad.add_point(0.5, Color(cols[1]))
@@ -69,12 +69,33 @@ static func _material(glow: bool) -> StandardMaterial3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# soft round puffs and specks instead of hard squares
+	m.albedo_texture = _soft_dot()
 	if glow:
 		m.emission_enabled = true
 		m.emission = Color(1.0, 0.7, 0.3)
 		m.emission_energy_multiplier = 2.0
 	_materials[key] = m
 	return m
+
+
+static var _dot: GradientTexture2D
+
+static func _soft_dot() -> GradientTexture2D:
+	if _dot:
+		return _dot
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.55, Color(1, 1, 1, 0.85))
+	_dot = GradientTexture2D.new()
+	_dot.gradient = g
+	_dot.fill = GradientTexture2D.FILL_RADIAL
+	_dot.fill_from = Vector2(0.5, 0.5)
+	_dot.fill_to = Vector2(1.0, 0.5)
+	_dot.width = 64
+	_dot.height = 64
+	return _dot
 
 
 ## A flat painted splat decal on the ground (races: whatever got hit leaves
@@ -107,7 +128,7 @@ static func splat_decal(parent: Node, pos: Vector3, color: Color, size := 2.4) -
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
-	mi.global_position = Vector3(pos.x, 0.075, pos.z)
+	mi.global_position = Vector3(pos.x, 0.125, pos.z)
 	mi.rotation.y = rng.randf() * TAU
 	var tw := mi.create_tween()
 	tw.tween_interval(40.0)

@@ -106,7 +106,28 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 1b: Looks, sound and clearer roads (current build)
+### Phase 1c: Solid world, car effects, sharper cars, clearer directions (current build)
+Get the build from the `phase1c/world-polish` pull request's Actions run.
+
+Functionality
+- [ ] Drive at a fuel canopy, tree, lamp post, bus shelter, stall and the Charminar: the taxi stops or bounces off; it never passes through. No building or tree stands on a road.
+- [ ] Clip dustbins, chairs, boards, cartons, pots and tyre stacks: they fly and tumble, then return later. Bollards, shelters and junction boxes don't move.
+- [ ] Hold nitro (Shift) while accelerating: two flames and a blue glow at the exhaust, a whoosh, a small camera kick, streaked screen edges and a wider view. They stop when you let go or the bar runs out.
+- [ ] Throw the car into a hard turn at speed or stop hard from 40+ km/h: black tyre marks and smoke appear, with a squeal.
+- [ ] People idle and look at the taxi, run across, leap clear when you come at them, and tumble if clipped.
+- [ ] Cars look sculpted: curved bonnets, wheel arches, leaning windows, mirrors and slim lamps. Liveries sit flat on the panels.
+- [ ] The card under the objective shows a drawn arrow and "Right in 120 m" style directions, says "Turn around" when you face the wrong way, and "Arriving" near the end.
+- [ ] A pin with the distance floats over the destination. Turn away: it becomes an arrow on the screen edge pointing the way.
+
+Gameplay
+- [ ] You can follow a fare across the city without opening the map.
+- [ ] Crashing into things feels solid but still forgiving.
+
+Performance
+- [ ] No shimmering at road junctions; the taxi looks smooth (no judder) at speed on a 60 Hz or faster screen.
+- [ ] Laptop holds 30–45 fps and phone 60 (never below 30) with nitro and smoke on screen.
+
+### Phase 1b: Looks, sound and clearer roads
 Get the build from the `phase1b/skins-realism` pull request's Actions run.
 
 Functionality

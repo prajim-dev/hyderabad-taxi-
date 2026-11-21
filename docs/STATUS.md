@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 1c: solid world, car effects, sharper cars, clearer directions (branch `phase1c/world-polish`, 2026-11-21)
+Done
+- Solid world: service stops, trees, lamp posts, stalls, bus shelters, junction boxes, bollards and every landmark part now have colliders, so the taxi can't drive through them. Buildings, trees and stalls are no longer placed on roads, and landmarks clear the roads they used to sit on. Arterials stop at roundabouts instead of crossing them.
+- Hard and flyable street clutter: dustbins, plastic chairs, sandwich boards, cartons, flower pots and tyre stacks fly when hit and come back later; shelters, junction boxes and bollards stay put.
+- Car effects: twin nitro flames with a glow, heat trail, camera kick, whoosh and a streaked, wider view. Tyre burns and smoke on hard turns and panic stops, not only handbrake turns. Squeal follows real cornering force.
+- People: a breathing idle that turns to watch the taxi, a proper run with lean and arm pump, a leaping dive and a tumbling flail when clipped, with dust on landing.
+- Rendering: physics interpolation for smooth motion on high refresh screens; road layers spaced so they never flicker; world-space road paint that fades at road ends, so junctions don't shimmer; soft round smoke and dust; a calmer painted filter with static grain.
+- Car models: taxi, hatch, sedan, coupe, interceptor, SUV and police jeep are sculpted shells with a curved bonnet, wheel arches, a leaning glasshouse, a crowned roof, pillars, mirrors, door seams, sills and shaped lamps. Liveries hug the panels. Shells are cached, so traffic costs no more.
+- Directions: a sat-nav card with drawn turn arrows ("Right in 120 m", "Turn around", "Arriving") and distance to the destination; a pin with the distance floats over the destination, and slides to the screen edge as an arrow when it's off screen or behind you; the objective and the E prompt sit on dark chips that flash when they change.
+
+Next
+- Prajim tests against the "Phase 1c" checklist in docs/TESTING.md.
+- Then Phase 2 work from PLAN: monsoon, festivals, baraats, VIP convoys, hand carts and cows, painted portraits, the OSM Old City slice.
+
 ## Fix: Q Dynamics logo in the intro (branch `fix/intro-logo`, 2026-11-21)
 - Prajim didn't see the logo on their devices. The logo was in the build, but the studio card ran on a clock that a slow first frame (3D set shaders compiling behind the card) could use up, and any click in the first seconds skipped it.
 - The intro clock now starts after the card has drawn, each step is capped at 50 ms, the 3D set stays hidden until the card ends, and the card can't be skipped for its first 2.5 s.

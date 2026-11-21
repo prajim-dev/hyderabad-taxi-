@@ -119,19 +119,100 @@ func _ready() -> void:
 	var hits := []
 	car.hazard_hit.connect(func(k, v): hits.append([k, v]))
 	var bt: Vector3 = br.t
-	car.place(br.pos - bt * 40.0 + Vector3(0, 0.8, 0), bt)
+	car.place(br.pos - bt * 20.0 + Vector3(0, 0.8, 0), bt)
 	car.throttle = 1.0
 	var max_y := 0.0
 	for i in 360:
 		await get_tree().physics_frame
 		if car.global_position.distance_to(br.pos) < 6.0:
 			max_y = maxf(max_y, car.global_position.y)
-		if car.global_position.distance_to(br.pos - bt * 40.0) > 60.0:
+		if car.global_position.distance_to(br.pos - bt * 20.0) > 40.0:
 			break
 	var kinds := hits.map(func(h): return h[0])
 	check("breaker" in kinds, "driving over a speed breaker is felt (%s, body rose to %.2f m)" % [str(kinds), max_y])
 	car.throttle = 0.0
 	car.hazards = null
+	print("== solid world")
+	var solids := {"lamp post": city.get_node_or_null("LampPoles"), "building": null, "tree": null, "stall": null}
+	for c in city.get_children():
+		if solids.tree == null and String(c.name).begins_with("TreeTrunks_") and c.get_child_count() > 0:
+			solids.tree = c
+		if solids.stall == null and String(c.name).begins_with("Stalls_") and c.get_child_count() > 0:
+			solids.stall = c
+		if solids.building == null and String(c.name).begins_with("Buildings_") and c.get_child_count() > 0:
+			solids.building = c
+	var cm := city.get_node_or_null("charminar")
+	solids["Charminar minaret"] = cm.get_node_or_null("Solid") if cm else null
+	for what in solids:
+		var body: Node = solids[what]
+		check(body != null and body.get_child_count() > 0, "%s has a collider" % what)
+		if body == null or body.get_child_count() == 0:
+			continue
+		var passed := await _ram(car, city, body.get_child(body.get_child_count() / 2))
+		check(not passed, "the taxi can't drive through a %s" % what)
+	var blocked_pts := 0
+	var sp_space := get_viewport().world_3d.direct_space_state
+	for ri in range(0, city.net.points.size(), 3):
+		var rp: Vector3 = city.net.points[ri]
+		if rp.y > 1.0:
+			continue
+		var rq := PhysicsPointQueryParameters3D.new()
+		rq.position = rp + Vector3(0, 0.9, 0)
+		rq.collision_mask = 1
+		for h in sp_space.intersect_point(rq, 4):
+			if String(h.collider.name) != "Ground":
+				blocked_pts += 1
+	check(blocked_pts == 0, "nothing solid stands on any road (%d blocked points)" % blocked_pts)
+	var pad_clear := true
+	var solid_count := 0
+	var space := get_viewport().world_3d.direct_space_state
+	for ty in ["fuel", "food", "garage", "home", "hospital", "safehouse"]:
+		var sp := ServicePoint.new()
+		add_child(sp)
+		sp.setup({"type": ty, "name": "t_" + ty, "district": "x", "pos": Vector3(7000, 0, 7000), "facing": Vector3.FORWARD, "road": Vector3.ZERO, "food": ""})
+		await get_tree().physics_frame
+		for n in sp.find_children("Solid", "StaticBody3D", true, false):
+			solid_count += n.get_child_count()
+		for off in [Vector3.ZERO, Vector3(3, 0, 0), Vector3(-3, 0, 0), Vector3(0, 0, 3), Vector3(0, 0, -3)]:
+			var q := PhysicsPointQueryParameters3D.new()
+			q.position = Vector3(7000, 0.9, 7000) + off
+			if space.intersect_point(q, 1).size() > 0:
+				pad_clear = false
+		sp.free()
+	check(solid_count >= 10, "garage, home, hospital and the rest are solid (%d colliders)" % solid_count)
+	check(pad_clear, "every stop's pad stays clear to drive onto")
+	car.throttle = 0.0
+	print("== car effects")
+	var nfx := NitroFX.new()
+	add_child(nfx)
+	nfx.setup(car, null)
+	var fx_sk := SkidMarks.new()
+	add_child(fx_sk)
+	fx_sk.setup(car)
+	car.place(Vector3(6000, 1.0, 6000), Vector3.FORWARD)
+	await get_tree().physics_frame
+	car.throttle = 1.0
+	car.nitro = true
+	car.nitro_charge = 1.0
+	for i in 90:
+		await get_tree().physics_frame
+		car.nitro = true
+	await get_tree().process_frame
+	check(nfx.active and nfx.ignitions == 1 and nfx._flames[0].visible, "nitro lights the exhaust flames")
+	car.nitro = false
+	for i in 20:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	check(not nfx.active, "flames go out when the nitro stops")
+	var laid0 := fx_sk.marks_laid
+	car.steer = 1.0
+	for i in 120:
+		await get_tree().physics_frame
+	check(fx_sk.marks_laid > laid0, "a hard turn burns rubber onto the road (%d strips)" % (fx_sk.marks_laid - laid0))
+	car.steer = 0.0
+	car.throttle = 0.0
+	nfx.queue_free()
+	fx_sk.queue_free()
 	print("== pedestrians")
 	car.brake = 1.0
 	car.place(start + Vector3(0, 0.8, 0), home.facing)
@@ -316,6 +397,32 @@ func _ready() -> void:
 	gl.refresh(Vector3.ZERO)
 	check(gl.mesh != null and gl.mesh.get_surface_count() == 1, "GPS chevrons are painted on the road")
 	gl.queue_free()
+	# sat-nav card, turn-round hint and the pin over the destination
+	check(NavCard.headline("right", 50.0) == "Right in 50 m" and NavCard.headline("left", 10.0) == "Turn left now", "nav card headlines")
+	check(GpsLine.points_back(path, Vector3.ZERO, Vector3(0, 0, 1)), "facing away from the route asks you to turn around")
+	check(not GpsLine.points_back(path, Vector3.ZERO, Vector3(0, 0, -1)), "facing along the route does not")
+	var nc := NavCard.new()
+	add_child(nc)
+	nc.show_turn({"dir": "uturn", "dist": 100.0, "remaining": 300.0}, "Charminar", Color.WHITE)
+	check(nc.visible and nc.dir == "uturn", "nav card shows a turn-round")
+	nc.show_turn({}, "", Color.WHITE)
+	check(not nc.visible, "nav card hides with no route")
+	nc.queue_free()
+	var tcam := Camera3D.new()
+	add_child(tcam)
+	tcam.global_position = Vector3(0, 2, 0)
+	tcam.look_at(Vector3(0, 2, -10))
+	var tmk := TargetMarker.new()
+	add_child(tmk)
+	tmk.camera = tcam
+	tmk.target = Vector3(0, 0, -60)
+	tmk.place()
+	check(not tmk.on_edge, "a place ahead gets a pin over it")
+	tmk.target = Vector3(5, 0, 60)
+	var bp := tmk.place()
+	check(tmk.on_edge and bp.y > tmk.get_viewport_rect().size.y * 0.5, "a place behind gets an arrow low on the screen edge")
+	tmk.queue_free()
+	tcam.queue_free()
 	check(not DataDB.hotspots_at(9.0).is_empty() and not DataDB.hotspots_at(1.0).is_empty(), "hotspots in the morning and after midnight")
 	check(DataDB.hotspot_pay("hitec_city", 9.0) > 1.0 and is_equal_approx(DataDB.hotspot_pay("hitec_city", 14.0), 1.0), "hotspot pays more only in its hours")
 	var tips := DriveHints.new()
@@ -453,6 +560,33 @@ func _ready() -> void:
 	intro.queue_free()
 	print("\n%s: %d failure(s)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Drive flat out at a collider from the nearest road and report whether the
+## taxi ended up beyond it (it went through).
+func _ram(car: Vehicle, city: CityBuilder, cs: CollisionShape3D) -> bool:
+	var target := cs.global_position
+	target.y = 0.0
+	var id := city.net.nearest(target, 200.0)
+	var from := city.net.points[id] if id >= 0 else target + Vector3(20, 0, 0)
+	from.y = 0.0
+	var dir := (target - from)
+	if dir.length() < 8.0:
+		dir = dir.normalized() * 14.0 if dir.length() > 0.1 else Vector3(14, 0, 0)
+	var start := target - dir.normalized() * maxf(dir.length(), 14.0)
+	dir = dir.normalized()
+	car.brake = 0.0
+	car.place(start + Vector3(0, 0.8, 0), dir)
+	await get_tree().physics_frame
+	car.throttle = 1.0
+	var beyond := false
+	for i in 240:
+		await get_tree().physics_frame
+		if (car.global_position - target).dot(dir) > 1.5:
+			beyond = true
+			break
+	car.throttle = 0.0
+	return beyond
 
 
 func _files(dir: String, ext: String) -> Array:

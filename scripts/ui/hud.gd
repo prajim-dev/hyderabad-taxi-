@@ -42,6 +42,10 @@ var _rush_glow: ColorRect
 var _rush_label: Label
 var _rush_t := 0.0
 var _guide: Label
+var nav: NavCard
+var marker: TargetMarker
+var _prompt_pop := 0.0
+var _obj_pop := 0.0
 var _hint: PanelContainer
 var _hint_label: Label
 var _hint_t := 0.0
@@ -121,7 +125,7 @@ func _ready() -> void:
 	_rush_glow.visible = false
 	root.add_child(_rush_glow)
 	_rush_label = UIKit.label("", 30, UIKit.SAFFRON)
-	UIKit.place(_rush_label, Control.PRESET_CENTER_TOP, Vector2(-300, 128), Vector2(600, 44))
+	UIKit.place(_rush_label, Control.PRESET_CENTER_TOP, Vector2(-300, 176), Vector2(600, 44))
 	_rush_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_rush_label)
 	# wanted level: police badges, left of the minimap
@@ -157,27 +161,37 @@ func _ready() -> void:
 	root.add_child(minimap)
 	# top-centre: district banner and objective
 	_banner = UIKit.label("", 34, UIKit.PAPER)
-	UIKit.place(_banner, Control.PRESET_CENTER_TOP, Vector2(-400, 84), Vector2(800, 50))
+	UIKit.place(_banner, Control.PRESET_CENTER_TOP, Vector2(-400, 126), Vector2(800, 50))
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.modulate.a = 0.0
 	root.add_child(_banner)
 	_objective = UIKit.label("", 18, UIKit.PAPER)
-	UIKit.place(_objective, Control.PRESET_CENTER_TOP, Vector2(-400, 16), Vector2(800, 30))
-	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(_objective)
-	# next turn and distance, under the objective
+	var oc := CenterContainer.new()
+	oc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.place(oc, Control.PRESET_CENTER_TOP, Vector2(-450, 12), Vector2(900, 36))
+	root.add_child(oc)
+	oc.add_child(_objective)
+	_objective.add_theme_stylebox_override("normal", _chip(Color("#7fd0ff")))
+	_objective.visible = false
+	# next turn and distance, under the objective (text kept for tests and logs)
 	_guide = UIKit.label("", 20, Color("#bfe8ff"))
-	UIKit.place(_guide, Control.PRESET_CENTER_TOP, Vector2(-300, 44), Vector2(600, 30))
-	_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guide.visible = false
 	root.add_child(_guide)
+	nav = NavCard.new()
+	UIKit.place(nav, Control.PRESET_CENTER_TOP, Vector2(-170, 54), Vector2(340, 62))
+	root.add_child(nav)
+	# pin over the place you're headed, or an arrow on the screen edge
+	marker = TargetMarker.new()
+	root.add_child(marker)
+	root.move_child(marker, 0)
 	# first-drive tip card, above the prompt
 	_hint = UIKit.panel(0.86)
-	# under the place banner, clear of the taxi in the middle of the screen
-	UIKit.place(_hint, Control.PRESET_CENTER_TOP, Vector2(-300, 136), Vector2(600, 90))
+	# top-left under the money and day, so the road ahead stays clear
+	UIKit.place(_hint, Control.PRESET_TOP_LEFT, Vector2(16, 128), Vector2(360, 78))
 	_hint.visible = false
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_hint)
-	_hint_label = UIKit.label("", 18, UIKit.PAPER)
+	_hint_label = UIKit.label("", 16, UIKit.PAPER)
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_child(_hint_label)
@@ -195,9 +209,14 @@ func _ready() -> void:
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_count)
 	_prompt = UIKit.label("", 22, UIKit.PAPER)
-	UIKit.place(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(-400, -150), Vector2(800, 40))
+	var pc := CenterContainer.new()
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.place(pc, Control.PRESET_CENTER_BOTTOM, Vector2(-400, -156), Vector2(800, 44))
+	root.add_child(pc)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(_prompt)
+	_prompt.add_theme_stylebox_override("normal", _chip(UIKit.SAFFRON))
+	_prompt.visible = false
+	pc.add_child(_prompt)
 	_chat = UIKit.label("", 21, UIKit.PAPER)
 	UIKit.place(_chat, Control.PRESET_CENTER_BOTTOM, Vector2(-420, -100), Vector2(840, 60))
 	_chat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -266,15 +285,50 @@ func say(who: String, text: String) -> void:
 
 
 func set_prompt(text: String) -> void:
+	if text != _prompt.text and text != "":
+		_prompt_pop = 1.0
 	_prompt.text = text
+	_prompt.visible = text != ""
 
 
-func set_objective(text: String) -> void:
+func set_objective(text: String, col := Color("#7fd0ff")) -> void:
+	if text != _objective.text and text != "" and _objective.text != "":
+		Audio.play("chime", -14.0, 1.8)
+		_obj_pop = 1.0
 	_objective.text = text
+	_objective.visible = text != ""
+	(_objective.get_theme_stylebox("normal") as StyleBoxFlat).border_color = col
 
 
 func set_guide(text: String) -> void:
 	_guide.text = text
+
+
+## The sat-nav card and the pin over the destination.
+func set_nav(turn: Dictionary, label: String, col: Color) -> void:
+	nav.show_turn(turn, label, col)
+
+
+func set_target(cam: Camera3D, pos, col: Color, label: String) -> void:
+	marker.camera = cam
+	marker.from = car
+	marker.target = pos
+	marker.color = col
+	marker.label = label
+
+
+## A dark rounded chip behind a label, with a coloured edge on the left.
+static func _chip(edge: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.08, 0.07, 0.1, 0.72)
+	s.set_corner_radius_all(8)
+	s.border_color = edge
+	s.border_width_left = 5
+	s.content_margin_left = 16
+	s.content_margin_right = 12
+	s.content_margin_top = 3
+	s.content_margin_bottom = 4
+	return s
 
 
 ## "↱ Right in 120 m · 1.4 km to Charminar" from GpsLine.next_turn().
@@ -516,6 +570,10 @@ func _process(delta: float) -> void:
 		_speed.text = str(int(car.speed_kmh))
 		_gear.text = "km/h · %s" % ("R" if car.speed < -0.5 else str(car.gear))
 		_nitro.value = car.nitro_charge * 100.0
+	_obj_pop = maxf(0.0, _obj_pop - delta * 1.2)
+	_objective.modulate = Color.WHITE.lerp(Color(1.5, 1.3, 0.7), _obj_pop)
+	_prompt_pop = maxf(0.0, _prompt_pop - delta * 2.0)
+	_prompt.modulate = Color.WHITE.lerp(Color(1.5, 1.3, 0.7), _prompt_pop)
 	_chat_t -= delta
 	if _chat_t <= 0.0:
 		_chat.text = ""

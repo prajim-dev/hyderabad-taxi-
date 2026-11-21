@@ -16,6 +16,14 @@ const KINDS := {
 	"bin": {"cyl": [0.3, 0.25, 0.95], "mass": 7.0, "colors": ["#4f9d4a", "#3e6fc4"]},
 	"cone": {"cyl": [0.04, 0.24, 0.75], "mass": 3.0, "colors": ["#ff7a2a"]},
 	"barricade": {"box": Vector3(1.9, 0.95, 0.14), "mass": 14.0, "colors": ["#f2c230"]},
+	# municipal wheelie bins, plastic chairs outside chai shops, sandwich
+	# boards, cardboard boxes, flower pots and stacked old tyres
+	"dustbin": {"box": Vector3(0.62, 1.0, 0.7), "mass": 16.0, "colors": ["#2f7a3a", "#2f5f9a", "#4f9d4a"]},
+	"chair": {"box": Vector3(0.46, 0.82, 0.46), "mass": 2.5, "colors": ["#e8513a", "#f4f1ea", "#3e6fc4", "#2f8f8a"]},
+	"board": {"box": Vector3(0.62, 0.95, 0.12), "mass": 4.0, "colors": ["#f2c230", "#f4f1ea", "#e8513a", "#26232e"]},
+	"carton": {"box": Vector3(0.55, 0.42, 0.42), "mass": 2.0, "colors": ["#b8884f", "#c99a5f", "#a67a45"]},
+	"pot": {"cyl": [0.26, 0.18, 0.42], "mass": 8.0, "colors": ["#b4553a", "#8a6a4a"]},
+	"tyres": {"cyl": [0.36, 0.36, 0.62], "mass": 18.0, "colors": ["#2a2626", "#363030"]},
 }
 const CELL := 10.0
 const RESPAWN := 45.0
@@ -123,7 +131,12 @@ func knock(i: int) -> void:
 	var body := RigidBody3D.new()
 	body.mass = float(KINDS[pr.kind].mass)
 	body.collision_layer = 8
-	body.collision_mask = 1
+	body.collision_mask = 1 | 8
+	# a beat later it can also bounce off the taxi and traffic (not at once:
+	# it starts out overlapping the bumper)
+	get_tree().create_timer(0.25).timeout.connect(func():
+		if is_instance_valid(body):
+			body.collision_mask = 1 | 2 | 8)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	var aabb := mesh_for(pr.kind).get_aabb()

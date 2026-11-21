@@ -9,6 +9,7 @@ var target: Node3D
 var focus_point = null            # Vector3 or null: what the camera should keep in view
 var focus_weight := 0.0
 var fov_bonus := 0.0            # rush mode widens the view
+var boost := 0.0                # nitro: 0..1, widens the view and streaks the edges
 var modes := [{"dist": 6.2, "height": 2.1, "fov": 70.0}, {"dist": 9.5, "height": 3.2, "fov": 68.0}, {"dist": 0.0, "height": 1.35, "fov": 78.0}]
 var mode := 0
 var orbit_yaw := 0.0              # where the player wants to look (target)
@@ -26,7 +27,7 @@ var cinematic := false
 
 
 func _ready() -> void:
-	near = 0.1
+	near = 0.2   # more depth precision far away: no flicker where road layers meet
 	far = 1800.0
 	_add_post()
 
@@ -72,6 +73,7 @@ func snap() -> void:
 		_op = orbit_pitch
 		_pos = _desired_position(1.0)
 		global_position = _pos
+		reset_physics_interpolation()
 
 
 ## Mouse look is read in _input so HUD panels can never swallow it. It works
@@ -177,7 +179,9 @@ func _physics_process(delta: float) -> void:
 	if global_position.distance_to(look) > 0.05:
 		look_at(look, Vector3.UP)
 	# speed sense
-	fov = lerpf(fov, float(m.fov) + fov_bonus + clampf(spd - 10.0, 0.0, 40.0) * 0.35, delta * 3.0)
+	fov = lerpf(fov, float(m.fov) + fov_bonus + boost * 9.0 + clampf(spd - 10.0, 0.0, 40.0) * 0.35, delta * 3.0)
+	if post:
+		(post.material_override as ShaderMaterial).set_shader_parameter("boost", boost)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 2.5)
 		h_offset = randf_range(-1, 1) * _shake * 0.25

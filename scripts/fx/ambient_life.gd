@@ -184,6 +184,7 @@ func _motes() -> void:
 		return
 	motes = GPUParticles3D.new()
 	motes.name = "DustMotes"
+	motes.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	motes.amount = 70
 	motes.lifetime = 6.0
 	motes.preprocess = 6.0

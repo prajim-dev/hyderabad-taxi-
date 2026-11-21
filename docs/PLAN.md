@@ -38,6 +38,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 
 ## Guidance and UX
 - [x] A GPS line on the road, waypoints, and markers for hotspots, passengers and challenges, with a legend on the map.
+- [x] A sat-nav card with drawn turn arrows and "Turn around", a pin over the destination that becomes an edge arrow when off screen, and highlighted objective and prompts.
 - [x] First-drive hints that teach one thing at a time. Icons for actions such as ordering food, refuelling and repairing.
 
 ## Look and sound
@@ -45,6 +46,9 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] More skins: 14 paints, 6 liveries, number plates. More 3D life: birds, kites, bunting, swaying trees, dust.
 - [x] Engine sounds for every vehicle, tyre squeal and road roar; music that follows the moment (chase, rush, night, open road).
 - [x] Mouse look fixed and gentler.
+- [x] A solid world: the car never passes through buildings, trees, lamps, stalls, shelters or landmarks, and a mix of hard and flyable street clutter (dustbins, chairs, boards, cartons, pots, tyres).
+- [x] Car effects: nitro flames, glow and streaked view; tyre burns and smoke on hard turns; smooth, judder-free motion.
+- [x] Sharper, more modern car models in the same painted style, and livelier pedestrian animation.
 - [x] Better lighting, shadows, fog and 3D depth. Particles for dust, splashes, sparks and smoke. Skid marks and camera shake. (Particles, glows and beams now draw over the painted filter.)
 - [x] Richer sound effects. Hyderabadi music for each place: qawwali and dholak in the Old City, Deccani folk at Golconda, lounge in the hills, electronic in HITEC City.
 

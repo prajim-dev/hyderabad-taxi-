@@ -17,6 +17,7 @@ uniform float saturation = 1.08;
 uniform float grain = 0.035;
 uniform float vignette = 0.35;
 uniform float haze = 0.0;   // driver fatigue haze
+uniform float boost = 0.0;  // nitro: radial speed blur at the edges of the view
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -62,7 +63,19 @@ void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE;
 	vec3 col = texture(screen_tex, uv).rgb;
 	if (quality >= 2) {
-		col = mix(col, kuwahara(uv, px), 0.85);
+		// a lighter brush than before: strong Kuwahara "boils" as the camera moves
+		col = mix(col, kuwahara(uv, px), 0.6);
+	}
+	if (boost > 0.01) {
+		// nitro: streak the edges of the view toward the centre
+		vec2 to_c = uv - 0.5;
+		float edge_k = smoothstep(0.12, 0.55, length(to_c)) * boost;
+		vec3 acc = col;
+		for (int i = 1; i <= 6; i++) {
+			acc += texture(screen_tex, uv - to_c * float(i) * 0.012 * edge_k).rgb;
+		}
+		col = mix(col, acc / 7.0, edge_k);
+		col *= 1.0 + vec3(0.04, 0.06, 0.12) * edge_k;
 	}
 	if (quality >= 1) {
 		// depth edges -> soft ink
@@ -78,7 +91,7 @@ void fragment() {
 		// aerial perspective: distant things soften toward the sky colour
 		col = mix(col, vec3(0.86, 0.84, 0.8), smoothstep(150.0, 600.0, dc) * 0.25 + haze * 0.35);
 		// paper grain and vignette
-		col += (hash(uv * VIEWPORT_SIZE + TIME) - 0.5) * grain;
+		col += (hash(floor(uv * VIEWPORT_SIZE)) - 0.5) * grain;   // paper grain stays put, no shimmer
 		vec2 c = uv - 0.5;
 		col *= 1.0 - dot(c, c) * vignette;
 	}

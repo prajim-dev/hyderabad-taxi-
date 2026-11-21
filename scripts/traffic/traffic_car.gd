@@ -96,6 +96,7 @@ func setup(road_net: RoadNet, k: String, start_id: int, rng: RandomNumberGenerat
 	var p := _lane_point()
 	var dir := _dir()
 	global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP), p + Vector3(0, 0.25, 0))
+	reset_physics_interpolation()
 
 
 func _dir() -> Vector3:
