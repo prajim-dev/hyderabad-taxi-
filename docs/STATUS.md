@@ -10,6 +10,7 @@ Done
 - Bystanders: people near a smash or a knocked-down pedestrian stop, turn and shout; the one who was knocked over complains out loud on getting up. Voices match the person (gender, age) and never talk over each other.
 - Animals: stray dogs (most districts) doze by the kerb and chase a passing taxi barking; goats graze in the old quarters. Cows moo, goats bleat, dogs bark now and then near the taxi; a bump makes them cry out and bolt; the horn scatters them. New synthesised bark, bleat and yelp.
 - Musical ambience: each district's background is a soft tanpura drone and a few notes of the local raga under quieter street sounds, in the same key as the place's street tune (12 s loops, made on the audio worker thread).
+- Pedestrians no longer walk into landmark walls and pillars on the footpath (the Charminar's legs and gateways): they never spawn inside one and turn back when one is a step ahead. The map audit caught 2 of 16 people inside a landmark in one CI run.
 - Checks: functional tests, whole-map audit (0 problems), vehicle bench, compile check and smoke run pass locally. Local perf runs are noisy here (main measures 8.0 ms on this machine today); CI is the reference.
 
 Next

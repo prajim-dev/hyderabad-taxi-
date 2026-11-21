@@ -146,6 +146,9 @@ func _spawn() -> void:
 		"color": _paint_color(def), "dizzy": null, "cooldown": 0.0,
 	}
 	pd.target = _kerb_end(pd)
+	if _blocked(pd.pos):
+		fig.queue_free()     # that bit of footpath is inside a landmark
+		return
 	fig.position = pd.pos
 	fig.reset_physics_interpolation()
 	peds.append(pd)
@@ -310,6 +313,17 @@ func _walk(pd: Dictionary, delta: float) -> void:
 		_next_leg(pd)
 		return
 	var dir := to_t.normalized()
+	# landmark walls and pillars stand on some footpaths (the Charminar's
+	# legs, gateways): look a step ahead now and then and turn back
+	pd.look_t = float(pd.get("look_t", 0.0)) - delta
+	if pd.look_t <= 0.0:
+		pd.look_t = 0.4
+		if _blocked(pd.pos + dir * 0.7):
+			var f: int = pd.from
+			pd.from = pd.to
+			pd.to = f
+			pd.target = _kerb_end(pd)
+			return
 	pd.pos += dir * step
 	fig.rotation.y = lerp_angle(fig.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 8.0))
 	pd.phase += step * 3.4 / float(pd.def.get("scale", 1.0))
@@ -348,6 +362,19 @@ func _next_leg(pd: Dictionary) -> void:
 			pd.t = rng.randf_range(1.0, 2.5)
 		else:
 			pd.state = "cross"
+
+
+## Is there a wall or pillar (not the ground) at chest height here?
+func _blocked(p: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = Vector3(p.x, 0.9, p.z)
+	q.collision_mask = 1
+	for hit in get_world_3d().direct_space_state.intersect_point(q, 4):
+		if not String(hit.collider.name).begins_with("Ground"):
+			return true
+	return false
 
 
 func _car_coming(p: Vector3) -> bool:
