@@ -350,6 +350,21 @@ func _ready() -> void:
 		sk.lay(Vector3(i * 0.5, 0, 0), Vector3(i * 0.5 + 0.5, 0, 0), 0.6)
 	check(sk.marks_laid == 500 and sk.multimesh.instance_count == SkidMarks.COUNT, "skid marks recycle a fixed ring")
 	sk.queue_free()
+	print("== road edges")
+	var fp_nodes := 0
+	var boulders := 0
+	for ch in city.get_children():
+		if ch.name.begins_with("Footpaths_"):
+			fp_nodes += 1
+		if ch.name.begins_with("Boulders_"):
+			boulders += 1
+	check(fp_nodes >= 10, "kerbs and footpaths line the streets (%d meshes)" % fp_nodes)
+	check(city.get_node_or_null("Driveways") != null and city.get_node_or_null("Outskirts") != null and boulders > 5, "driveways, boulders and the city edge are built")
+	var home_svc := city.nearest_service("home", Vector3.ZERO)
+	var hroad: Vector3 = home_svc.get("road", Vector3.ZERO)
+	var home_nid: int = city.net.nearest(hroad, 50.0)
+	check(home_nid >= 0 and city.net.points[home_nid].distance_to(hroad) < float(city.net.widths[home_nid]) * 0.5, "the taxi starts its day on the road beside home")
+	check(city._kerb_gap(home_svc.pos, -99, 2.0), "a driveway opens the kerb to the home pad")
 	print("== area music")
 	var tunes := {}
 	for dd in DataDB.districts:

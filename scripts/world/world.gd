@@ -262,7 +262,8 @@ func _spawn_player() -> void:
 	add_child(car)
 	car.setup(GameState.current_vehicle, GameState.parts_for(GameState.current_vehicle), true)
 	var home := city.nearest_service("home", Vector3.ZERO)
-	var pos: Vector3 = home.get("pos", Vector3.ZERO)
+	# start on the road beside home, facing along it, not out on the pad
+	var pos: Vector3 = home.get("road", home.get("pos", Vector3.ZERO))
 	var facing: Vector3 = home.get("facing", Vector3.FORWARD)
 	if GameState.position != Vector3.ZERO:
 		pos = GameState.position
