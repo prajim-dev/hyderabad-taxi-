@@ -1,6 +1,9 @@
 class_name StreetLife
 extends Node3D
-## Cows and hand carts, the slow traffic every Hyderabad driver knows.
+## Cows, goats, stray dogs and hand carts, the slow traffic every Hyderabad
+## driver knows. Animals call out now and then when you are near (moo, bleat,
+## bark). Street dogs doze by the kerb and chase a passing taxi, barking, for a
+## few seconds before giving up; a bump makes them yelp and bolt, unhurt.
 ## Cows stand or lie at the road edge, chew, swish their tails and now and
 ## then amble across the road; a honk sends them off at a trot. Fruit and
 ## vegetable carts are pushed along the left kerb by their vendors. Both are
@@ -15,6 +18,13 @@ signal commotion(at: Vector3)      # something loud happened here: bystanders re
 
 const COWS := 5
 const CARTS := 4
+const DOGS := 4
+const GOATS := 4
+const DOG_STYLES := ["heritage", "fort", "market", "colonial", "campus", "lakefront", "tech", "upscale", "railway"]
+const GOAT_STYLES := ["heritage", "fort", "market"]
+const DOG_COLORS := ["#c9a06a", "#a8743e", "#3a302a", "#e8e0d0", "#8a6a4a"]
+const GOAT_COLORS := ["#f1ede4", "#2e2826", "#8a5a3a", "#d8cfc0"]
+const CALLS := {"cow": ["moo", 9.0, 22.0], "goat": ["bleat", 6.0, 16.0], "dog": ["bark", 7.0, 18.0]}
 const NEAR := 70.0          # spawn at least this far away, out of your face
 const FAR := 170.0          # ...and within this
 const DROP := 230.0         # recycle beyond this
@@ -51,11 +61,16 @@ func _physics_process(delta: float) -> void:
 	if _check_t <= 0.0:
 		_check_t = 0.7
 		_recycle()
+	var cp := car.global_position
 	for a in animals:
-		if a.kind == "cow":
-			_cow_step(a, delta)
-		else:
-			_cart_step(a, delta)
+		match String(a.kind):
+			"cow", "goat":
+				_cow_step(a, delta)
+			"dog":
+				_dog_step(a, delta)
+			_:
+				_cart_step(a, delta)
+		_call(a, delta, cp)
 
 
 func _process(_delta: float) -> void:
@@ -84,6 +99,10 @@ func _recycle() -> void:
 		_spawn("cow")
 	if count("cart") < CARTS:
 		_spawn("cart")
+	if count("dog") < DOGS:
+		_spawn("dog")
+	if count("goat") < GOATS:
+		_spawn("goat")
 
 
 ## A road point in the right kind of district, far enough off.
@@ -106,7 +125,7 @@ func _spot(styles: Array) -> int:
 
 
 func _spawn(kind: String) -> void:
-	var id := _spot(COW_STYLES if kind == "cow" else CART_STYLES)
+	var id := _spot({"cow": COW_STYLES, "cart": CART_STYLES, "dog": DOG_STYLES, "goat": GOAT_STYLES}[kind])
 	if id < 0:
 		return
 	var nb: int = city.net.neighbours(id)[rng.randi() % city.net.neighbours(id).size()]
@@ -121,12 +140,19 @@ func _spawn(kind: String) -> void:
 	var info: Dictionary = city.net.road_info(a_pt)
 	var half: float = float(info.get("half_width", 5.0))
 	var a := {"kind": kind, "state": "idle", "t": rng.randf_range(2.0, 8.0), "dir": dir, "speed": 0.0, "from": id, "to": nb}
-	if kind == "cow":
+	a.call_t = rng.randf_range(2.0, 10.0)
+	if kind != "cart":
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
-		var pos := a_pt + left * side * maxf(1.0, half - 1.1)
+		var pos := a_pt + left * side * maxf(1.0, half - (1.1 if kind == "cow" else 0.6))
 		if city.in_building(pos, 1.2):
 			return
-		a.body = _make_cow(rng)
+		match kind:
+			"cow":
+				a.body = _make_cow(rng)
+			"goat":
+				a.body = _make_goat(rng)
+			_:
+				a.body = _make_dog(rng)
 		a.side = side
 		a.state = "lie" if rng.randf() < 0.35 else "idle"
 		# place before entering the tree: moving a body into place afterwards
@@ -246,10 +272,63 @@ func _cart_step(a: Dictionary, delta: float) -> void:
 func on_horn(from: Vector3) -> int:
 	var moved := 0
 	for a in animals:
-		if a.kind == "cow" and a.body.global_position.distance_to(from) < 28.0 and a.state != "walk":
-			_cow_cross(a, 1.6, from)
+		if a.kind in ["cow", "goat", "dog"] and a.body.global_position.distance_to(from) < 28.0 and a.state != "walk":
+			_cow_cross(a, {"cow": 1.6, "goat": 2.2, "dog": 4.0}[a.kind], from)
 			moved += 1
 	return moved
+
+
+## Animals call out now and then while the taxi is close enough to hear.
+func _call(a: Dictionary, delta: float, cp: Vector3) -> void:
+	if not CALLS.has(a.kind):
+		return
+	a.call_t = float(a.get("call_t", 5.0)) - delta
+	if a.call_t > 0.0:
+		return
+	var c: Array = CALLS[a.kind]
+	a.call_t = rng.randf_range(c[1], c[2])
+	if a.body.global_position.distance_to(cp) < 45.0 and Audio.is_cached(c[0]):
+		Audio.play_at(c[0], a.body, -8.0, rng.randf_range(0.9, 1.1))
+
+
+## A street dog: dozes or sits by the kerb; a taxi going past wakes it and it
+## gives chase, barking, for a few seconds, then trots back.
+func _dog_step(a: Dictionary, delta: float) -> void:
+	var b: Node3D = a.body
+	var cp := car.global_position
+	match String(a.state):
+		"chase":
+			a.t -= delta
+			var to := cp - b.global_position
+			to.y = 0
+			if a.t <= 0.0 or to.length() > 30.0:
+				a.state = "idle"
+				a.t = rng.randf_range(10.0, 20.0)
+				a.cool = 25.0
+				return
+			if to.length() > 4.0:
+				var step := to.normalized() * minf(7.5, to.length()) * delta
+				if not city.in_building(b.global_position + step * 6.0, 0.4):
+					b.global_position += step
+				b.look_at(b.global_position + to.normalized(), Vector3.UP)
+			a.speed = 7.0
+			a.bark_t = float(a.get("bark_t", 0.0)) - delta
+			if a.bark_t <= 0.0:
+				a.bark_t = rng.randf_range(0.6, 1.3)
+				if Audio.is_cached("bark"):
+					Audio.play_at("bark", b, -6.0, rng.randf_range(0.95, 1.15))
+		"walk":
+			_cow_step(a, delta)
+		_:
+			a.speed = 0.0
+			a.cool = maxf(0.0, float(a.get("cool", 0.0)) - delta)
+			var off := b.global_position - cp
+			off.y = 0
+			if a.cool <= 0.0 and off.length() < 14.0 and car.speed_kmh > 15.0 and rng.randf() < 2.4 * delta:
+				a.state = "chase"
+				a.t = rng.randf_range(3.0, 5.5)
+			else:
+				_cow_step(a, delta)
 
 
 ## The taxi hit one of us (wired from the car's crash signal).
@@ -258,9 +337,10 @@ func on_hit(body: Node, kmh: float) -> void:
 		if a.body != body:
 			continue
 		var at: Vector3 = a.body.global_position
-		if a.kind == "cow":
-			Audio.play_at("moo", a.body, -6.0, rng.randf_range(0.9, 1.05))
-			_cow_cross(a, 1.4, car.global_position)
+		if a.kind in ["cow", "goat", "dog"]:
+			var cry: String = {"cow": "moo", "goat": "bleat", "dog": "yelp"}[a.kind]
+			Audio.play_at(cry, a.body, -6.0, rng.randf_range(0.9, 1.08))
+			_cow_cross(a, {"cow": 1.4, "goat": 2.4, "dog": 5.0}[a.kind], car.global_position)
 		elif kmh >= CART_BREAK_KMH and a.state != "wrecked":
 			_wreck(a, kmh)
 		elif a.state != "wrecked":
@@ -416,18 +496,22 @@ func _animate(a: Dictionary, t: float) -> void:
 	var legs: Array = b.get_meta("legs", [])
 	var moving: bool = a.state in ["walk", "push"]
 	var ph := t * (5.0 if a.get("speed", 0.0) > 1.2 else 3.2) + float(b.get_instance_id() % 97)
-	if a.kind == "cow":
+	if a.kind in ["cow", "goat", "dog"]:
 		var body: Node3D = b.get_node("Body")
 		var lie: bool = a.state == "lie"
-		body.position.y = lerpf(body.position.y, 0.0 if not lie else -0.55, 0.05)
+		var drop: float = {"cow": -0.55, "goat": -0.3, "dog": -0.22}[a.kind]
+		body.position.y = lerpf(body.position.y, 0.0 if not lie else drop, 0.05)
+		if a.kind == "dog" and a.state == "chase":
+			moving = true
+			ph = t * 11.0
 		for i in legs.size():
 			var leg: Node3D = legs[i]
 			leg.rotation.x = sin(ph + (PI if i % 2 == 0 else 0.0) + (PI * 0.5 if i >= 2 else 0.0)) * 0.45 if moving else 0.0
-			leg.visible = not lie or body.position.y > -0.3
+			leg.visible = not lie or body.position.y > drop * 0.55
 		var head: Node3D = b.get_node("Body/Head")
 		head.rotation.x = 0.0 if moving else 0.25 + sin(t * 1.3 + ph) * 0.08   # grazing, chewing
 		var tail: Node3D = b.get_node("Body/Tail")
-		tail.rotation.z = sin(t * 2.3 + ph) * 0.35
+		tail.rotation.z = sin(t * (9.0 if a.kind == "dog" else 2.3) + ph) * 0.35
 	else:
 		var vendor: Node3D = b.get_node_or_null("Vendor")
 		if vendor and a.state != "wrecked":
@@ -486,6 +570,74 @@ static func _make_cow(r: RandomNumberGenerator) -> AnimatableBody3D:
 			Paint.part(leg, Paint.cyl(0.07, 0.07, 0.08, 6), dark, Vector3(0, -0.72, 0))
 			legs.append(leg)
 	b.set_meta("legs", legs)
+	return b
+
+
+## A four-legged animal built like the cow: Body, Body/Head, Body/Tail, legs.
+static func _quad(name: String, size: Vector3, hide: Material, leg_h: float, leg_r: float, coll: Vector3) -> AnimatableBody3D:
+	var b := AnimatableBody3D.new()
+	b.name = name
+	b.sync_to_physics = false
+	b.collision_layer = 2
+	b.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = coll
+	cs.shape = box
+	cs.position = Vector3(0, coll.y * 0.5 + 0.05, 0)
+	b.add_child(cs)
+	var body := Node3D.new()
+	body.name = "Body"
+	b.add_child(body)
+	Paint.part(body, Paint.box(size), hide, Vector3(0, leg_h + size.y * 0.5, 0))
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0, leg_h + size.y * 0.9, -size.z * 0.55)
+	body.add_child(head)
+	var tail := Node3D.new()
+	tail.name = "Tail"
+	tail.position = Vector3(0, leg_h + size.y * 0.8, size.z * 0.5)
+	body.add_child(tail)
+	var legs := []
+	for z in [-size.z * 0.36, size.z * 0.36]:
+		for sd in [-1, 1]:
+			var leg := Node3D.new()
+			leg.position = Vector3(sd * size.x * 0.32, leg_h, z)
+			body.add_child(leg)
+			Paint.part(leg, Paint.cyl(leg_r, leg_r * 0.85, leg_h, 6), hide, Vector3(0, -leg_h * 0.5, 0))
+			legs.append(leg)
+	b.set_meta("legs", legs)
+	return b
+
+
+static func _make_dog(r: RandomNumberGenerator) -> AnimatableBody3D:
+	var hide := Paint.gouache(Color(DOG_COLORS[r.randi() % DOG_COLORS.size()]), 0.15)
+	var dark := Paint.gouache(Color("#2a2220"), 0.2)
+	var b := _quad("Dog", Vector3(0.26, 0.26, 0.7), hide, 0.34, 0.035, Vector3(0.35, 0.6, 0.8))
+	var head: Node3D = b.get_node("Body/Head")
+	Paint.part(head, Paint.box(Vector3(0.2, 0.2, 0.24)), hide, Vector3(0, 0.02, -0.06))
+	Paint.part(head, Paint.box(Vector3(0.12, 0.1, 0.14)), hide, Vector3(0, -0.04, -0.24))
+	Paint.part(head, Paint.box(Vector3(0.05, 0.04, 0.03)), dark, Vector3(0, -0.01, -0.32))
+	for sd in [-1, 1]:
+		Paint.part(head, Paint.prism(Vector3(0.07, 0.1, 0.03)), hide, Vector3(sd * 0.07, 0.15, -0.02))
+	var tail: Node3D = b.get_node("Body/Tail")
+	Paint.part(tail, Paint.cyl(0.02, 0.03, 0.3, 5), hide, Vector3(0, 0.1, 0.08), Vector3(-0.7, 0, 0))
+	return b
+
+
+static func _make_goat(r: RandomNumberGenerator) -> AnimatableBody3D:
+	var hide := Paint.gouache(Color(GOAT_COLORS[r.randi() % GOAT_COLORS.size()]), 0.12)
+	var dark := Paint.gouache(Color("#2a2420"), 0.2)
+	var horn := Paint.gouache(Color("#8a7a62"), 0.3)
+	var b := _quad("Goat", Vector3(0.32, 0.34, 0.8), hide, 0.42, 0.035, Vector3(0.4, 0.8, 0.95))
+	var head: Node3D = b.get_node("Body/Head")
+	Paint.part(head, Paint.box(Vector3(0.16, 0.2, 0.28)), hide, Vector3(0, 0.06, -0.1))
+	Paint.part(head, Paint.box(Vector3(0.05, 0.12, 0.05)), dark, Vector3(0, -0.1, -0.2))
+	for sd in [-1, 1]:
+		Paint.part(head, Paint.cyl(0.01, 0.025, 0.16, 5), horn, Vector3(sd * 0.05, 0.22, -0.02), Vector3(0.6, 0, 0))
+		Paint.part(head, Paint.box(Vector3(0.14, 0.04, 0.06)), hide, Vector3(sd * 0.13, 0.08, -0.04))
+	var tail: Node3D = b.get_node("Body/Tail")
+	Paint.part(tail, Paint.box(Vector3(0.05, 0.12, 0.04)), hide, Vector3(0, 0.04, 0.02))
 	return b
 
 

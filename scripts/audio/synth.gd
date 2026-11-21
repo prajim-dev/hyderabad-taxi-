@@ -192,6 +192,12 @@ static func make(name: String) -> AudioStreamWAV:
 			return _thunder(rng)
 		"moo":
 			return _moo()
+		"bark":
+			return _bark(rng)
+		"bleat":
+			return _bleat()
+		"yelp":
+			return _yelp()
 	return _tone([440.0], 0.2, 0.01, 0.1, 0.5)
 
 
@@ -583,6 +589,47 @@ static func _moo() -> AudioStreamWAV:
 		var open := clampf(t / 0.35, 0.0, 1.0)   # "mm" opens into "oo"
 		a[i] = v * (0.4 + 0.6 * open) * _env(t, 0.12, 0.7) * (1.0 - smoothstep(1.1, 1.4, t))
 	return _wav(_normalise(_lowpass(a, 900.0), 0.6))
+
+
+## Two quick barks from a street dog: a voiced burst with a noisy edge.
+static func _bark(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var a := _buf(0.75)
+	var ph := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var tb := t if t < 0.3 else t - 0.36
+		if tb < 0.0 or tb > 0.22:
+			continue
+		var f := 420.0 + 260.0 * sin(clampf(tb / 0.18, 0.0, 1.0) * PI) - tb * 600.0
+		ph += TAU * f / RATE
+		var v := sin(ph) * 0.55 + sin(ph * 2.0) * 0.3 + sin(ph * 3.0) * 0.15 + rng.randf_range(-1, 1) * 0.22
+		a[i] = v * _env(tb, 0.012, 0.13)
+	return _wav(_normalise(_bandpass(a, 900.0, 0.7), 0.6))
+
+
+## A goat's wavering "maa-aa".
+static func _bleat() -> AudioStreamWAV:
+	var a := _buf(0.9)
+	var ph := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var f := 330.0 + 30.0 * sin(TAU * 11.0 * t) - t * 40.0     # the bleat's tremble
+		ph += TAU * f / RATE
+		var v := sin(ph) * 0.5 + sin(ph * 2.0) * 0.35 + sin(ph * 3.0) * 0.22 + sin(ph * 5.0) * 0.1
+		a[i] = v * _env(t, 0.05, 0.55) * (1.0 - smoothstep(0.75, 0.9, t))
+	return _wav(_normalise(_lowpass(a, 2200.0), 0.55))
+
+
+## A startled dog's yelp: a short high falling cry.
+static func _yelp() -> AudioStreamWAV:
+	var a := _buf(0.45)
+	var ph := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var f := 1100.0 - t * 1400.0
+		ph += TAU * f / RATE
+		a[i] = (sin(ph) * 0.6 + sin(ph * 2.0) * 0.25) * _env(t, 0.01, 0.25)
+	return _wav(_normalise(_lowpass(a, 2600.0), 0.5))
 
 
 static func _splash(rng: RandomNumberGenerator, dur: float, centre: float) -> AudioStreamWAV:

@@ -33,7 +33,7 @@ func _ready() -> void:
 	# a cow and a hand cart on an Old City street
 	for i in 30:
 		world.life._recycle()
-	for kind in ["cow", "cart"]:
+	for kind in ["cow", "cart", "dog", "goat"]:
 		var an: Array = world.life.animals.filter(func(x): return x.kind == kind)
 		if an.is_empty():
 			continue

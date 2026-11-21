@@ -669,6 +669,20 @@ func _ready() -> void:
 		life._physics_process(1.0 / 60.0)
 	check(cart.body.global_position.distance_to(c0) > 0.5, "the vendor pushes on after a bump")
 	check(Audio.stream("moo") is AudioStreamWAV, "cows moo")
+	check(life.count("dog") > 0 and life.count("goat") > 0, "stray dogs and goats roam the Old City (%d dogs, %d goats)" % [life.count("dog"), life.count("goat")])
+	for snd in ["bark", "bleat", "yelp"]:
+		check(Audio.stream(snd) is AudioStreamWAV, "animal sound: " + snd)
+	var dog: Dictionary = life.animals.filter(func(x): return x.kind == "dog")[0]
+	dog.state = "idle"
+	dog.cool = 0.0
+	dog.body.global_position = lcar.global_position + Vector3(6, 0, 0)
+	lcar.speed_kmh = 30.0
+	for i in 120:
+		life._dog_step(dog, 1.0 / 60.0)
+		if dog.state == "chase":
+			break
+	check(dog.state == "chase", "a street dog chases a passing taxi")
+	lcar.speed_kmh = 0.0
 	# a hard hit smashes the cart: loose pieces fly, the vendor goes down,
 	# gets up angry, the taxi pays and bystanders are told
 	var carts2: Array = life.animals.filter(func(x): return x.kind == "cart")
