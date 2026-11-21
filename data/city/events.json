@@ -13,7 +13,7 @@
 			"length": 240,
 			"crowd": 16,
 			"alert": "Ganesh procession in {district}. Traffic is crawling; the GPS will take you around it.",
-			"shouts": ["Ganpati Bappa Morya!", "Mangal Murti Morya!", "Arre, slowly anna, Bappa is passing!", "Abbe, horn mat bajao, miya!"],
+			"shouts": ["Ganpati Bappa Morya!", "Mangal Murti Morya!", "Arre, slowly anna, Bappa is passing!", "Boss, stop honking, yaar! It's Bappa's day!"],
 			"angry": ["Oye! Can't you see the procession?", "Arre, are you mad? People are dancing here!", "Slow down, bhai, have some sense!"],
 			"bless": {"text": "Someone passes a laddu through the window. Energy +10.", "energy": 10, "rep": 2},
 			"outfits": [["#f2a630", "#e8513a", "#f4f1ea", "#f2c230"], ["#f4f1ea", "#26232e", "#2c2f3a"]]
@@ -44,7 +44,7 @@
 			"length": 180,
 			"crowd": 14,
 			"alert": "A wedding baraat is dancing down the road in {district}. The GPS will route you around it.",
-			"shouts": ["Dulha aa gaya!", "Arre, nacho, nacho!", "Mubarak ho, mubarak!", "Ek aur gaana, band master!"],
+			"shouts": ["The dulha is here! Make some noise!", "Come on, everybody dance! Full josh!", "Congratulations, bhai! Shaadi mubarak!", "One more song, band master! Full volume!"],
 			"angry": ["Arre miya, it's a wedding! Wait two minutes!", "Oye taxi, don't spoil the baraat!", "Uncle, look, this fellow almost hit the band!"],
 			"bless": {"text": "The groom's uncle tips you ₹100 for waiting so nicely.", "cash": 100, "rep": 1},
 			"outfits": [["#c9408f", "#f2c230", "#3e6fc4", "#e8513a", "#f4f1ea"], ["#26232e", "#f4f1ea", "#8a2f2f"]]

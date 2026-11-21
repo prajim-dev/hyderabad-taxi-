@@ -7,6 +7,7 @@ class_name Voice
 
 static var _list := []
 static var _scanned := false
+const QUALITY_HINTS := ["natural", "neural", "enhanced", "premium", "wavenet", "studio"]
 
 # Voice names that tell their gender on common devices (Windows, Android, macOS).
 const FEMALE_HINTS := ["female", "heera", "kalpana", "zira", "hazel", "susan", "veena", "lekha", "neerja", "swara", "aditi", "raveena", "samantha", "karen", "tessa", "-ena-", "-enc-", "-end-"]
@@ -22,19 +23,21 @@ static func available() -> bool:
 static func profile(female: bool, age: int, mood_rate := 1.0, seed := 0) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed
+	# small nudges only: big pitch and speed shifts are what make a device
+	# voice sound robotic, so people differ by voice first and tone second
 	var pitch := 1.0
-	var rate := 1.0
+	var rate := 0.96
 	if age < 25:
-		pitch += 0.06
-		rate += 0.06
+		pitch += 0.03
+		rate += 0.04
 	elif age >= 60:
-		pitch -= 0.08
-		rate -= 0.14
-	elif age >= 45:
 		pitch -= 0.04
-		rate -= 0.05
-	pitch += r.randf_range(-0.04, 0.04)
-	return {"female": female, "age": age, "pitch": pitch, "rate": clampf(rate * mood_rate, 0.7, 1.4)}
+		rate -= 0.08
+	elif age >= 45:
+		pitch -= 0.02
+		rate -= 0.03
+	pitch += r.randf_range(-0.02, 0.02)
+	return {"female": female, "age": age, "pitch": pitch, "rate": clampf(rate * mood_rate, 0.82, 1.15)}
 
 
 ## The voices worth using, best first: Indian English, then Hindi, then any English.
@@ -45,17 +48,29 @@ static func _voices() -> Array:
 	if not available():
 		return _list
 	var all: Array = DisplayServer.tts_get_voices()
+	# Indian English reads Hinglish best; within a language the neural or
+	# "natural" voices (Windows Natural, Android enhanced) sound most human
 	var rank := func(v: Dictionary) -> int:
 		var lang := String(v.get("language", "")).to_lower().replace("_", "-")
+		var base := 9
 		if lang.begins_with("en-in"):
-			return 0
-		if lang.begins_with("hi"):
-			return 2
-		if lang.begins_with("en"):
-			return 1 if lang.begins_with("en-gb") else 3
-		return 9
+			base = 0
+		elif lang.begins_with("en-gb"):
+			base = 1
+		elif lang.begins_with("hi"):
+			base = 2
+		elif lang.begins_with("en"):
+			base = 3
+		if base == 9:
+			return 99
+		var n := (String(v.get("name", "")) + " " + String(v.get("id", ""))).to_lower()
+		var q := 0
+		for h in QUALITY_HINTS:
+			if h in n:
+				q = -1
+		return base * 10 + 5 + q
 	for v in all:
-		if rank.call(v) < 9:
+		if rank.call(v) < 99:
 			_list.append(v)
 	_list.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
 	return _list
@@ -94,7 +109,7 @@ static func pick(p: Dictionary) -> Dictionary:
 static func pitch_for(p: Dictionary, matched: bool) -> float:
 	var base: float = p.pitch
 	if not matched:
-		base *= 1.18 if p.female else 0.88
+		base *= 1.12 if p.female else 0.92
 	return clampf(base, 0.5, 2.0)
 
 
@@ -104,8 +119,32 @@ static func speak(text: String, p: Dictionary, volume := 62) -> void:
 	var v := pick(p)
 	if v.is_empty():
 		return
-	var clean := text.replace("||", " ").replace("(", "").replace(")", "").replace("“", "").replace("”", "")
-	DisplayServer.tts_speak(clean, v.id, volume, pitch_for(p, v.matched), float(p.rate), 0, true)
+	DisplayServer.tts_speak(speakable(text), v.id, volume, pitch_for(p, v.matched), float(p.rate), 0, true)
+
+
+## Text as a person would say it: rupees and units spelled out, initialisms
+## spaced so they're read letter by letter, ellipses as pauses, no symbols.
+static func speakable(text: String) -> String:
+	var t := text.replace("||", ", ").replace("(", "").replace(")", "").replace("“", "").replace("”", "").replace("\"", "")
+	t = t.replace("…", ", ").replace("...", ", ").replace(" · ", ", ").replace("—", ", ").replace(" - ", ", ")
+	var re := RegEx.new()
+	re.compile("₹\\s?([0-9][0-9,]*)")
+	t = re.sub(t, "$1 rupees", true)
+	t = t.replace("km/h", "kilometres an hour").replace("e-challan", "e challan")
+	for ab in ["UPI", "RC", "GPS", "SI", "VIP", "IT", "TS"]:
+		var w := RegEx.new()
+		w.compile("\\b" + ab + "\\b")
+		var spaced := ""
+		for ch in ab:
+			spaced += ch + " "
+		t = w.sub(t, spaced.strip_edges(), true)
+	var gaps := RegEx.new()
+	gaps.compile(" +")
+	t = gaps.sub(t.replace(" ,", ","), " ", true)
+	var bang := RegEx.new()
+	bang.compile("([!?]){2,}")
+	t = bang.sub(t, "$1", true)
+	return t.strip_edges()
 
 
 ## Sameer, the driver: a calm man of thirty.

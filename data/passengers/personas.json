@@ -410,15 +410,15 @@
     "age": 48,
     "manner": "Old Hyderabadi, unhurried, dry humour",
     "start": [
-     "Arre, kaiku itna bhaag rein miyan? Ruko!",
-     "Taxi wale! Side mein lagao. Abhi ke abhi!"
+     "Arre miyan, where are you running off to? Pull over!",
+     "Hey taxi! Pull over to the side. Right now!"
     ],
     "caught": [
-     "Hau, bas. Licence, RC, sab nikaalo. Challan banta hai.",
-     "Itna drama kaiku? Seedha ruk jaate toh chhota challan."
+     "Okay, enough. Licence, RC, everything out. That's a challan, boss.",
+     "Why all this drama? If you'd just stopped, it'd be a small fine."
     ],
     "lost": [
-     "Chhodo. Kal milta hai woh. Chai peeteyn."
+     "Forget it. We'll catch him tomorrow. Let's go have chai."
     ]
    },
    {
@@ -444,15 +444,15 @@
     "age": 54,
     "manner": "Tired, wants his chai, not a chase",
     "start": [
-     "Ayyo, malli chase aa? Oye, aapu!",
+     "Ayyo, chase again? Oye, stop, stop!",
      "Stop, stop! My knees can't do this again."
     ],
     "caught": [
-     "Thank God. Fine kattandi, and let me finish my chai.",
+     "Thank God. Pay the fine, anna, and let me finish my chai.",
      "Next time just stop, okay? Saves both of us the trouble."
     ],
     "lost": [
-     "Poni. Too old for this."
+     "Let him go. I'm too old for this."
     ]
    },
    {

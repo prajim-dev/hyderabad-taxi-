@@ -33,11 +33,11 @@ const CART_STYLES := ["heritage", "fort", "market", "colonial", "lakefront"]
 const COW_COLORS := ["#f1ede4", "#e4ddd0", "#cfc6b6", "#8a7a6a", "#5a4a40"]
 const FRUIT := ["#e8513a", "#f2c230", "#ff9a3c", "#4f9d4a", "#c9408f", "#7a3a2a"]
 const CART_BREAK_KMH := 18.0   # at or above this the cart is smashed
-const WRECK_SHOUTS := ["My whole cart! Who will pay for this?", "Arre baap re, my livelihood!", "Rukko! Stop! You'll pay for every mango!",
-	"Ya Allah, the whole cart is gone!", "Police ko bulao! Somebody call the police!", "Twenty years I pushed this cart, and you...!"]
+const WRECK_SHOUTS := ["My whole cart! Who will pay for this?", "Arre baap re, my livelihood!", "Stop! Hey, stop! You're paying for every single mango!",
+	"Ya Allah, the whole cart is gone!", "Somebody call the police! Get his number!", "Twenty years I pushed this cart, and you...!"]
 const DEBRIS_LIFE := 12.0
-const CART_SHOUTS := ["Arre, my tomatoes!", "Andha hai kya? The whole road is yours?", "Slowly, anna! Mangoes are not free!",
-	"Kya kar rahe ho? These are fresh bananas!", "Abbe, side se jao na!"]
+const CART_SHOUTS := ["Arre, my tomatoes!", "Are you blind, boss? You own the whole road or what?", "Slowly, anna! Mangoes are not free!",
+	"What are you doing? These are fresh bananas, yaar!", "Abbe, go round, na! There's space!"]
 
 var city: CityBuilder
 var car: Vehicle

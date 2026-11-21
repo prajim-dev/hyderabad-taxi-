@@ -593,6 +593,7 @@ func _ready() -> void:
 	var old := Voice.profile(true, 70)
 	check(young.pitch > old.pitch and young.rate > old.rate, "older voices are lower and slower")
 	check(Voice.pitch_for(Voice.profile(true, 30), false) > Voice.pitch_for(Voice.profile(false, 30), false), "women and men differ even with one device voice")
+	check(Voice.speakable("Pay ₹500 by UPI... now!!") == "Pay 500 rupees by U P I, now!", "speech spells out rupees and initialisms (%s)" % Voice.speakable("Pay ₹500 by UPI... now!!"))
 	for o in DataDB.personas.police.officers:
 		check(not o.start.is_empty() and not o.caught.is_empty() and not o.lost.is_empty(), "officer %s has lines for chase, bust and escape" % o.name)
 	# monsoon: showers wet the roads, cut grip and dry out slowly

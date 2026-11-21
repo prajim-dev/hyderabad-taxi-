@@ -36,7 +36,7 @@
    "shout": [
     "Arre! I'm late enough already!",
     "Watch it, I have a client call!",
-    "Bhai, zebra crossing hai!"
+    "Bro, that's a zebra crossing! Hello?"
    ]
   },
   "student": {
@@ -70,7 +70,7 @@
    "shout": [
     "Bro, chill!",
     "Exams are scary, you're scarier!",
-    "Arey, Ola wala bhi itna fast nahi chalata!"
+    "Arey, even app cabs don't drive this crazy!"
    ]
   },
   "vendor": {
@@ -100,7 +100,7 @@
    },
    "shout": [
     "My mangoes! Arre, my mangoes!",
-    "Kya hai, andha hai kya?",
+    "What, you can't see? Open your eyes, boss!",
     "Slowly! Tomatoes are forty rupees a kilo!"
    ]
   },
@@ -127,7 +127,7 @@
     "default": 0.5
    },
    "shout": [
-    "Ya Allah, dekh ke!",
+    "Ya Allah! Watch where you're going!",
     "Laad Bazaar is that way, not under your wheels!",
     "Tauba tauba, these taxi drivers!"
    ]
@@ -160,7 +160,7 @@
    },
    "shout": [
     "Oye! Arre baap re!",
-    "Dhyan se, bhai!",
+    "Careful, bhai! Not a racetrack!",
     "I carry cement all day, don't flatten me now!"
    ]
   },
@@ -261,7 +261,7 @@
     "default": 1.2
    },
    "shout": [
-    "Aiyo! Kya kar rahe ho?",
+    "Aiyo! What are you doing, anna?",
     "I'm calling your owner!",
     "Look where you drive!"
    ]
@@ -371,7 +371,7 @@
    },
    "shout": [
     "Miyan, aahista! Slowly!",
-    "Tameez se chalao, bhai!",
+    "Drive with some manners, young man!",
     "In my day taxis honked first!"
    ]
   },
@@ -402,7 +402,7 @@
     "default": 1.0
    },
    "shout": [
-    "Chai spill ho jaati, bhai!",
+    "Bhai, my whole tray of chai almost went flying!",
     "Careful! Ten cutting chais here!",
     "Anna, I'll charge you for the glass!"
    ]

@@ -35,7 +35,7 @@ const VOICES := {"burqa_shopper": [true, 35], "sari_woman": [true, 46], "salwar_
 	"office_goer": [false, 34], "labourer": [false, 40], "vendor": [false, 45], "tourist": [true, 30]}
 # what bystanders say when something happens in front of them
 const WITNESS := ["Arre! Did you see that?", "Somebody stop that taxi!", "Oho, what a mess!", "Call the police, yaar!",
-	"Bhai, are you okay?", "Kya driving hai! Unbelievable!", "Someone get his number plate!"]
+	"Bhai, are you okay?", "What driving, yaar! Unbelievable!", "Someone get his number plate!"]
 static var _last_voice := -10.0
 
 
