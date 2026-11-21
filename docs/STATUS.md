@@ -2,7 +2,25 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
-## Phase 1: safety, realism and a living city (branch `phase1/safety-realism`, in progress)
+## Phase 1b: looks, sound and clearer roads (branch `phase1b/skins-realism`, 2026-11-21)
+Done
+- Intro: the real Q Dynamics logo on a paper-white studio card.
+- Road edges: striped kerbs (black-and-yellow in the Old City and at Golconda, black-and-white in the cantonment) and paved footpaths along every street and arterial, opening at junctions and driveways. Each service pad has a paved driveway. Open ground is dry scrub with granite boulders, and a rock ridge with a wall past the ORR marks the city's edge.
+- Start: home moved inside the Old City; the taxi starts on the road beside it, facing along the street.
+- Mouse look: fixed on touchscreen laptops (the mouse was never captured there), read before the HUD can swallow it, works with the right button held, about 20% gentler and smoothed.
+- City life: pigeons wheeling over landmarks, kites over the rooftops, bunting across bazaar lanes, swaying trees and sunlit dust, all animated on the GPU.
+- Skins: 8 more paints (14 in all), a livery shop with 6 decal sets (checks, stripes, flames, kites, Nizami gold, hazard bands), yellow commercial number plates.
+- Traffic: SUVs, vans, pickups and motorbikes with riders; varied bus and truck paint. People: salwar kameez, sherwani, chai boy and techie outfits (13 kinds).
+- Sound: synthesised engines (petrol car, two-stroke auto, diesel, motorbike) with low and high layers pitched by rpm; the nearest six traffic vehicles run theirs. Tyre squeal, road roar, crash sounds layered by impact.
+- Music: police chases, rush mode, night and the open road get their own tunes; otherwise each place keeps its street tune.
+- Realism: painted sky with clouds, sun halo and stars; building grime, lit ledges and street-level shade; worn road lanes, patches and oil drips; clear-coat sheen on car paint.
+- Directions: the objective line always names where the GPS leads; district blurbs only on a first visit; at most three toasts; the tip card sits under the place banner, and the passenger tip only shows when the arrows lead to a passenger.
+
+Next
+- Prajim tests against the "Phase 1b" checklist in docs/TESTING.md.
+- Still open in PLAN: monsoon, festivals, baraats, VIP convoys, hand carts and cows, painted portraits, the OSM Old City slice.
+
+## Phase 1: safety, realism and a living city (branch `phase1/safety-realism`, merged in PR 4)
 Done
 - Ride safety scores speeding, harsh driving, lane discipline, crashes and pedestrian hits; it sets fare, tip and driver rating.
 - Physics: power-limited engine, drag, tyre rolling resistance, engine braking, mod-set top speed (bench: 130–178 km/h, 0–100 in 5.5–10 s).
