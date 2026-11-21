@@ -26,10 +26,20 @@ const KINDS := {
 	"auto": {"body": "auto", "mass": 380.0, "speed": 9.0, "weight": 0.45, "colors": {"body": "#3d8b3d", "top": "#f2c230", "trim": "#1d1a24"}, "r": 0.24},
 	"hatch": {"body": "hatch", "mass": 950.0, "speed": 12.0, "weight": 0.9, "colors": {}, "r": 0.3},
 	"sedan": {"body": "sedan", "mass": 1200.0, "speed": 13.0, "weight": 1.0, "colors": {}, "r": 0.33},
+	"suv": {"body": "suv", "mass": 1700.0, "speed": 13.0, "weight": 1.2, "colors": {}, "r": 0.36},
+	"van": {"body": "van", "mass": 1100.0, "speed": 11.0, "weight": 1.0, "colors": {}, "r": 0.28},
+	"pickup": {"body": "pickup", "mass": 1300.0, "speed": 10.0, "weight": 1.1, "colors": {}, "r": 0.3},
+	"bike": {"body": "bike", "mass": 220.0, "speed": 12.5, "weight": 0.3, "colors": {}, "r": 0.3},
 	"bus": {"body": "bus", "mass": 9000.0, "speed": 9.5, "weight": 2.2, "colors": {"body": "#c4473e", "top": "#f1e3c6", "trim": "#dedad0"}, "r": 0.5},
 	"truck": {"body": "truck", "mass": 7000.0, "speed": 8.5, "weight": 2.0, "colors": {"body": "#e07a2e", "top": "#2f6fa0", "trim": "#dedad0"}, "r": 0.5},
 }
-const CAR_COLORS := ["#f4f1ea", "#9aa3ad", "#26232e", "#8a2f2f", "#2f4f7a", "#c9c2b0", "#5a6b4a", "#b3542f"]
+const CAR_COLORS := ["#f4f1ea", "#9aa3ad", "#26232e", "#8a2f2f", "#2f4f7a", "#c9c2b0", "#5a6b4a", "#b3542f", "#c3c6cb", "#6e1f2a", "#e8e2d4", "#3e6fc4", "#7d7a78"]
+const SHIRTS := ["#e8513a", "#3e6fc4", "#f4f1ea", "#4f9d4a", "#f2c230", "#9fb7d0", "#26232e", "#c9408f"]
+const HELMETS := ["#26232e", "#e8513a", "#f4f1ea", "#3e6fc4", "#f2c230"]
+const PICKUP_TARPS := ["#2f6fa0", "#3a7a3a", "#c4473e", "#f2c230"]
+## Bus liveries (city red and cream, metro green, airport blue) and truck paint.
+const BUS_LIVERIES := [{"body": "#c4473e", "top": "#f1e3c6"}, {"body": "#3a8a5a", "top": "#f1e3c6"}, {"body": "#2f6fa0", "top": "#f4f1ea"}]
+const TRUCK_PAINT := [{"body": "#e07a2e", "top": "#2f6fa0"}, {"body": "#f2c230", "top": "#c4473e"}, {"body": "#3a7a3a", "top": "#e9d8a6"}, {"body": "#c9408f", "top": "#2f6fa0"}]
 
 
 func setup(road_net: RoadNet, k: String, start_id: int, rng: RandomNumberGenerator) -> void:
@@ -40,10 +50,20 @@ func setup(road_net: RoadNet, k: String, start_id: int, rng: RandomNumberGenerat
 	if colors.is_empty():
 		var c: String = CAR_COLORS[rng.randi() % CAR_COLORS.size()]
 		colors = {"body": c, "top": c, "trim": "#cfcfcf"}
+		if k == "bike":
+			colors = {"body": c, "top": SHIRTS[rng.randi() % SHIRTS.size()], "trim": HELMETS[rng.randi() % HELMETS.size()]}
+		elif k == "pickup":
+			colors = {"body": c, "top": PICKUP_TARPS[rng.randi() % PICKUP_TARPS.size()], "trim": "#7d7a78"}
+	if k == "bus":
+		colors = BUS_LIVERIES[rng.randi() % BUS_LIVERIES.size()].duplicate()
+		colors["trim"] = "#dedad0"
+	elif k == "truck":
+		colors = TRUCK_PAINT[rng.randi() % TRUCK_PAINT.size()].duplicate()
+		colors["trim"] = "#dedad0"
 	mass = info.mass
 	weight_factor = info.weight
 	cruise = float(info.speed) * rng.randf_range(0.85, 1.15)
-	lane_offset = 3.2 if k == "bus" or k == "truck" else 2.2
+	lane_offset = 3.2 if k == "bus" or k == "truck" else (1.6 if k == "bike" else 2.2)
 	var vis := CarBuilder.build(info.body, colors, info.r, 2.5, 1.5)
 	add_child(vis)
 	_wheels = vis.get_meta("wheels")
@@ -53,6 +73,9 @@ func setup(road_net: RoadNet, k: String, start_id: int, rng: RandomNumberGenerat
 		"bus": box.size = Vector3(2.5, 2.8, 10.6)
 		"truck": box.size = Vector3(2.4, 2.6, 7.0)
 		"auto": box.size = Vector3(1.3, 1.6, 2.5)
+		"bike": box.size = Vector3(0.7, 1.5, 1.8)
+		"suv": box.size = Vector3(1.9, 1.6, 4.2)
+		"van": box.size = Vector3(1.6, 1.6, 3.8)
 		_: box.size = Vector3(1.7, 1.2, 3.8)
 	cs.shape = box
 	cs.position = Vector3(0, box.size.y * 0.5 + 0.2, 0)

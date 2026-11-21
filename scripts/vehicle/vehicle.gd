@@ -94,6 +94,8 @@ static func apply_cosmetics(s: Dictionary, vehicle_id: String) -> void:
 		cols["body"] = paint.body
 		cols["top"] = paint.top
 		s["colors"] = cols
+	s["livery"] = GameState.livery_for(vehicle_id)
+	s["plate"] = true
 	var extras: Array = GameState.addons_for(vehicle_id)
 	s["extras"] = extras.duplicate()
 	for id in extras:
@@ -126,6 +128,10 @@ func _build() -> void:
 	visual = CarBuilder.build(stats.get("body", "sedan"), stats.get("colors", {}), r, wb, tr)
 	if stats.has("extras"):
 		CarBuilder.add_extras(visual, stats.extras, stats.get("body", "sedan"), r, wb, tr)
+	if stats.has("livery"):
+		CarBuilder.add_livery(visual, String(stats.livery), stats.get("colors", {}), stats.get("body", "sedan"), r, wb, tr)
+	if stats.get("plate", false):
+		CarBuilder.add_plates(visual, stats.get("body", "sedan"), r, wb, tr)
 	add_child(visual)
 	_wheel_pivots = visual.get_meta("wheels")
 	_wheel_local.clear()

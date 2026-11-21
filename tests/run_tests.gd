@@ -365,6 +365,38 @@ func _ready() -> void:
 	var home_nid: int = city.net.nearest(hroad, 50.0)
 	check(home_nid >= 0 and city.net.points[home_nid].distance_to(hroad) < float(city.net.widths[home_nid]) * 0.5, "the taxi starts its day on the road beside home")
 	check(city._kerb_gap(home_svc.pos, -99, 2.0), "a driveway opens the kerb to the home pad")
+	var amb := AmbientLife.new()
+	add_child(amb)
+	amb.setup(city, null)
+	check(amb.bird_count > 100 and amb.kite_count >= 20 and amb.pennant_count > 20, "birds, kites and bunting bring the sky and bazaars to life")
+	amb.queue_free()
+	var ccam := ChaseCamera.new()
+	add_child(ccam)
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	var mv := InputEventMouseMotion.new()
+	mv.screen_relative = Vector2(100, 0)
+	mv.relative = Vector2(100, 0)
+	mv.button_mask = MOUSE_BUTTON_MASK_RIGHT   # headless runs cannot capture the mouse
+	ccam._input(mv)
+	var want_yaw := -100.0 * float(Settings.data.mouse_sensitivity) * 0.008
+	check(is_equal_approx(ccam.orbit_yaw, want_yaw), "mouse look turns the camera, a little gentler than before")
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	ccam.queue_free()
+	print("== looks")
+	check(DataDB.addons.paints.size() >= 14 and DataDB.addons.liveries.size() >= 7, "14+ paints and 7 liveries in the garage")
+	var lv := CarBuilder.build("classic", {"body": "#26232e"})
+	CarBuilder.add_livery(lv, "checker", {"body": "#26232e"}, "classic", 0.34, 2.7, 1.6)
+	check(lv.get_node_or_null("Livery") != null and lv.get_node("Livery").get_child_count() > 40, "a chequered livery paints its band of checks")
+	lv.free()
+	var kinds_ok := true
+	for k in ["suv", "van", "pickup", "bike"]:
+		var tc := TrafficCar.new()
+		add_child(tc)
+		tc.setup(city.net, k, 0, RandomNumberGenerator.new())
+		kinds_ok = kinds_ok and tc._wheels.size() >= 2
+		tc.free()
+	check(kinds_ok, "SUVs, vans, pickups and motorbikes join the traffic")
+	check(DataDB.people.types.size() >= 13, "13 kinds of people on the pavements")
 	print("== area music")
 	var tunes := {}
 	for dd in DataDB.districts:

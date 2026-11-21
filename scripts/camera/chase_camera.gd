@@ -11,8 +11,10 @@ var focus_weight := 0.0
 var fov_bonus := 0.0            # rush mode widens the view
 var modes := [{"dist": 6.2, "height": 2.1, "fov": 70.0}, {"dist": 9.5, "height": 3.2, "fov": 68.0}, {"dist": 0.0, "height": 1.35, "fov": 78.0}]
 var mode := 0
-var orbit_yaw := 0.0
+var orbit_yaw := 0.0              # where the player wants to look (target)
 var orbit_pitch := -0.12
+var _oy := 0.0                    # smoothed look, what the camera actually uses
+var _op := -0.12
 var _idle := 0.0
 var _shake := 0.0
 var _yaw := 0.0
@@ -66,18 +68,32 @@ func shake(amount: float) -> void:
 func snap() -> void:
 	if target:
 		_yaw = _target_yaw()
+		_oy = orbit_yaw
+		_op = orbit_pitch
 		_pos = _desired_position(1.0)
 		global_position = _pos
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	var sens: float = Settings.data.mouse_sensitivity * 0.01
+## Mouse look is read in _input so HUD panels can never swallow it. It works
+## with the mouse captured, or by holding the right button if it is not.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventMouseMotion) or cinematic or get_tree().paused:
+		return
+	var captured := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
+	if not captured and not (event.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+		return
+	# about 20% gentler than before, and smoothed in _physics_process
+	var sens: float = Settings.data.mouse_sensitivity * 0.008
 	var inv := -1.0 if Settings.data.invert_y else 1.0
-	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		orbit_yaw -= event.relative.x * sens
-		orbit_pitch = clampf(orbit_pitch - event.relative.y * sens * inv, -0.9, 0.45)
-		_idle = 0.0
-	elif event is InputEventScreenTouch:
+	var rel: Vector2 = event.screen_relative
+	orbit_yaw = wrapf(orbit_yaw - rel.x * sens, -PI, PI)
+	orbit_pitch = clampf(orbit_pitch - rel.y * sens * inv, -0.9, 0.45)
+	_idle = 0.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var inv := -1.0 if Settings.data.invert_y else 1.0
+	if event is InputEventScreenTouch:
 		if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.5 and _touch_id == -1:
 			_touch_id = event.index
 			_touch_last = event.position
@@ -100,12 +116,12 @@ func _target_yaw() -> float:
 
 func _desired_position(_w: float) -> Vector3:
 	var m: Dictionary = modes[mode]
-	var yaw := _yaw + orbit_yaw
+	var yaw := _yaw + _oy
 	if Input.is_action_pressed("look_back"):
 		yaw += PI
 	var back := Vector3(sin(yaw), 0, cos(yaw))
 	var dist: float = m.dist
-	var pitch := orbit_pitch
+	var pitch := _op
 	return target.global_position + Vector3(0, m.height, 0) + back * dist * cos(pitch) + Vector3(0, -sin(pitch) * dist, 0)
 
 
@@ -119,6 +135,9 @@ func _physics_process(delta: float) -> void:
 		orbit_pitch = clampf(orbit_pitch - stick.y * delta * 1.5, -0.9, 0.45)
 		_idle = 0.0
 	_idle += delta
+	# ease towards where the player is looking: no jitter from uneven mouse events
+	_oy = lerp_angle(_oy, orbit_yaw, clampf(delta * 14.0, 0.0, 1.0))
+	_op = lerpf(_op, orbit_pitch, clampf(delta * 14.0, 0.0, 1.0))
 	var spd := 0.0
 	if target is Vehicle:
 		spd = absf((target as Vehicle).speed)
@@ -153,8 +172,8 @@ func _physics_process(delta: float) -> void:
 	var look := target.global_position + Vector3(0, 1.2, 0)
 	if float(m.dist) <= 0.5:
 		var fwd := -target.global_transform.basis.z
-		var yaw2 := orbit_yaw + (PI if Input.is_action_pressed("look_back") else 0.0)
-		look = global_position + fwd.rotated(Vector3.UP, yaw2) * 10.0 + Vector3(0, -0.6, 0)
+		var yaw2 := _oy + (PI if Input.is_action_pressed("look_back") else 0.0)
+		look = global_position + fwd.rotated(Vector3.UP, yaw2) * 10.0 + Vector3(0, -0.6 + (_op + 0.12) * 8.0, 0)
 	if global_position.distance_to(look) > 0.05:
 		look_at(look, Vector3.UP)
 	# speed sense

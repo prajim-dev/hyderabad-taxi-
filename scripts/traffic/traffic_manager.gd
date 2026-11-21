@@ -12,9 +12,9 @@ var _timer := 0.0
 var _cars: Array[TrafficCar] = []
 
 const MIX := {
-	"heritage": {"auto": 0.5, "hatch": 0.25, "sedan": 0.1, "bus": 0.1, "truck": 0.05},
-	"tech": {"auto": 0.2, "hatch": 0.35, "sedan": 0.3, "bus": 0.1, "truck": 0.05},
-	"default": {"auto": 0.3, "hatch": 0.3, "sedan": 0.2, "bus": 0.12, "truck": 0.08},
+	"heritage": {"auto": 0.36, "bike": 0.2, "hatch": 0.16, "sedan": 0.06, "van": 0.06, "pickup": 0.06, "bus": 0.07, "truck": 0.03},
+	"tech": {"auto": 0.14, "bike": 0.14, "hatch": 0.24, "sedan": 0.2, "suv": 0.14, "van": 0.04, "bus": 0.07, "truck": 0.03},
+	"default": {"auto": 0.22, "bike": 0.16, "hatch": 0.2, "sedan": 0.13, "suv": 0.07, "van": 0.05, "pickup": 0.05, "bus": 0.08, "truck": 0.04},
 }
 
 

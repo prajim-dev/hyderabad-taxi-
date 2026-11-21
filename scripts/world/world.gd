@@ -29,6 +29,7 @@ var _gps_t := 0.0
 var _hotspot_key := "-"
 var gps: GpsLine
 var skids: SkidMarks
+var ambient: AmbientLife
 var props: StreetProps
 var hints: DriveHints
 var _save_timer := 0.0
@@ -70,7 +71,7 @@ func _ready() -> void:
 	menu = MenuPanel.new()
 	add_child(menu)
 	menu.closed.connect(_on_menu_closed)
-	if DisplayServer.is_touchscreen_available():
+	if Settings.touch_ui():
 		add_child(TouchControls.new())
 	traffic = TrafficManager.new()
 	add_child(traffic)
@@ -115,6 +116,10 @@ func _ready() -> void:
 	add_child(props)
 	props.setup(car, city.prop_spots)
 	props.knocked.connect(_on_prop_knocked)
+	ambient = AmbientLife.new()
+	ambient.name = "AmbientLife"
+	add_child(ambient)
+	ambient.setup(city, cam)
 	skids = SkidMarks.new()
 	skids.name = "SkidMarks"
 	add_child(skids)
@@ -137,7 +142,7 @@ func _ready() -> void:
 	SaveSystem.enabled = true
 	_loading.queue_free()
 	ready_to_play = true
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED if not DisplayServer.is_touchscreen_available() else Input.MOUSE_MODE_VISIBLE)
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED if not Settings.touch_ui() else Input.MOUSE_MODE_VISIBLE)
 	if not GameState.has_flag("seen:new_game"):
 		Story.fire("new_game")
 	_update_district(true)
@@ -349,7 +354,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			Audio.play_at("horn", car, 0.0)
 	elif e.is_action_pressed("reset_car"):
 		_reset_to_road()
-	elif e is InputEventMouseButton and e.pressed and not DisplayServer.is_touchscreen_available():
+	elif e is InputEventMouseButton and e.pressed and not Settings.touch_ui():
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
@@ -741,7 +746,7 @@ func _menu_logbook() -> void:
 
 
 func _on_menu_closed() -> void:
-	if not DisplayServer.is_touchscreen_available() and not dialogue.visible:
+	if not Settings.touch_ui() and not dialogue.visible:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
@@ -852,6 +857,7 @@ func _menu_garage(s: Dictionary) -> void:
 	opts.append(["Upgrades", func(): _menu_upgrades(s)])
 	opts.append(["Add-ons and extras", func(): _menu_addons(s)])
 	opts.append(["Paint shop (%s)" % UIKit.rupees(int(DataDB.addons.get("paint_price", 3000))), func(): _menu_paint(s)])
+	opts.append(["Livery and decals (%s)" % UIKit.rupees(int(DataDB.addons.get("livery_price", 2500))), func(): _menu_livery(s)])
 	opts.append(["Buy or change car", func(): _menu_cars(s)])
 	opts.append(["%s insurance (%s)" % ["Insured ✓" if GameState.insurance else "Buy", UIKit.rupees(5000)], func(): _buy_insurance(), not GameState.insurance])
 	opts.append(["Drive on", func(): menu.close()])
@@ -894,6 +900,31 @@ func _menu_paint(s: Dictionary) -> void:
 		opts.append(["%s%s" % [p.name, "  · current" if p.id == cur else ""], func(): _buy_paint(p, price, s), p.id != cur and GameState.cash >= price, "paint"])
 	opts.append(["Back", func(): _menu_garage(s)])
 	menu.open("Paint shop", "Fresh gouache-bright paint, dried under the shed fans in an hour.", opts)
+
+
+func _menu_livery(s: Dictionary) -> void:
+	var price := int(DataDB.addons.get("livery_price", 2500))
+	var cur := GameState.livery_for(GameState.current_vehicle)
+	var opts := []
+	for l in DataDB.addons.get("liveries", []):
+		var label := "%s%s\n%s" % [l.name, "  · current" if l.id == cur else "", l.desc]
+		opts.append([label, func(): _buy_livery(l, price, s), l.id != cur and (GameState.cash >= price or l.id == "none"), "paint"])
+	opts.append(["Back", func(): _menu_garage(s)])
+	menu.open("Livery and decals", "Rafiq's cousin paints signboards on Pathergatti. Give him an hour and a theme.", opts)
+
+
+func _buy_livery(l: Dictionary, price: int, s: Dictionary) -> void:
+	var cost := 0 if l.id == "none" else price
+	if cost == 0 or GameState.spend(cost, "Livery: %s" % l.name):
+		var vid := GameState.current_vehicle
+		var c: Dictionary = GameState.cosmetics.get(vid, {}).duplicate(true)
+		c["livery"] = l.id
+		GameState.cosmetics[vid] = c
+		Audio.play("knock")
+		_rebuild_car()
+		hud.show_order("paint", "New look: %s" % l.name)
+		SaveSystem.autosave()
+	_menu_livery(s)
 
 
 func _buy_paint(p: Dictionary, price: int, s: Dictionary) -> void:

@@ -926,7 +926,10 @@ func _build_trees(trees: Array, d: Dictionary) -> void:
 		var cr := h * rng.randf_range(0.28, 0.4)
 		crown_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(cr, cr, cr)), p + Vector3(0, h * 0.7, 0)))
 		crown_mm.set_instance_color(i, Color.from_hsv(rng.randf_range(0.2, 0.3), rng.randf_range(0.35, 0.6), rng.randf_range(0.3, 0.5)))
-	for pair in [[trunk_mm, Paint.world(Color("#5a4636"))], [crown_mm, Paint.vertex_colored(1.0)]]:
+	var sway := ShaderMaterial.new()
+	sway.shader = preload("res://shaders/ambient.gdshader")
+	sway.set_shader_parameter("kind", 3)
+	for pair in [[trunk_mm, Paint.world(Color("#5a4636"))], [crown_mm, sway]]:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = pair[0]
 		mmi.material_override = pair[1]

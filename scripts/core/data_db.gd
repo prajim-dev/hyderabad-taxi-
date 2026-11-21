@@ -93,6 +93,13 @@ func addon(id: String) -> Dictionary:
 	return {}
 
 
+func livery(id: String) -> Dictionary:
+	for l in addons.get("liveries", []):
+		if l.id == id:
+			return l
+	return {}
+
+
 func paint(id: String) -> Dictionary:
 	for p in addons.get("paints", []):
 		if p.id == id:

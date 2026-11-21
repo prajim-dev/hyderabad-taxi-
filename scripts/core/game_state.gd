@@ -190,5 +190,9 @@ func addon_sum(key: String) -> float:
 	return t
 
 
+func livery_for(vehicle_id: String) -> String:
+	return String(cosmetics.get(vehicle_id, {}).get("livery", "none"))
+
+
 func paint_for(vehicle_id: String) -> String:
 	return String(cosmetics.get(vehicle_id, {}).get("paint", ""))

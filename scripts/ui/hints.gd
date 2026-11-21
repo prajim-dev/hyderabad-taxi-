@@ -66,7 +66,7 @@ func _check() -> void:
 	if car == null:
 		return
 	if _played > 2.0:
-		show_once("drive_touch" if DisplayServer.is_touchscreen_available() else "drive")
+		show_once("drive_touch" if Settings.touch_ui() else "drive")
 	var fares: FareManager = world.fares
 	if fares.busy():
 		show_once("ride")
