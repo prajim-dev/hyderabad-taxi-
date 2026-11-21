@@ -60,7 +60,7 @@ static func build(root: Node3D, body: String, W: float, L: float, wb: float, r: 
 	_mesh(root, m.glass, glass, ride)
 	_mesh(root, m.roof, top, ride)
 	_mesh(root, m.liners, dark, ride)
-	_mesh(root, m.pillars, top, ride)
+	_mesh(root, m.pillars, paint, ride)   # body colour: yellow pillars read as stray lines
 	_mesh(root, m.trim, trim, ride)
 	_mesh(root, m.dark, dark, ride)
 	return ride + float(s.roof)

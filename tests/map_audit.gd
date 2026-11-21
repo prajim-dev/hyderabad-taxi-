@@ -217,7 +217,7 @@ func _audit_district(world: Node, city: CityBuilder, car: Vehicle, d: Dictionary
 	if lbad > 0:
 		_bad("%d of %d cows and carts inside walls or floating" % [lbad, nl])
 	else:
-		_ok("%d cows and carts in the open" % nl)
+		_ok("%d animals and carts in the open" % nl)
 	if shots and DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("user://shots/audit/%s.png" % d.id)

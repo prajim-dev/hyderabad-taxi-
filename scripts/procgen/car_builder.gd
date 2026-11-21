@@ -9,15 +9,16 @@ static func build(body: String, colors: Dictionary, wheel_radius := 0.34, wheelb
 	var c_body := Color(colors.get("body", "#f2c230"))
 	var c_top := Color(colors.get("top", "#26232e"))
 	var c_trim := Color(colors.get("trim", "#dedad0"))
-	var paint := Paint.gouache(c_body, 0.35)
-	var top := Paint.gouache(c_top, 0.2)
-	var trim := Paint.gouache(c_trim, 0.5)
+	var paint := Paint.gouache(c_body, 0.7)      # polished paint with a clear coat
+	var top := Paint.gouache(c_top, 0.55)
+	var trim := Paint.gouache(c_trim, 0.8)
 	var dark := Paint.gouache(Color(0.12, 0.11, 0.14), 0.1)
 	var glass := Paint.glass()
 	var L := wheelbase + 1.3
 	var W := track + 0.18
 	var ride := wheel_radius + 0.08
 	var shelled := CarShell.has(body)
+	_contact_shadow(root, W, L)
 	if shelled:
 		var bw := W + (0.08 if body == "suv" else 0.0)
 		var bl := L + (0.2 if body == "suv" else 0.0)
@@ -348,3 +349,38 @@ static func _wheels(root: Node3D, body: String, r: float, wb: float, tr: float, 
 		Paint.part(spin, Paint.cyl(r * 0.55, r * 0.55, 0.26, 10), hub, Vector3.ZERO, Vector3(0, 0, PI / 2))
 		out.append(pivot)
 	return out
+
+
+static var _shadow_mat: StandardMaterial3D
+
+## A soft dark patch on the road under the car. Real shadows come from the sun,
+## but this grounds the car in overcast light, at night and on low settings.
+static func _contact_shadow(root: Node3D, W: float, L: float) -> void:
+	if _shadow_mat == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(0, 0, 0, 0.62))
+		g.add_point(0.55, Color(0, 0, 0, 0.35))
+		g.set_color(g.get_point_count() - 1, Color(0, 0, 0, 0.0))
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		tex.width = 64
+		tex.height = 64
+		_shadow_mat = StandardMaterial3D.new()
+		_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shadow_mat.albedo_texture = tex
+		_shadow_mat.albedo_color = Color.WHITE
+		_shadow_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_shadow_mat.render_priority = -1
+	var q := PlaneMesh.new()
+	q.size = Vector2(W + 0.5, L + 0.6)
+	var mi := MeshInstance3D.new()
+	mi.name = "ContactShadow"
+	mi.mesh = q
+	mi.material_override = _shadow_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, 0.035, 0)
+	root.add_child(mi)

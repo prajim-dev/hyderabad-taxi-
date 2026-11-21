@@ -124,7 +124,8 @@ func heavy_names() -> Array:
 	names.append("amb_open_roads")
 	names.append("amb_rain")
 	names.append("thunder")
-	names.append("moo")
+	for n in ["moo", "bark", "bleat", "yelp"]:
+		names.append(n)
 	for cue in MUSIC:
 		names.append(_music_key(cue))
 	for k in ONESHOTS:
@@ -239,6 +240,7 @@ const TRIM := {
 	"horn": -4.0, "horn_auto": -4.0, "horn_bus": -5.0, "air_horn": -5.0, "horn_far": -3.0,
 	"whoosh": -4.0, "breaker": -3.0, "pothole": -3.0, "splash": -3.0, "bump": -3.0,
 	"door_slam": -4.0, "skid": -4.0, "knock": -2.0, "splat": -3.0, "train_horn": -4.0, "thunder": -4.0,
+	"bark": -4.0, "yelp": -5.0, "bleat": -3.0, "moo": -2.0,
 }
 const LOUDEST := -1.0   # no single effect is played hotter than this
 

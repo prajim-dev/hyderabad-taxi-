@@ -1,5 +1,6 @@
 class_name Paint
-## Shared materials. Gouache for central characters, painted-realism PBR for the world.
+## Shared materials. gouache() is the lit model paint used for cars, people,
+## animals and props (the name is historical: it is physically lit now).
 
 static var _gouache := {}
 static var _world := {}
@@ -31,6 +32,7 @@ static func world(color: Color, roughness := 0.85, metallic := 0.0) -> StandardM
 	m.albedo_color = color
 	m.roughness = roughness
 	m.metallic = metallic
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	_world[key] = m
 	return m
 
@@ -65,9 +67,16 @@ static func glass(tint := Color(0.18, 0.22, 0.3)) -> StandardMaterial3D:
 	if _world.has(key):
 		return _world[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = tint
-	m.roughness = 0.08
-	m.metallic = 0.4
+	# dark tinted glass that mirrors the sky and street: reads as glass, not paint
+	m.albedo_color = tint.darkened(0.35)
+	m.roughness = 0.04
+	m.metallic = 0.75
+	m.metallic_specular = 0.8
+	m.clearcoat_enabled = true
+	m.clearcoat = 1.0
+	m.clearcoat_roughness = 0.02
+	m.rim_enabled = true
+	m.rim = 0.3
 	_world[key] = m
 	return m
 

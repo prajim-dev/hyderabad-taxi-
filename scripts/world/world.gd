@@ -145,6 +145,7 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(city, car, hud)
 	life.bumped.connect(func(kind, kmh, _at): fares.on_hazard(kind, kmh))
+	life.commotion.connect(func(at): peds.alarm(at, 26.0))
 	weather = Weather.new()
 	weather.name = "Weather"
 	add_child(weather)
@@ -244,11 +245,13 @@ func _build_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.1
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.05
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
 	env.fog_light_color = Color("#e7d6bd")
 	env.fog_density = 0.0016
@@ -259,7 +262,11 @@ func _build_environment() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = bool(Settings.preset.get("shadows", true))
-	sun.directional_shadow_max_distance = 140.0
+	sun.directional_shadow_max_distance = float(Settings.preset.get("shadow_dist", 120.0))
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.shadow_blur = 1.5
+	sun.shadow_normal_bias = 1.2
+	sun.light_angular_distance = 0.6   # soft penumbra, like a hazy Deccan sun
 	sun.light_energy = 1.2
 	add_child(sun)
 	_apply_time()

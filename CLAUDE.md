@@ -14,13 +14,13 @@ The owner (Prajim) does not install tools locally: everything is built in the cl
 - Crashes are forgiving and fun. Realism comes from repair costs and consequences.
 - Totalled car: restart at garage (breakdown), hospital (driver hurt) or safe house (race or chase).
 - Saving: autosave (slot 0) plus 3 manual slots, with .bak backups.
-- Art: gouache-painted central characters (taxi, rivals, story people) and painted realism for the world.
+- Art: a lit, stylised-3D look (changed by Prajim on 2026-11-21 from gouache): physically lit models with a faint painted grain, real shadows, ambient occlusion and reflections, warm Hyderabad colour. Gameplay never changes for the look.
 - Cars are unbranded. Whole Hyderabad, not just the Old City.
 - Only free and open-source tools and assets. Log every third-party asset in `docs/LICENSES.md`.
 
 ## Quality bar (Prajim's standing instructions)
 - Build from `docs/PLAN.md` and project memory. Every request from the chats is listed there, so check it before each chunk of work.
-- Aim for the best gameplay, lighting, visuals, sound and animation the target devices can run smoothly. Go hyperrealistic where it helps, without breaking the gouache/painted style or the fps targets (laptop 30–45, phone 60 with a floor of 30).
+- Aim for the best gameplay, lighting, visuals, sound and animation the target devices can run smoothly. Go hyperrealistic where it helps, without breaking the stylised-3D look or the fps targets (laptop 30–45, phone 60 with a floor of 30).
 - Keep the game easy to understand: always show the next objective, use clear markers and waypoints, and give feedback (icon, sound, effect) for every action.
 - Keep the download small and loading fast. Prefer procedural content and compressed assets, and never block a frame for more than about 50 ms (see the perf test).
 - Work in small, tested, committed steps, and run `tests/vehicle_bench.tscn` after any physics change.
@@ -29,7 +29,7 @@ The owner (Prajim) does not install tools locally: everything is built in the cl
 - `scripts/core/` autoloads: Settings, DataDB, GameState, SaveSystem, SceneRouter.
 - `data/` all game content as JSON (vehicles, upgrades, rivals, passengers, city, story, missions). Change content here, not in code.
 - `scripts/` gameplay code by area; `scenes/` are thin .tscn files that attach scripts. Most nodes are built in code so scenes stay small and merge-friendly.
-- `shaders/` gouache character shader and painted-world post-process.
+- `shaders/` the lit model shader (`gouache.gdshader`, kept under its old name) and the world post-process (AO, sharpen, grading).
 - `docs/` design docs, story script, status log.
 - `tools/` OSM conversion and helper scripts. `.github/workflows/` builds.
 
@@ -48,6 +48,7 @@ Before calling a phase done, walk its checklist in `docs/TESTING.md` (functional
 ## Pitfalls already hit
 - Teleport a RigidBody through `Vehicle.place()`, which applies it in `_integrate_forces`. Setting `global_transform` alone gets undone by physics.
 - Synthesising sounds takes up to 0.6 s each in GDScript. Audio pre-makes them on a worker thread, so never call `Synth` on the main thread in play.
+- On the OpenGL fallback renderer, CPUParticles3D draws not-yet-born particles as black discs. Keep continuous emitters emitting (with `preprocess`) and show or hide them; give one-shot bursts `explosiveness = 1`.
 - Use explicit types where the right-hand side is a Variant (`var x: float = d.get(...)`). Inference fails at parse time.
 
 ## Git workflow

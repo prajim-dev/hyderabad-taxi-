@@ -29,6 +29,14 @@ var _weights_by_style := {}
 const SIDEWALK := 0.75           # metres beyond the road edge: the kerb side of the footpath
 const DESPAWN := 190.0
 const DIZZY_TIME := 4.0
+# how each kind of person sounds: [female, age]
+const VOICES := {"burqa_shopper": [true, 35], "sari_woman": [true, 46], "salwar_woman": [true, 28], "elderly": [false, 70],
+	"sherwani_elder": [false, 66], "kid": [false, 9], "student": [false, 20], "techie": [false, 27], "chai_boy": [false, 14],
+	"office_goer": [false, 34], "labourer": [false, 40], "vendor": [false, 45], "tourist": [true, 30]}
+# what bystanders say when something happens in front of them
+const WITNESS := ["Arre! Did you see that?", "Somebody stop that taxi!", "Oho, what a mess!", "Call the police, yaar!",
+	"Bhai, are you okay?", "Kya driving hai! Unbelievable!", "Someone get his number plate!"]
+static var _last_voice := -10.0
 
 
 func setup(c: CityBuilder, p: Vehicle, count: int) -> void:
@@ -138,6 +146,9 @@ func _spawn() -> void:
 		"color": _paint_color(def), "dizzy": null, "cooldown": 0.0,
 	}
 	pd.target = _kerb_end(pd)
+	if _blocked(pd.pos):
+		fig.queue_free()     # that bit of footpath is inside a landmark
+		return
 	fig.position = pd.pos
 	fig.reset_physics_interpolation()
 	peds.append(pd)
@@ -274,8 +285,9 @@ func _update(pd: Dictionary, delta: float, car_pos: Vector3, car_vel: Vector3, c
 				pd.dizzy = null
 				pd.state = "stagger"
 				pd.vel = Vector3.ZERO
-				pd.t = 1.4
+				pd.t = 2.2
 				pd.cooldown = 3.0
+				_shout(pd, true)   # back on their feet and furious
 				# back onto the nearest kerb
 				pd.side = 1.0 if (pd.pos - city.net.points[pd.from]).dot(_left_of(pd)) > 0.0 else -1.0
 	fig.position = pd.pos
@@ -301,6 +313,17 @@ func _walk(pd: Dictionary, delta: float) -> void:
 		_next_leg(pd)
 		return
 	var dir := to_t.normalized()
+	# landmark walls and pillars stand on some footpaths (the Charminar's
+	# legs, gateways): look a step ahead now and then and turn back
+	pd.look_t = float(pd.get("look_t", 0.0)) - delta
+	if pd.look_t <= 0.0:
+		pd.look_t = 0.4
+		if _blocked(pd.pos + dir * 0.7):
+			var f: int = pd.from
+			pd.from = pd.to
+			pd.to = f
+			pd.target = _kerb_end(pd)
+			return
 	pd.pos += dir * step
 	fig.rotation.y = lerp_angle(fig.rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * 8.0))
 	pd.phase += step * 3.4 / float(pd.def.get("scale", 1.0))
@@ -339,6 +362,19 @@ func _next_leg(pd: Dictionary) -> void:
 			pd.t = rng.randf_range(1.0, 2.5)
 		else:
 			pd.state = "cross"
+
+
+## Is there a wall or pillar (not the ground) at chest height here?
+func _blocked(p: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = Vector3(p.x, 0.9, p.z)
+	q.collision_mask = 1
+	for hit in get_world_3d().direct_space_state.intersect_point(q, 4):
+		if not String(hit.collider.name).begins_with("Ground"):
+			return true
+	return false
 
 
 func _car_coming(p: Vector3) -> bool:
@@ -405,15 +441,43 @@ func _check_hit(pd: Dictionary, car_pos: Vector3, car_vel: Vector3, car_x: Trans
 		else:
 			Effects.burst(self, "dust", pd.pos, v)
 			Audio.play_at("bump", fig, 0.0, 1.2)
+	if severe:
+		alarm(pd.pos, 24.0, pd)
 	hit.emit({"kmh": kmh, "pos": pd.pos, "type": pd.type, "label": String(pd.def.get("label", "Pedestrian")), "severe": severe})
 
 
-func _shout(pd: Dictionary) -> void:
-	var lines: Array = pd.def.get("shout", [])
+func _shout(pd: Dictionary, voiced := false, lines: Array = []) -> void:
+	if lines.is_empty():
+		lines = pd.def.get("shout", [])
 	if lines.is_empty() or player == null:
 		return
 	if pd.pos.distance_to(player.global_position) < 25.0:
-		GameState.message.emit("%s: \"%s\"" % [String(pd.def.get("label", "Passer-by")), lines[rng.randi() % lines.size()]], "info")
+		var line: String = lines[rng.randi() % lines.size()]
+		GameState.message.emit("%s: \"%s\"" % [String(pd.def.get("label", "Passer-by")), line], "info")
+		# spoken too, but never two people talking over each other
+		var now := Time.get_ticks_msec() * 0.001
+		if voiced and now - _last_voice > 2.5:
+			_last_voice = now
+			var v: Array = VOICES.get(pd.type, [false, 35])
+			Voice.speak(line, Voice.profile(bool(v[0]), int(v[1]), 1.15, pd.node.get_instance_id()))
+
+
+## Something happened at `at` (a person knocked down, a cart smashed): people
+## close by stop, turn to the taxi and shake their fists; one of them speaks up.
+## Returns how many reacted.
+func alarm(at: Vector3, radius := 22.0, except: Variant = null) -> int:
+	var n := 0
+	for pd in peds:
+		if (except != null and pd == except) or not pd.state in ["walk", "wait", "cross"]:
+			continue
+		if pd.pos.distance_to(at) > radius:
+			continue
+		pd.state = "shout"
+		pd.t = rng.randf_range(1.8, 3.2)
+		if n == 0:
+			_shout(pd, true, WITNESS)
+		n += 1
+	return n
 
 
 func _add_dizzy(pd: Dictionary) -> void:

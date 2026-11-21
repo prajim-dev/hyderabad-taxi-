@@ -62,7 +62,15 @@ void fragment() {
 				win = shop;
 			}
 			vec3 glass_col = mix(vec3(0.16, 0.15, 0.18), vec3(0.95, 0.75, 0.45), step(0.55, rnd) * night);
+			// recessed windows: the reveal casts a shadow along the top and one
+			// side, and a pale stone sill catches the light underneath
+			float sill = step(0.19, f.y) * step(f.y, 0.25) * step(0.27, f.x) * step(f.x, 0.75);
+			float reveal = win * max(smoothstep(0.72, 0.78, f.y) * 0.0 + step(0.7, f.y), step(f.x, 0.36));
 			base = mix(base, glass_col, win * 0.9);
+			base *= 1.0 - reveal * 0.45 * (1.0 - night);
+			base = mix(base, base * 1.25 + vec3(0.05), sill * (ground ? 0.0 : 1.0));
+			rough = mix(rough, 0.18, win * (1.0 - step(0.55, rnd) * night));
+			metal = mix(metal, 0.3, win);
 			emit = vec3(1.0, 0.72, 0.38) * win * step(0.55, rnd) * night * (ground ? 1.4 : 0.8);
 		}
 		// floor ledges, with a pale lit lip on top
