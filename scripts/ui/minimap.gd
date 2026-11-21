@@ -13,6 +13,7 @@ var full := false
 var zoom := 1.0           # map pixels per screen pixel inverse
 var markers := []         # [{pos: Vector3, color: Color, size: float}]
 var route := PackedVector3Array()
+var route_color := Color("#7fd0ff")
 
 
 static func texture_for(c: CityBuilder) -> ImageTexture:
@@ -120,11 +121,15 @@ func _draw() -> void:
 		draw_texture_rect(tex, Rect2(off, Vector2(tex.get_width(), tex.get_height()) * scale_f), false)
 		_draw_route(func(p: Vector3): return off + world_to_map(p) * scale_f, 3.0)
 		for m in markers:
-			draw_circle(off + world_to_map(m.pos) * scale_f, float(m.get("size", 5.0)), m.color)
+			if m.has("ring"):
+				_draw_ring(off + world_to_map(m.pos) * scale_f, float(m.ring) / MPP * scale_f, m.color)
+			else:
+				draw_circle(off + world_to_map(m.pos) * scale_f, float(m.get("size", 5.0)), m.color)
 		for d in city.districts:
 			var lp: Vector2 = off + world_to_map(d.center) * scale_f
 			draw_string(get_theme_default_font(), lp + Vector2(-60, 4), d.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 13, Color(1, 1, 1, 0.85))
 		_draw_arrow(off + me * scale_f, heading, 9.0)
+		_draw_legend()
 		return
 	var centre := sz * 0.5
 	var k := 1.6 * zoom   # screen px per map px
@@ -137,6 +142,9 @@ func _draw() -> void:
 	_draw_route(to_screen, 3.0)
 	for m in markers:
 		var sp: Vector2 = to_screen.call(m.pos)
+		if m.has("ring"):
+			_draw_ring(sp, float(m.ring) / MPP * k, m.color)
+			continue
 		var r := float(m.get("size", 5.0))
 		var edge := Rect2(Vector2(r, r), sz - Vector2(r, r) * 2)
 		if not edge.has_point(sp):
@@ -147,13 +155,46 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, sz), Color(UIKit.SAFFRON, 0.6), false, 2.0)
 
 
+## A pulsing hotspot ring.
+func _draw_ring(at: Vector2, r: float, col: Color) -> void:
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
+	draw_circle(at, r, Color(col, 0.10 + 0.08 * pulse))
+	draw_arc(at, r, 0.0, TAU, 40, Color(col, 0.6 + 0.4 * pulse), 2.5)
+
+
+const LEGEND := [
+	["Passenger", "#7fd0c8"], ["Story passenger / drop-off", "#f2c230"], ["Rival challenge", "#c4473e"],
+	["Fuel", "#e8513a"], ["Chai and food", "#f2c230"], ["Garage", "#3e6fc4"], ["Home", "#4f9d4a"],
+	["Hospital", "#f4f4f4"], ["Safe house", "#8a5ac4"], ["Police", "#3e6fc4"], ["Hotspot", "#ff9a3c"], ["GPS route", "#7fd0ff"],
+]
+
+
+func _draw_legend() -> void:
+	var font := get_theme_default_font()
+	var box := Rect2(Vector2(16, size.y - 24 - LEGEND.size() * 20), Vector2(220, LEGEND.size() * 20 + 12))
+	draw_rect(box, Color(0.08, 0.07, 0.1, 0.78))
+	draw_rect(box, Color(UIKit.SAFFRON, 0.6), false, 1.5)
+	for i in LEGEND.size():
+		var y := box.position.y + 16 + i * 20
+		var col := Color(LEGEND[i][1])
+		if LEGEND[i][0] == "Hotspot":
+			draw_arc(Vector2(box.position.x + 16, y - 4), 6, 0, TAU, 16, col, 2.0)
+		elif LEGEND[i][0] == "GPS route":
+			draw_line(Vector2(box.position.x + 8, y - 4), Vector2(box.position.x + 24, y - 4), col, 3.0)
+		else:
+			draw_circle(Vector2(box.position.x + 16, y - 4), 5, col)
+		draw_string(font, Vector2(box.position.x + 32, y), LEGEND[i][0], HORIZONTAL_ALIGNMENT_LEFT, 180, 14, Color(1, 1, 1, 0.9))
+	draw_string(font, Vector2(16, 30), "City map  ·  M to close", HORIZONTAL_ALIGNMENT_LEFT, 300, 16, UIKit.SAFFRON)
+
+
 func _draw_route(f: Callable, w: float) -> void:
 	if route.size() < 2:
 		return
 	var pts := PackedVector2Array()
 	for p in route:
 		pts.append(f.call(p))
-	draw_polyline(pts, Color("#7fd0ff"), w)
+	draw_polyline(pts, Color(0.05, 0.04, 0.08, 0.85), w + 3.0)
+	draw_polyline(pts, route_color, w)
 
 
 func _draw_arrow(at: Vector2, ang: float, s: float) -> void:

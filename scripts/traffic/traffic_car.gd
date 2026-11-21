@@ -16,6 +16,11 @@ var _wheels: Array = []
 var _spin := 0.0
 var _blocked_time := 0.0
 var lane_offset := 2.2
+static var hazards: RoadHazards = null   # shared: traffic slows for speed breakers
+static var peds: PedestrianManager = null   # shared: traffic stops for people crossing
+static var make_way_for: Vehicle = null      # rush mode: traffic squeezes to the kerb for this car
+static var horn_from: Vehicle = null         # musical air horn: traffic ahead makes way for a few seconds
+static var horn_until := 0
 
 const KINDS := {
 	"auto": {"body": "auto", "mass": 380.0, "speed": 9.0, "weight": 0.45, "colors": {"body": "#3d8b3d", "top": "#f2c230", "trim": "#1d1a24"}, "r": 0.24},
@@ -111,7 +116,18 @@ func _physics_process(delta: float) -> void:
 	var target := net.points[_to]
 	var d := _dir()
 	var left := Vector3(d.z, 0, -d.x)
-	var aim := target + left * lane_offset
+	var offset := lane_offset
+	var squeeze := false
+	var pusher: Vehicle = make_way_for
+	if pusher == null and horn_from and Time.get_ticks_msec() < horn_until:
+		pusher = horn_from
+	if pusher and is_instance_valid(pusher):
+		var to_p := pusher.global_position - global_position
+		# the rushing taxi is close behind (or coming head-on): hug the kerb and ease off
+		if to_p.length() < 45.0 and absf(to_p.y) < 4.0:
+			squeeze = true
+			offset = lane_offset + 1.6
+	var aim := target + left * offset
 	var to_aim := aim - global_position
 	to_aim.y = 0
 	if to_aim.length() < 6.0:
@@ -119,6 +135,15 @@ func _physics_process(delta: float) -> void:
 		_pick_next()
 		return
 	var want := cruise
+	if hazards and hazards.breaker_ahead(global_position, d, 12.0):
+		want = minf(want, 3.5)
+	if squeeze:
+		want *= 0.6
+	if peds and peds.blocking(global_position, d, 11.0):
+		want = 0.0
+		if _honk_cd <= 0.0 and randf() < 0.02:
+			_honk_cd = randf_range(3.0, 6.0)
+			Audio.play_at("horn_auto" if kind == "auto" else "horn", self, -8.0, randf_range(0.95, 1.1))
 	# look ahead for anything in the way
 	var fwd := -global_transform.basis.z
 	var space := get_world_3d().direct_space_state

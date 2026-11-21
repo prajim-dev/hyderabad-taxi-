@@ -1,0 +1,198 @@
+class_name FigureBuilder
+## Gouache-painted people built from simple shapes, with jointed limbs so a
+## cheap swing animates a walk. Pivots: "Hips/LegL", "Hips/LegR", "ArmL", "ArmR",
+## "Head". Feet are at y = 0; height is about 1.7 m at scale 1.
+##
+## Outfits read at a glance from the taxi: a sari's drape, a burqa's long robe,
+## a labourer's lungi, a vendor's head basket, a student's backpack, and the
+## khaki and white of a Hyderabad traffic constable.
+
+static func person(def: Dictionary, rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var top := Color(_pick(def.get("top", ["#9fb7d0"]), rng))
+	var bottom := Color(_pick(def.get("bottom", ["#2c2f3a"]), rng))
+	var skin := Color(_pick(def.get("skin", ["#a87452"]), rng))
+	var extra: String = def.get("extra", "")
+	if extra == "sari":
+		bottom = top
+	var m_top := Paint.gouache(top, 0.2)
+	var m_bot := Paint.gouache(bottom, 0.15)
+	var m_skin := Paint.gouache(skin, 0.3)
+	var m_hair := Paint.gouache(Color("#1d1a24"), 0.4)
+	var m_shoe := Paint.gouache(Color("#2a2420"), 0.2)
+	var hips := Node3D.new()
+	hips.name = "Hips"
+	hips.position = Vector3(0, 0.82, 0)
+	root.add_child(hips)
+	var long_robe := extra in ["robe", "sari", "lungi"]
+	for side in [-1, 1]:
+		var leg := Node3D.new()
+		leg.name = "LegL" if side < 0 else "LegR"
+		leg.position = Vector3(0.1 * side, 0, 0)
+		hips.add_child(leg)
+		Paint.part(leg, Paint.cyl(0.075, 0.065, 0.78, 6), m_skin if long_robe else m_bot, Vector3(0, -0.4, 0))
+		Paint.part(leg, Paint.box(Vector3(0.11, 0.07, 0.22)), m_shoe, Vector3(0, -0.8, -0.04))
+	# torso and whatever the outfit wraps around it
+	Paint.part(root, Paint.cyl(0.19, 0.22, 0.62, 8), m_top, Vector3(0, 1.17, 0))
+	match extra:
+		"robe":
+			Paint.part(root, Paint.cyl(0.22, 0.34, 1.0, 10), m_top, Vector3(0, 0.62, 0))
+		"sari":
+			Paint.part(root, Paint.cyl(0.2, 0.3, 0.86, 10), m_bot, Vector3(0, 0.5, 0))
+			# the pallu over one shoulder, a contrasting border
+			Paint.part(root, Paint.box(Vector3(0.1, 0.7, 0.36)), Paint.gouache(top.lightened(0.25), 0.2), Vector3(0.14, 1.12, 0), Vector3(0, 0, 0.35))
+			Paint.part(root, Paint.cyl(0.305, 0.305, 0.06, 10), Paint.gouache(Color("#f2c230"), 0.5), Vector3(0, 0.1, 0))
+		"lungi":
+			Paint.part(root, Paint.cyl(0.21, 0.27, 0.6, 8), m_bot, Vector3(0, 0.6, 0))
+			Paint.part(root, Paint.cyl(0.2, 0.2, 0.08, 8), Paint.gouache(Color("#f4f1ea"), 0.2), Vector3(0, 1.36, 0))
+		"backpack":
+			Paint.part(root, Paint.box(Vector3(0.3, 0.38, 0.16)), Paint.gouache(Color(_pick(["#26232e", "#8a2f2f", "#2f4f7a"], rng)), 0.3), Vector3(0, 1.2, 0.24))
+		"bag":
+			Paint.part(root, Paint.box(Vector3(0.08, 0.26, 0.34)), Paint.gouache(Color("#3a2a20"), 0.4), Vector3(0.28, 0.92, 0))
+		"basket":
+			Paint.part(root, Paint.cyl(0.32, 0.22, 0.16, 10), Paint.gouache(Color("#b9893f"), 0.2), Vector3(0, 1.88, 0))
+			for i in 5:
+				var fruit := Color(_pick(["#f2a630", "#e8513a", "#4f9d4a", "#f2c230"], rng))
+				Paint.part(root, Paint.sphere(0.08, -1.0, 6), Paint.gouache(fruit, 0.5), Vector3(rng.randf_range(-0.18, 0.18), 1.98, rng.randf_range(-0.18, 0.18)))
+	# arms hang from the shoulders
+	for side in [-1, 1]:
+		var arm := Node3D.new()
+		arm.name = "ArmL" if side < 0 else "ArmR"
+		arm.position = Vector3(0.25 * side, 1.44, 0)
+		root.add_child(arm)
+		Paint.part(arm, Paint.cyl(0.055, 0.05, 0.62, 6), m_skin if extra == "lungi" else m_top, Vector3(0, -0.3, 0))
+		Paint.part(arm, Paint.sphere(0.055, -1.0, 6), m_skin, Vector3(0, -0.63, 0))
+	if extra == "stick":
+		var stick := Paint.part(root.get_node("ArmR"), Paint.cyl(0.02, 0.02, 0.9, 5), Paint.gouache(Color("#6b4a2e"), 0.3), Vector3(0, -0.85, -0.1))
+		stick.rotation.x = 0.15
+	# neck and head
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0, 1.58, 0)
+	root.add_child(head)
+	Paint.part(head, Paint.sphere(0.13, 0.3, 10), m_skin, Vector3(0, 0.06, 0))
+	match extra:
+		"robe":
+			Paint.part(head, Paint.sphere(0.15, 0.34, 10), m_top, Vector3(0, 0.08, 0.01))
+			Paint.part(head, Paint.box(Vector3(0.18, 0.04, 0.02)), m_skin, Vector3(0, 0.1, -0.145))
+		"hat":
+			Paint.part(head, Paint.cyl(0.25, 0.25, 0.02, 12), Paint.gouache(Color("#e9d8a6"), 0.2), Vector3(0, 0.17, 0))
+			Paint.part(head, Paint.cyl(0.12, 0.14, 0.12, 10), Paint.gouache(Color("#e9d8a6"), 0.2), Vector3(0, 0.23, 0))
+			Paint.part(root, Paint.box(Vector3(0.14, 0.1, 0.08)), Paint.gouache(Color("#1d1a24"), 0.6), Vector3(0, 1.28, -0.22))
+		"sari":
+			Paint.part(head, Paint.sphere(0.135, 0.22, 10), m_hair, Vector3(0, 0.12, 0.02))
+			Paint.part(head, Paint.sphere(0.07, -1.0, 6), m_hair, Vector3(0, 0.04, 0.15))
+		_:
+			if def.get("label", "") != "Elderly walker":
+				Paint.part(head, Paint.sphere(0.135, 0.18, 10), m_hair, Vector3(0, 0.13, 0.02))
+			else:
+				Paint.part(head, Paint.sphere(0.135, 0.12, 10), Paint.gouache(Color("#dedad0"), 0.3), Vector3(0, 0.14, 0.03))
+	if extra == "lungi":
+		Paint.part(head, Paint.cyl(0.15, 0.15, 0.06, 8), Paint.gouache(Color("#f4f1ea"), 0.2), Vector3(0, 0.16, 0))
+	var s: float = def.get("scale", 1.0)
+	root.scale = Vector3.ONE * s * rng.randf_range(0.94, 1.06)
+	if def.get("bake", true):
+		bake(root)
+	return root
+
+
+## Merge each group's static parts into one mesh (one surface per material), so
+## a person is about six draw instances instead of twenty-five. Groups: the body
+## (with the head), and each arm and leg, which keep their own pivots.
+static func bake(root: Node3D) -> void:
+	var body := []
+	for c in root.get_children():
+		if c is MeshInstance3D:
+			body.append(c)
+	var head := root.get_node_or_null("Head")
+	if head:
+		for c in head.get_children():
+			if c is MeshInstance3D:
+				body.append(c)
+	_merge(body, root)
+	if head:
+		head.free()
+	for arm in ["ArmL", "ArmR"]:
+		var a := root.get_node_or_null(arm)
+		if a:
+			_merge(a.get_children().filter(func(c): return c is MeshInstance3D), a)
+	var hips := root.get_node_or_null("Hips")
+	if hips:
+		for leg in ["LegL", "LegR"]:
+			var l := hips.get_node_or_null(leg)
+			if l:
+				_merge(l.get_children().filter(func(c): return c is MeshInstance3D), l)
+
+
+static func _merge(parts: Array, into: Node3D) -> void:
+	if parts.size() < 2:
+		return
+	var by_mat := {}
+	for mi: MeshInstance3D in parts:
+		var xf := _xf_to(mi, into)
+		var mat := mi.material_override
+		if not by_mat.has(mat):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			by_mat[mat] = st
+		var st2: SurfaceTool = by_mat[mat]
+		for si in mi.mesh.get_surface_count():
+			st2.append_from(mi.mesh, si, xf)
+	var mesh := ArrayMesh.new()
+	for mat in by_mat:
+		var st3: SurfaceTool = by_mat[mat]
+		st3.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+	for mi in parts:
+		mi.get_parent().remove_child(mi)
+		mi.free()
+	var merged := MeshInstance3D.new()
+	merged.name = "Baked"
+	merged.mesh = mesh
+	into.add_child(merged)
+
+
+## Transform of `n` relative to ancestor `into`, without needing the tree.
+static func _xf_to(n: Node3D, into: Node3D) -> Transform3D:
+	var xf := n.transform
+	var p := n.get_parent()
+	while p != null and p != into:
+		xf = (p as Node3D).transform * xf
+		p = p.get_parent()
+	return xf
+
+
+## A Telangana traffic constable: khaki shirt and trousers, white cross-belt
+## and cap cover, white gloves for hand signals.
+static func traffic_cop(rng: RandomNumberGenerator) -> Node3D:
+	var def := {"top": ["#b39b6a"], "bottom": ["#a38c5c"], "skin": ["#8c5c3e", "#a87452"], "extra": "", "scale": 1.02, "bake": false}
+	var root := person(def, rng)
+	var white := Paint.gouache(Color("#f4f1ea"), 0.4)
+	# cross-belt and waist belt
+	Paint.part(root, Paint.box(Vector3(0.06, 0.7, 0.42)), white, Vector3(0, 1.17, 0), Vector3(0, 0, 0.6))
+	Paint.part(root, Paint.cyl(0.225, 0.225, 0.06, 8), Paint.gouache(Color("#3a2a20"), 0.5), Vector3(0, 0.88, 0))
+	# peaked cap with a white cover
+	var head := root.get_node("Head")
+	Paint.part(head, Paint.cyl(0.16, 0.14, 0.1, 10), white, Vector3(0, 0.2, 0))
+	Paint.part(head, Paint.box(Vector3(0.22, 0.02, 0.1)), Paint.gouache(Color("#1d1a24"), 0.6), Vector3(0, 0.15, -0.14))
+	for arm_name in ["ArmL", "ArmR"]:
+		Paint.part(root.get_node(arm_name), Paint.sphere(0.065, -1.0, 6), white, Vector3(0, -0.63, 0))
+	bake(root)
+	return root
+
+
+## Animate a walk or run: legs and arms swing in opposite phase.
+static func walk_pose(fig: Node3D, phase: float, amount: float) -> void:
+	var hips := fig.get_node_or_null("Hips")
+	if hips == null:
+		return
+	var a := sin(phase) * amount
+	hips.get_node("LegL").rotation.x = a
+	hips.get_node("LegR").rotation.x = -a
+	fig.get_node("ArmL").rotation.x = -a * 0.8
+	fig.get_node("ArmR").rotation.x = a * 0.8
+	hips.position.y = 0.82 + absf(sin(phase)) * 0.03 * amount
+
+
+static func _pick(arr: Array, rng: RandomNumberGenerator) -> String:
+	return String(arr[rng.randi() % arr.size()])

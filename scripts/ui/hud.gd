@@ -25,9 +25,32 @@ var _race: Label
 var _fare: Label
 var _count: Label
 var _fps: Label
+var _sign: Control
+var _limit := 0
+var _over := false
+var _safety_bar: ProgressBar
+var _safety_label: Label
+var _safety_box: VBoxContainer
+var _safety_flash := 0.0
+var _summary: PanelContainer
+var _summary_label: Label
+var _summary_t := 0.0
 var _chat_t := 0.0
 var _banner_t := 0.0
 var _count_t := 0.0
+var _rush_glow: ColorRect
+var _rush_label: Label
+var _rush_t := 0.0
+var _guide: Label
+var _hint: PanelContainer
+var _hint_label: Label
+var _hint_t := 0.0
+var _wanted_ui: Control
+var _wanted_label: Label
+var _wanted := 0.0
+var _wanted_state := ""
+var _catch_p := 0.0
+var _lose_p := 0.0
 
 
 func _ready() -> void:
@@ -81,13 +104,60 @@ func _ready() -> void:
 	br.add_child(_speed)
 	br.add_child(_gear)
 	br.add_child(_nitro)
+	# speed limit sign, left of the speedometer
+	_sign = Control.new()
+	UIKit.place(_sign, Control.PRESET_BOTTOM_RIGHT, Vector2(-290, -138), Vector2(70, 70))
+	_sign.draw.connect(_draw_sign)
+	root.add_child(_sign)
+	# rush mode: a warm golden glow round the screen edge and a combo counter
+	_rush_glow = ColorRect.new()
+	_rush_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rush_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform float strength = 1.0;\nvoid fragment() {\n vec2 d = abs(UV - 0.5) * 2.0;\n float e = smoothstep(0.62, 1.0, max(d.x, d.y));\n float pulse = 0.75 + 0.25 * sin(TIME * 6.0);\n COLOR = vec4(1.0, 0.72, 0.18, e * 0.45 * strength * pulse);\n}"
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	_rush_glow.material = sm
+	_rush_glow.visible = false
+	root.add_child(_rush_glow)
+	_rush_label = UIKit.label("", 30, UIKit.SAFFRON)
+	UIKit.place(_rush_label, Control.PRESET_CENTER_TOP, Vector2(-300, 128), Vector2(600, 44))
+	_rush_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_rush_label)
+	# wanted level: police badges, left of the minimap
+	_wanted_ui = Control.new()
+	UIKit.place(_wanted_ui, Control.PRESET_TOP_RIGHT, Vector2(-214, 242), Vector2(186, 40))
+	_wanted_ui.draw.connect(_draw_wanted)
+	_wanted_ui.visible = false
+	root.add_child(_wanted_ui)
+	_wanted_label = UIKit.label("", 15, UIKit.PAPER)
+	UIKit.place(_wanted_label, Control.PRESET_TOP_RIGHT, Vector2(-424, 282), Vector2(404, 24))
+	_wanted_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(_wanted_label)
+	# ride safety meter (only during a fare), under the fare text
+	_safety_box = VBoxContainer.new()
+	_safety_box.position = Vector2(20, 168)
+	_safety_box.visible = false
+	root.add_child(_safety_box)
+	_safety_label = UIKit.label("", 17, UIKit.PAPER)
+	_safety_box.add_child(_safety_label)
+	_safety_bar = UIKit.bar(Color("#4f9d4a"), 220)
+	_safety_box.add_child(_safety_bar)
+	# end-of-ride summary card
+	_summary = UIKit.panel(0.88)
+	UIKit.place(_summary, Control.PRESET_CENTER_LEFT, Vector2(20, -40), Vector2(340, 150))
+	_summary.visible = false
+	root.add_child(_summary)
+	_summary_label = UIKit.label("", 18, UIKit.PAPER)
+	_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary.add_child(_summary_label)
 	# top-right: minimap
 	minimap = Minimap.new()
 	UIKit.place(minimap, Control.PRESET_TOP_RIGHT, Vector2(-236, 16), Vector2(220, 220))
 	root.add_child(minimap)
 	# top-centre: district banner and objective
 	_banner = UIKit.label("", 34, UIKit.PAPER)
-	UIKit.place(_banner, Control.PRESET_CENTER_TOP, Vector2(-400, 70), Vector2(800, 50))
+	UIKit.place(_banner, Control.PRESET_CENTER_TOP, Vector2(-400, 84), Vector2(800, 50))
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.modulate.a = 0.0
 	root.add_child(_banner)
@@ -95,6 +165,21 @@ func _ready() -> void:
 	UIKit.place(_objective, Control.PRESET_CENTER_TOP, Vector2(-400, 16), Vector2(800, 30))
 	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_objective)
+	# next turn and distance, under the objective
+	_guide = UIKit.label("", 20, Color("#bfe8ff"))
+	UIKit.place(_guide, Control.PRESET_CENTER_TOP, Vector2(-300, 44), Vector2(600, 30))
+	_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_guide)
+	# first-drive tip card, above the prompt
+	_hint = UIKit.panel(0.86)
+	UIKit.place(_hint, Control.PRESET_CENTER_BOTTOM, Vector2(-300, -270), Vector2(600, 90))
+	_hint.visible = false
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_hint)
+	_hint_label = UIKit.label("", 18, UIKit.PAPER)
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_child(_hint_label)
 	# race panel and fare meter
 	_race = UIKit.label("", 22, UIKit.SAFFRON)
 	UIKit.place(_race, Control.PRESET_CENTER_TOP, Vector2(-300, 44), Vector2(600, 80))
@@ -119,7 +204,7 @@ func _ready() -> void:
 	root.add_child(_chat)
 	# toasts on the right, under the minimap
 	_toasts = VBoxContainer.new()
-	UIKit.place(_toasts, Control.PRESET_TOP_RIGHT, Vector2(-424, 250), Vector2(400, 300))
+	UIKit.place(_toasts, Control.PRESET_TOP_RIGHT, Vector2(-424, 312), Vector2(400, 300))
 	_toasts.clip_contents = false
 	_toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
 	root.add_child(_toasts)
@@ -184,6 +269,42 @@ func set_objective(text: String) -> void:
 	_objective.text = text
 
 
+func set_guide(text: String) -> void:
+	_guide.text = text
+
+
+## "↱ Right in 120 m · 1.4 km to Charminar" from GpsLine.next_turn().
+static func guide_text(turn: Dictionary, label: String) -> String:
+	if turn.is_empty():
+		return ""
+	var rem := float(turn.get("remaining", 0.0))
+	var to := (" to " + label) if label != "" else ""
+	var left := "%s%s" % [_dist(rem), to]
+	if rem < 40.0:
+		return "Arriving%s" % to
+	var d := float(turn.get("dist", 0.0))
+	match String(turn.get("dir", "")):
+		"left":
+			return "↰ Left in %s   ·   %s" % [_dist(d), left] if d > 15.0 else "↰ Turn left now   ·   %s" % left
+		"right":
+			return "↱ Right in %s   ·   %s" % [_dist(d), left] if d > 15.0 else "↱ Turn right now   ·   %s" % left
+	return "↑ Straight on   ·   %s" % left
+
+
+static func _dist(m: float) -> String:
+	if m >= 1000.0:
+		return "%.1f km" % (m / 1000.0)
+	return "%d m" % (int(m / 10.0) * 10)
+
+
+func show_hint(text: String) -> void:
+	_hint_label.text = "Tip: " + text
+	_hint.visible = true
+	_hint.modulate.a = 1.0
+	_hint_t = 7.5
+	Audio.play("chime", -8.0, 1.4)
+
+
 func show_countdown(n: int) -> void:
 	_count.text = "GO!" if n == 0 else str(n)
 	_count_t = 0.9
@@ -217,10 +338,157 @@ func set_race(info: Dictionary) -> void:
 func set_fare(state: Dictionary) -> void:
 	if state.is_empty():
 		_fare.text = ""
+		_safety_box.visible = false
 		return
 	var stars := int(round(float(state.comfort) * 5.0))
 	_fare.text = "🚕 %s → %s\n%.1f km · %s left · comfort %s" % [state.name, state.dest_name, float(state.get("remaining_km", state.distance / 1000.0)),
 		_t(maxf(0.0, float(state.time_left))), "★".repeat(stars) + "☆".repeat(5 - stars)]
+	var sc := float(state.get("safety", 100.0))
+	_safety_box.visible = true
+	_safety_label.text = "Ride safety %s  %d" % [RideSafety.star_text(int(state.get("stars", 5))), int(sc)]
+	_safety_bar.value = sc
+	var col := Color("#4f9d4a").lerp(Color("#e8513a"), clampf((100.0 - sc) / 60.0, 0.0, 1.0))
+	(_safety_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = col
+
+
+## A safety mistake during a ride: flash the meter and say what happened.
+func safety_hit(text: String, penalty: float) -> void:
+	_safety_flash = 0.6
+	toast("%s  −%d safety" % [text, int(ceil(penalty))], "warn")
+
+
+func set_limit(limit: int, over: bool) -> void:
+	if limit != _limit or over != _over:
+		_limit = limit
+		_over = over
+		_sign.queue_redraw()
+
+
+## An order or a fitting: the item's painted icon pops up over the speedo with
+## the line Sameer says, then floats away.
+func show_order(icon: String, text: String) -> void:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.add_child(FoodIcon.make(icon, 64.0))
+	var l := UIKit.label(text, 20, UIKit.PAPER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 420
+	box.add_child(l)
+	var panel := UIKit.panel(0.85)
+	panel.add_child(box)
+	UIKit.place(panel, Control.PRESET_CENTER_BOTTOM, Vector2(-260, -260), Vector2(520, 84))
+	get_child(0).add_child(panel)
+	panel.modulate.a = 0.0
+	var tw := panel.create_tween()
+	tw.tween_property(panel, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(2.6)
+	tw.parallel().tween_property(panel, "position:y", panel.position.y - 40.0, 0.6).set_delay(2.6)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(panel.queue_free)
+
+
+func set_rush(on: bool, why: String) -> void:
+	_rush_glow.visible = on
+	if on:
+		show_banner("RUSH MODE")
+		toast("%s: the taxi grips harder, steers sharper and nitro refills. Weave close past traffic for combos!" % why, "race")
+	else:
+		_rush_label.text = ""
+
+
+func rush_combo(n: int, kind: String) -> void:
+	var names := {"auto": "auto", "bus": "BUS", "truck": "TRUCK", "hatch": "car", "sedan": "car"}
+	_rush_label.text = "NEAR MISS! %s  ×%d" % [String(names.get(kind, "car")).to_upper(), n]
+	_rush_label.scale = Vector2(1.25, 1.25)
+	_rush_label.pivot_offset = _rush_label.size * 0.5
+	var tw := _rush_label.create_tween()
+	tw.tween_property(_rush_label, "scale", Vector2.ONE, 0.25)
+	_rush_t = 2.5
+
+
+func set_wanted(level: float, state: String) -> void:
+	_wanted = level
+	_wanted_state = state
+	_wanted_ui.visible = level > 0.05
+	_wanted_ui.queue_redraw()
+
+
+func set_police_progress(caught: float, lose: float) -> void:
+	_catch_p = caught
+	_lose_p = lose
+	if _wanted <= 0.05:
+		_wanted_label.text = ""
+	elif caught > 0.05:
+		_wanted_label.text = "Pulling you over… %d%%" % int(caught * 100.0)
+		_wanted_label.add_theme_color_override("font_color", Color("#ff8a7a"))
+	elif lose > 0.05:
+		_wanted_label.text = "Losing them… %d%%" % int(lose * 100.0)
+		_wanted_label.add_theme_color_override("font_color", Color("#9fe0a0"))
+	elif _wanted_state == "chase":
+		_wanted_label.text = "Police chase! Get far away"
+		_wanted_label.add_theme_color_override("font_color", UIKit.SAFFRON)
+	else:
+		_wanted_label.text = "Wanted: drive clean to cool off"
+		_wanted_label.add_theme_color_override("font_color", UIKit.PAPER)
+	if _wanted_state == "chase":
+		_wanted_ui.queue_redraw()
+
+
+## Five police badges (shield shapes); filled ones flash red and blue in a chase.
+func _draw_wanted() -> void:
+	var flash := int(Time.get_ticks_msec() / 220) % 2 == 0
+	for i in 5:
+		var x := 18.0 + i * 36.0
+		var c := Vector2(x, 20)
+		var pts := PackedVector2Array([c + Vector2(-14, -15), c + Vector2(14, -15), c + Vector2(13, 2), c + Vector2(0, 17), c + Vector2(-13, 2)])
+		var lit := _wanted > float(i) + 0.05
+		var fill := Color(0, 0, 0, 0.35)
+		if lit:
+			fill = (Color("#e8513a") if (flash != (i % 2 == 0)) else Color("#3e6fc4")) if _wanted_state == "chase" else Color("#f2c230")
+		_wanted_ui.draw_colored_polygon(pts, fill)
+		pts.append(pts[0])
+		_wanted_ui.draw_polyline(pts, Color("#f4ecdc"), 2.0, true)
+		_wanted_ui.draw_circle(c + Vector2(0, -2), 4.0, Color("#f4ecdc") if lit else Color(1, 1, 1, 0.25))
+
+
+func _draw_sign() -> void:
+	if _limit <= 0:
+		return
+	var c := _sign.size * 0.5
+	var r := minf(c.x, c.y)
+	var flash := _over and int(Time.get_ticks_msec() / 250) % 2 == 0
+	_sign.draw_circle(c, r, Color("#c4473e"))
+	_sign.draw_circle(c, r * 0.78, Color("#f4ecdc") if not flash else Color("#ffd98a"))
+	var font := _sign.get_theme_default_font()
+	var txt := str(_limit)
+	var fs := 26
+	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_sign.draw_string(font, c + Vector2(-w * 0.5, fs * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.INK)
+
+
+func show_ride_summary(d: Dictionary) -> void:
+	var lines := []
+	if d.get("fled", false):
+		_summary_label.text = "%s ran off after the crash!\nNo fare, 1 star.\nYour rating %.1f★" % [d.name, float(d.rating)]
+		_summary.visible = true
+		_summary_t = 6.0
+		return
+	lines.append("%s · %s" % [d.name, RideSafety.star_text(int(d.stars))])
+	lines.append("Fare ₹%d" % int(d.base))
+	var b := int(d.safety_bonus)
+	if b >= 0:
+		lines.append("Safe-driving bonus +₹%d" % b)
+	else:
+		lines.append("Unsafe-driving cut −₹%d" % -b)
+	if float(d.get("hotspot", 1.0)) > 1.0:
+		lines.append("Hotspot fare ×%.2f" % float(d.hotspot))
+	lines.append("Tip ₹%d%s" % [int(d.tip), "" if d.on_time else "  (late)"])
+	lines.append("Total ₹%d   ·   Your rating %.1f★" % [int(d.total), float(d.rating)])
+	if String(d.worst) != "" and int(d.safety) < 90:
+		lines.append("Watch out for: %s" % d.worst)
+	_summary_label.text = "\n".join(lines)
+	_summary.visible = true
+	_summary_t = 7.0
 
 
 static func _t(s: float) -> String:
@@ -228,6 +496,10 @@ static func _t(s: float) -> String:
 
 
 func _process(delta: float) -> void:
+	if _rush_t > 0.0:
+		_rush_t -= delta
+		if _rush_t <= 0.0:
+			_rush_label.text = ""
 	_cash.text = UIKit.rupees(GameState.cash)
 	_rank.text = "%s · %d street cred · Lv %d" % [GameState.rank(), GameState.reputation, GameState.level]
 	var h := int(GameState.time_of_day)
@@ -245,11 +517,29 @@ func _process(delta: float) -> void:
 		_chat.text = ""
 	_banner_t -= delta
 	_banner.modulate.a = clampf(_banner_t, 0.0, 1.0)
+	if _hint_t > 0.0:
+		_hint_t -= delta
+		_hint.modulate.a = clampf(_hint_t, 0.0, 1.0)
+		if _hint_t <= 0.0:
+			_hint.visible = false
 	_count_t -= delta
 	if _count_t <= 0.0:
 		_count.text = ""
 	_fps.text = "%d fps" % Engine.get_frames_per_second() if Settings.data.show_fps else ""
+	if _over:
+		_sign.queue_redraw()
+		_speed.add_theme_color_override("font_color", Color("#ff8a70"))
+	else:
+		_speed.add_theme_color_override("font_color", UIKit.PAPER)
+	_safety_flash = maxf(0.0, _safety_flash - delta)
+	_safety_box.modulate = Color(1, 0.5, 0.45) if _safety_flash > 0.0 and int(_safety_flash * 10) % 2 == 0 else Color.WHITE
+	if _summary_t > 0.0:
+		_summary_t -= delta
+		_summary.modulate.a = clampf(_summary_t, 0.0, 1.0)
+		if _summary_t <= 0.0:
+			_summary.visible = false
 	if Input.is_action_just_pressed("map"):
 		bigmap.visible = not bigmap.visible
 	bigmap.markers = minimap.markers
 	bigmap.route = minimap.route
+	bigmap.route_color = minimap.route_color

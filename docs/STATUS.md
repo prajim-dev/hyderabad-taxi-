@@ -2,6 +2,32 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 1: safety, realism and a living city (branch `phase1/safety-realism`, in progress)
+Done
+- Ride safety scores speeding, harsh driving, lane discipline, crashes and pedestrian hits; it sets fare, tip and driver rating.
+- Physics: power-limited engine, drag, tyre rolling resistance, engine braking, mod-set top speed (bench: 130–178 km/h, 0–100 in 5.5–10 s).
+- Road hazards: potholes, speed breakers, puddles, off-road grip, with particles and sounds.
+- Living city: 9 kinds of Hyderabadi pedestrians who walk, jaywalk and dive clear; non-gory knock-downs; race hits leave gouache paint splats. Passengers flee serious crashes.
+- Indian traffic police: constables at junctions, jeeps and interceptors, wanted badges, chase, challan (bust) and evasion.
+- Rush mode on story runs and races: extra grip and steering, fast nitro, near-miss combos, traffic squeezing aside.
+- Garage add-ons (8) and paint jobs (6); food stops with full menus and painted dish icons.
+- All 30 rivals have a backstory, a beef with Sameer, intro and beaten lines, and a page of Abba's (Iqbal Khan's) logbook. Beating a rival unlocks the page; the pause menu has "Abba's logbook".
+- 9 newcomer passenger types (nurse from Kochi, student from Lagos, engineer from Seoul, and more) with personal names. They ask about the city and Sameer answers.
+
+- Guidance: glowing GPS chevrons painted on the road, "Right in 120 m" turn guide, the GPS leads to the nearest waving passenger when idle, story stops and escorts, fuel or food when low. Coloured routes on the minimap.
+- Hotspots by time of day (trains at Secunderabad, office rush at HITEC City, dinner in Banjara Hills): more passengers and fares up to ×1.4, orange rings on the map, a toast when one opens, GPS menu entries.
+- City map legend. First-drive tips (13) shown once per save, with a Settings switch; road GPS arrows can be switched off too.
+- Street life: about 1,900 knockable props (fruit crates and matkas by stalls, drums, dustbins, cones, yellow police barricades) that fly off as physics bodies and come back later; knocking a barricade draws police attention, and passengers mind it.
+- Skid marks from handbrake turns, drifts and hard braking, with tyre smoke. Rooftop water tanks, hoardings, stepped tower crowns and bright shop signboards.
+- Street music per area, made procedurally from ragas and tabla thekas: qawwali harmonium in the Old City, sitar by Tank Bund, a brass band in Secunderabad, ghazal santoor in the hills, Indo-electronic in HITEC City, shehnai at Golconda. Quieter while a passenger rides; Settings switch.
+- Loading screen shows each build step with a progress bar (the city builds one step per frame).
+- Perf check now waits for the sound warm-up, as the intro and menu do in the real game (about 6 s on the cloud VM).
+- Fix: the painted-world filter now draws first in the transparent pass, so beams, particles and glows are no longer painted over.
+
+Next
+- Prajim tests the Phase 1 build against the Phase 1 checklist in docs/TESTING.md.
+- Later polish: richer car and building models, CC0 recordings to replace synth sounds where they help.
+
 ## Phase 0: foundation (branch `phase0/foundation`, 2026-11-20)
 Done
 - Project settings and autoloads: Settings, DataDB, GameState, SaveSystem, SceneRouter, Story, Audio.

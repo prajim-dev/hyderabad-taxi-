@@ -8,6 +8,7 @@ extends Camera3D
 var target: Node3D
 var focus_point = null            # Vector3 or null: what the camera should keep in view
 var focus_weight := 0.0
+var fov_bonus := 0.0            # rush mode widens the view
 var modes := [{"dist": 6.2, "height": 2.1, "fov": 70.0}, {"dist": 9.5, "height": 3.2, "fov": 68.0}, {"dist": 0.0, "height": 1.35, "fov": 78.0}]
 var mode := 0
 var orbit_yaw := 0.0
@@ -36,6 +37,9 @@ func _add_post() -> void:
 	post.mesh = q
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/painted_world.gdshader")
+	# draw the filter first in the transparent pass: it samples the screen as it was
+	# after opaque geometry, so glows, beams, particles and GPS arrows go on top
+	mat.render_priority = Material.RENDER_PRIORITY_MIN
 	post.material_override = mat
 	post.extra_cull_margin = 16384.0
 	post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -154,7 +158,7 @@ func _physics_process(delta: float) -> void:
 	if global_position.distance_to(look) > 0.05:
 		look_at(look, Vector3.UP)
 	# speed sense
-	fov = lerpf(fov, float(m.fov) + clampf(spd - 10.0, 0.0, 40.0) * 0.35, delta * 3.0)
+	fov = lerpf(fov, float(m.fov) + fov_bonus + clampf(spd - 10.0, 0.0, 40.0) * 0.35, delta * 3.0)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 2.5)
 		h_offset = randf_range(-1, 1) * _shake * 0.25

@@ -8,6 +8,7 @@ extends RigidBody3D
 signal crashed(strength: float, other: Node)
 signal gear_changed(gear: int)
 signal totalled
+signal hazard_hit(kind: String, kmh: float)
 
 var throttle := 0.0
 var brake := 0.0
@@ -22,6 +23,12 @@ var power_scale := 1.0          # rivals: personality and rubber-banding
 var damage_enabled := true
 var damage_scale := 1.0         # races change this
 var abs_tc := false
+var hazards: RoadHazards = null  # road surface lookups (player and rivals)
+var surface_grip := 1.0         # set by the world: dirt verges, wet roads
+var surface_roll := 0.0         # extra rolling resistance off the road
+var grip_boost := 1.0           # story race mode "superpowers"
+var steer_boost := 1.0          # rush mode: sharper steering at speed
+var nitro_regen := 1.0          # rush mode: nitro refills faster
 
 var gear := 1
 var rpm := 900.0
@@ -36,6 +43,7 @@ var visual: Node3D
 var _wheel_pivots: Array = []
 var _wheel_local: Array[Vector3] = []
 var _wheel_contact: Array[bool] = []
+var _wheel_ground: Array[Vector3] = []   # last contact point per wheel (for skid marks)
 var _wheel_compression: Array[float] = []
 var _wheel_spin := 0.0
 var _steer_smooth := 0.0
@@ -45,12 +53,16 @@ var _crash_cooldown := 0.0
 var _drive_front := false
 var _pending_xf := Transform3D.IDENTITY
 var _has_pending := false
+var _wheel_hazard: Array[int] = []
+var _hazard_cd := {}
 
 
 func setup(id: String, parts := {}, player := false) -> void:
 	vehicle_id = id
 	is_player = player
 	stats = apply_parts(DataDB.vehicle(id).duplicate(true), parts)
+	if player:
+		apply_cosmetics(stats, id)
 	abs_tc = parts.get("electronics", "") == "elec_abs_tc"
 	mass = float(stats.mass)
 	_drive_front = stats.get("body", "") == "hatch"
@@ -58,7 +70,11 @@ func setup(id: String, parts := {}, player := false) -> void:
 	contact_monitor = true
 	max_contacts_reported = 4
 	can_sleep = false
-	linear_damp = 0.05
+	# Godot's default damping adds a hidden speed-proportional drag that capped
+	# cars near 60 km/h. Replace it: drag and rolling resistance are modelled below.
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp = 0.6
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, float(stats.wheel_radius) + 0.15, 0.05)
@@ -67,6 +83,24 @@ func setup(id: String, parts := {}, player := false) -> void:
 	physics_material_override.bounce = 0.25   # crashes bounce, they don't crumple
 	_build()
 	body_entered.connect(_on_body_entered)
+
+
+## The player's paint job and garage add-ons: colours, extra stats, and the
+## list of extras CarBuilder bolts on.
+static func apply_cosmetics(s: Dictionary, vehicle_id: String) -> void:
+	var paint := DataDB.paint(GameState.paint_for(vehicle_id))
+	if not paint.is_empty():
+		var cols: Dictionary = s.get("colors", {}).duplicate()
+		cols["body"] = paint.body
+		cols["top"] = paint.top
+		s["colors"] = cols
+	var extras: Array = GameState.addons_for(vehicle_id)
+	s["extras"] = extras.duplicate()
+	for id in extras:
+		var a := DataDB.addon(id)
+		for k in a.get("mul", {}):
+			if s.has(k):
+				s[k] = float(s[k]) * float(a.mul[k])
 
 
 static func apply_parts(base: Dictionary, parts: Dictionary) -> Dictionary:
@@ -90,15 +124,20 @@ func _build() -> void:
 	var wb := float(stats.wheelbase)
 	var tr := float(stats.track)
 	visual = CarBuilder.build(stats.get("body", "sedan"), stats.get("colors", {}), r, wb, tr)
+	if stats.has("extras"):
+		CarBuilder.add_extras(visual, stats.extras, stats.get("body", "sedan"), r, wb, tr)
 	add_child(visual)
 	_wheel_pivots = visual.get_meta("wheels")
 	_wheel_local.clear()
 	_wheel_contact.clear()
+	_wheel_ground.clear()
 	_wheel_compression.clear()
 	for w in _wheel_pivots:
 		_wheel_local.append(w.position)
 		_wheel_contact.append(false)
+		_wheel_ground.append(Vector3.ZERO)
 		_wheel_compression.append(0.0)
+		_wheel_hazard.append(-1)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	var L := wb + 1.3
@@ -143,10 +182,10 @@ func _physics_process(delta: float) -> void:
 	if is_player:
 		cond = clampf(GameState.condition / 100.0, 0.0, 1.0)
 	# steering, quicker at low speed, gentler at high speed
-	var steer_target := steer * deg_to_rad(float(stats.steer_angle)) * lerpf(1.0, 0.32, clampf(absf(speed) / max_speed, 0.0, 1.0))
+	var steer_target := steer * deg_to_rad(float(stats.steer_angle)) * lerpf(1.0, 0.32 * steer_boost, clampf(absf(speed) / max_speed, 0.0, 1.0))
 	if is_player and GameState.energy < 25.0:
 		steer_target *= 0.85   # tired hands
-	_steer_smooth = move_toward(_steer_smooth, steer_target, delta * 2.6)
+	_steer_smooth = move_toward(_steer_smooth, steer_target, delta * 2.6 * steer_boost)
 	# engine and gears
 	var gears: Array = stats.gears
 	var fd := float(stats.final_drive)
@@ -175,9 +214,14 @@ func _physics_process(delta: float) -> void:
 		drive *= 1.45
 		nitro_charge = maxf(0.0, nitro_charge - delta * 0.25)
 	else:
-		nitro_charge = minf(1.0, nitro_charge + delta * 0.03)
-	if speed > max_speed * (1.15 if nitro else 1.0) and accel_input > 0.0:
-		accel_input = 0.0
+		nitro_charge = minf(1.0, nitro_charge + delta * 0.03 * nitro_regen)
+	# engine power limit: torque from the gears at low speed, power / speed at high speed
+	var power := float(stats.engine_force) * float(stats.get("power_k", 18.0))
+	drive = minf(drive, power / maxf(absf(speed), 1.0) * (1.45 if (nitro and nitro_charge > 0.0) else 1.0))
+	# soft rev limiter at the car's top speed, which mods raise or lower
+	var cap := max_speed * (1.12 if nitro else 1.0)
+	if accel_input > 0.0:
+		accel_input *= clampf((cap - speed) / (cap * 0.06), 0.0, 1.0)
 	var contacts := 0
 	slip = 0.0
 	drifting = false
@@ -203,8 +247,22 @@ func _physics_process(delta: float) -> void:
 		_wheel_compression[i] = compression
 		var normal_force := maxf(0.0, k * compression + c * comp_vel)
 		var contact: Vector3 = hit.position
+		_wheel_ground[i] = contact
 		var at := contact - global_position
 		apply_force(up * normal_force, at)
+		# road surface under this tyre
+		var surf_grip := surface_grip * grip_boost
+		var extra_roll := surface_roll
+		if hazards:
+			var hz := hazards.at(contact)
+			var hid := int(hz.get("i", -1))
+			if hid != _wheel_hazard[i]:
+				_wheel_hazard[i] = hid
+				if hid >= 0:
+					_hazard_enter(String(hz.kind), at, up, fwd)
+			if hz.get("kind", "") == "puddle":
+				surf_grip *= 0.45 if speed_kmh > 55.0 else 0.8   # aquaplaning
+				extra_roll += 0.06
 		# tyre directions
 		var wheel_fwd := fwd
 		var wheel_right := right
@@ -229,13 +287,19 @@ func _physics_process(delta: float) -> void:
 		var driven := front if _drive_front else rear
 		if driven:
 			lon_force += accel_input * drive * 0.5
+			if absf(accel_input) < 0.05 and absf(lon_v) > 0.5:
+				# engine braking when you lift off, stronger in low gears
+				var eb := float(stats.engine_force) * 0.09 * float(gears[gear - 1]) / float(gears[0])
+				lon_force -= signf(lon_v) * minf(eb, absf(lon_v) * mass / n / delta * 0.3)
 		if brake > 0.0 and not reversing:
-			var b := float(stats.brake_force) * brake / n * (1.0 if abs_tc else 0.95)
+			var b := float(stats.brake_force) * 1.25 * brake / n * (1.0 if abs_tc else 0.95)
 			lon_force -= signf(lon_v) * minf(b, absf(lon_v) * mass / n / delta * 0.5)
 		if handbrake and rear:
 			lon_force -= signf(lon_v) * minf(float(stats.brake_force) * 0.3, absf(lon_v) * mass / n / delta * 0.4)
-		# rolling resistance
-		lon_force -= lon_v * 12.0
+		# rolling resistance: tyre Crr plus whatever the surface adds (dirt, puddles),
+		# and a little drivetrain drag that grows with speed
+		var roll_f := normal_force * (0.013 + extra_roll)
+		lon_force -= signf(lon_v) * minf(roll_f, absf(lon_v) * mass / n / delta * 0.5) + lon_v * 3.0
 		var max_lon := normal_force * mu * 1.1
 		lon_force = clampf(lon_force, -max_lon, max_lon)
 		apply_force(wheel_right * lat_force + wheel_fwd * lon_force, at)
@@ -243,7 +307,8 @@ func _physics_process(delta: float) -> void:
 		pivot.rotation.y = -_steer_smooth if front else 0.0
 	on_ground = contacts >= 2
 	# aerodynamic drag and a little downforce for stability
-	apply_central_force(-vel * vel.length() * 0.9 - up * vel.length_squared() * 1.2 * (1.0 if on_ground else 0.0))
+	# aerodynamic drag (0.5 * air density * Cd * area) and a little downforce
+	apply_central_force(-vel * vel.length() * float(stats.get("drag", 0.55)) - up * vel.length_squared() * 1.2 * (1.0 if on_ground else 0.0))
 	# stability help: damp sideways yaw and roll, more on Easy
 	if on_ground:
 		var assist := 0.6 if Settings.data.steering_assist else 0.25
@@ -270,6 +335,27 @@ func _physics_process(delta: float) -> void:
 	_prev_velocity = linear_velocity
 	if is_player:
 		_consume(delta)
+
+
+## A tyre has just rolled onto a pothole, speed breaker or puddle.
+func _hazard_enter(kind: String, at: Vector3, up: Vector3, fwd: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	var kmh := speed_kmh
+	if kind == "pothole":
+		# the wheel drops and slams back: a sharp kick at that corner and a twitch
+		var k := clampf(kmh / 50.0, 0.15, 1.4)
+		apply_impulse(up * mass * 0.55 * k, at)
+		apply_torque_impulse(up * mass * randf_range(-0.12, 0.12) * k)
+		if is_player and damage_enabled and kmh > 35.0:
+			GameState.condition = maxf(1.0, GameState.condition - (kmh - 35.0) * 0.035 * RideSafety.difficulty_scale())
+	if now - int(_hazard_cd.get(kind, 0)) < 600:
+		return   # one report per hazard, not one per wheel
+	_hazard_cd[kind] = now
+	if kind == "breaker" and is_player and damage_enabled and kmh > 45.0:
+		GameState.condition = maxf(1.0, GameState.condition - (kmh - 45.0) * 0.05 * RideSafety.difficulty_scale())
+	if kind == "puddle":
+		apply_central_impulse(-fwd * mass * clampf(kmh / 200.0, 0.0, 0.25))
+	hazard_hit.emit(kind, kmh)
 
 
 func _read_player_input(_delta: float) -> void:
@@ -360,3 +446,12 @@ func _impact(dv: float, other: Node) -> void:
 	GameState.stats.crashes += 1
 	if GameState.condition <= 0.0:
 		totalled.emit()
+
+
+## Ground contact points of the rear tyres that are on the road (for skid marks).
+func rear_contacts() -> Array:
+	var out := []
+	for i in _wheel_local.size():
+		if _wheel_local[i].z > 0.0 and i < _wheel_contact.size() and _wheel_contact[i]:
+			out.append(_wheel_ground[i])
+	return out

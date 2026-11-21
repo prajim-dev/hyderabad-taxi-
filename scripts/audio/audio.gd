@@ -17,6 +17,7 @@ var _amb_a: AudioStreamPlayer
 var _amb_b: AudioStreamPlayer
 var _amb_kind := ""
 var _music_cue := ""
+var _music_volume := -6.0
 var _oneshot_timer := 3.0
 var ambience_enabled := false
 var listener_pos := Vector3.ZERO
@@ -40,6 +41,10 @@ const MUSIC := {
 	"tech_pulse": ["race", 120.0], "upscale": ["drone", 164.81], "outlaws": ["race", 136.0],
 	"circuit": ["race", 124.0], "legend": ["drone", 123.47], "legend_rise": ["drone", 130.81],
 	"final": ["race", 140.0], "ending": ["drone", 130.81], "victory_soft": ["drone", 155.56],
+	# street tunes for free driving, one per kind of place (see Synth.STREET)
+	"street_qawwali": ["street", "qawwali"], "street_lake": ["street", "lake"], "street_band": ["street", "band"],
+	"street_ghazal": ["street", "ghazal"], "street_electro": ["street", "electro"], "street_campus": ["street", "campus"],
+	"street_shehnai": ["street", "shehnai"],
 }
 
 
@@ -165,6 +170,8 @@ func _make(name: String) -> AudioStream:
 			s = Synth.ambience_loop(name.substr(4))
 		elif name.begins_with("drone_"):
 			s = Synth.drone(float(name.substr(6)))
+		elif name.begins_with("street_"):
+			s = Synth.street_loop(name.substr(7))
 		elif name.begins_with("race_"):
 			s = Synth.race_loop(float(name.substr(5)))
 		else:
@@ -198,7 +205,8 @@ func play_at(name: String, parent: Node3D, volume_db := 0.0, pitch := 1.0) -> vo
 	p.finished.connect(p.queue_free)
 
 
-func music(cue: String) -> void:
+func music(cue: String, volume_db := -6.0) -> void:
+	_music_volume = volume_db
 	if cue == _music_cue:
 		return
 	if cue == "" or not MUSIC.has(cue):
@@ -222,7 +230,11 @@ func music(cue: String) -> void:
 		_music.stream = stream(key)
 		_music.volume_db = -40.0
 		_music.play())
-	tw2.tween_property(_music, "volume_db", -6.0, 1.2)
+	tw2.tween_property(_music, "volume_db", _music_volume, 1.2)
+
+
+func music_cue() -> String:
+	return _music_cue if _music_cue != "" else _music_wanted
 
 
 func ambience(kind: String) -> void:
@@ -252,7 +264,7 @@ func _process(delta: float) -> void:
 	if _amb_wanted != "" and is_cached("amb_" + _amb_wanted):
 		ambience(_amb_wanted)
 	if _music_wanted != "" and is_cached(_music_key(_music_wanted)):
-		music(_music_wanted)
+		music(_music_wanted, _music_volume)
 	if not ambience_enabled or _amb_kind == "" or not ONESHOTS.has(_amb_kind):
 		return
 	_oneshot_timer -= delta

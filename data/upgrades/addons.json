@@ -1,0 +1,104 @@
+{
+ "_note": "Garage add-ons and paint for the player's car, per vehicle. mul multiplies car stats; tip, night_tip and comfort are fare bonuses; calm speeds up ride-safety recovery; horn changes the horn.",
+ "addons": [
+  {
+   "id": "bull_bar",
+   "name": "Bull bar",
+   "price": 8000,
+   "desc": "Steel guard on the nose. Crashes do 15% less damage.",
+   "mul": {
+    "toughness": 1.15
+   }
+  },
+  {
+   "id": "roof_carrier",
+   "name": "Roof carrier",
+   "price": 6000,
+   "desc": "A luggage rack with a tied-down suitcase. Passengers tip 10% more for the room.",
+   "tip": 0.1
+  },
+  {
+   "id": "fog_lamps",
+   "name": "Amber fog lamps",
+   "price": 5000,
+   "desc": "For monsoon nights. Night fares tip 15% more.",
+   "night_tip": 0.15
+  },
+  {
+   "id": "air_horn",
+   "name": "Musical air horn",
+   "price": 4000,
+   "desc": "La-la-la-la! Honk and traffic ahead squeezes aside.",
+   "horn": "air"
+  },
+  {
+   "id": "seat_covers",
+   "name": "Velvet seat covers",
+   "price": 7000,
+   "desc": "Passengers forgive bumps: comfort drops 20% slower.",
+   "comfort": 0.2
+  },
+  {
+   "id": "music_system",
+   "name": "Ghazal music system",
+   "price": 9000,
+   "desc": "Old Hindi film songs for the ride. +10% tips.",
+   "tip": 0.1
+  },
+  {
+   "id": "cng_kit",
+   "name": "CNG kit",
+   "price": 20000,
+   "desc": "Runs on gas: fuel lasts 35% longer.",
+   "mul": {
+    "fuel_burn": 0.65
+   }
+  },
+  {
+   "id": "dash_charm",
+   "name": "Dashboard charm",
+   "price": 1500,
+   "desc": "A jasmine garland and a tasbih on the dash. Ride safety recovers twice as fast.",
+   "calm": 1.0
+  }
+ ],
+ "paints": [
+  {
+   "id": "classic",
+   "name": "Hyderabad black and yellow",
+   "body": "#26232e",
+   "top": "#f2c230"
+  },
+  {
+   "id": "all_yellow",
+   "name": "All yellow",
+   "body": "#f2c230",
+   "top": "#f2c230"
+  },
+  {
+   "id": "fleet_white",
+   "name": "Fleet white",
+   "body": "#f4f1ea",
+   "top": "#f2c230"
+  },
+  {
+   "id": "nizam_maroon",
+   "name": "Nizam maroon",
+   "body": "#6e1f2a",
+   "top": "#e9d8a6"
+  },
+  {
+   "id": "cafe_teal",
+   "name": "Irani café teal",
+   "body": "#2f8f8a",
+   "top": "#f4f1ea"
+  },
+  {
+   "id": "midnight",
+   "name": "Midnight racer blue",
+   "body": "#1f2f5a",
+   "top": "#f2c230"
+  }
+ ],
+ "paint_price": 3000
+}

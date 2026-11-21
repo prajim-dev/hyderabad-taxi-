@@ -2,7 +2,7 @@ class_name MenuPanel
 extends CanvasLayer
 ## A modal painted card with a title, some text and a list of choices.
 ## Used for service stops, rival challenges, the pause menu and settings.
-## open() replaces whatever was showing; each option is [label, Callable, enabled].
+## open() replaces whatever was showing; each option is [label, Callable, enabled, icon].
 
 signal closed
 
@@ -31,23 +31,29 @@ func _ready() -> void:
 	_title = UIKit.label("", 30, UIKit.SAFFRON)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_title)
-	_body = UIKit.label("", 18, UIKit.PAPER)
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.custom_minimum_size.x = 620
-	v.add_child(_body)
+	# body text and choices scroll together, so long story pages always fit
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(_scroll)
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override("separation", 12)
+	_scroll.add_child(inner)
+	_body = UIKit.label("", 18, UIKit.PAPER)
+	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.custom_minimum_size.x = 600
+	inner.add_child(_body)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
-	_scroll.add_child(_list)
+	inner.add_child(_list)
 
 
 func open(title: String, body: String, options: Array) -> void:
 	_title.text = title
 	_body.text = body
+	_scroll.scroll_vertical = 0
 	for c in _list.get_children():
 		c.queue_free()
 	var first: Button = null
@@ -57,7 +63,15 @@ func open(title: String, body: String, options: Array) -> void:
 		b.disabled = o.size() > 2 and not o[2]
 		var cb: Callable = o[1]
 		b.pressed.connect(func(): cb.call())
-		_list.add_child(b)
+		if o.size() > 3 and String(o[3]) != "":
+			# an option with a painted icon (dishes, add-ons)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			row.add_child(FoodIcon.make(String(o[3]), 46.0))
+			row.add_child(b)
+			_list.add_child(row)
+		else:
+			_list.add_child(b)
 		if first == null and not b.disabled:
 			first = b
 	visible = true

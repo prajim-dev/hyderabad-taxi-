@@ -12,6 +12,9 @@ var menu: MenuPanel
 var traffic: TrafficManager
 var fares: FareManager
 var races: RaceManager
+var peds: PedestrianManager
+var police: PoliceManager
+var rush: RushMode
 var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
@@ -21,11 +24,21 @@ var _district_id := ""
 var _route_timer := 0.0
 var _waypoint = null          # Vector3 chosen from the pause menu
 var _waypoint_name := ""
+var _route_label := ""
+var _gps_t := 0.0
+var _hotspot_key := "-"
+var gps: GpsLine
+var skids: SkidMarks
+var props: StreetProps
+var hints: DriveHints
 var _save_timer := 0.0
 var _last_impact := 0.0
 var _out_of_fuel := false
 var _loading: CanvasLayer
+var _load_step: Label
+var _load_bar: ProgressBar
 var ready_to_play := false
+var _limit_t := 0.0
 
 const HOURS_PER_SECOND := 1.0 / 60.0   # one game hour per real minute
 
@@ -39,7 +52,8 @@ func _ready() -> void:
 	city.name = "City"
 	add_child(city)
 	var t0 := Time.get_ticks_msec()
-	city.build({"scale": 2.0, "districts": [], "roads": [], "services": []} if DataDB.districts.is_empty() else _city_data(), float(Settings.preset.get("draw_distance", 300.0)))
+	city.progress.connect(_on_build_progress)
+	await city.build({"scale": 2.0, "districts": [], "roads": [], "services": []} if DataDB.districts.is_empty() else _city_data(), float(Settings.preset.get("draw_distance", 300.0)), true)
 	print("City built in %d ms: %d road points, %d services" % [Time.get_ticks_msec() - t0, city.net.points.size(), city.services.size()])
 	_spawn_player()
 	_spawn_services()
@@ -60,12 +74,34 @@ func _ready() -> void:
 		add_child(TouchControls.new())
 	traffic = TrafficManager.new()
 	add_child(traffic)
+	TrafficCar.hazards = city.hazards
 	traffic.setup(city.net, car, int(Settings.preset.get("traffic", 12)))
+	peds = PedestrianManager.new()
+	peds.name = "Pedestrians"
+	add_child(peds)
+	peds.setup(city, car, int(Settings.preset.get("pedestrians", 16)))
+	peds.hit.connect(_on_ped_hit)
+	TrafficCar.peds = peds
+	police = PoliceManager.new()
+	police.name = "Police"
+	add_child(police)
+	police.setup(city, car)
+	police.wanted_changed.connect(hud.set_wanted)
+	police.busted.connect(_on_busted)
+	police.evaded.connect(_on_evaded)
+	rush = RushMode.new()
+	rush.name = "Rush"
+	add_child(rush)
+	rush.setup(car, traffic, peds)
+	rush.changed.connect(hud.set_rush)
+	rush.near_miss.connect(hud.rush_combo)
 	fares = FareManager.new()
 	add_child(fares)
 	fares.setup(city, car)
 	fares.fare_changed.connect(hud.set_fare)
 	fares.passenger_line.connect(hud.say)
+	fares.safety_event.connect(hud.safety_hit)
+	fares.ride_summary.connect(hud.show_ride_summary)
 	races = RaceManager.new()
 	add_child(races)
 	races.setup(city, car)
@@ -74,10 +110,28 @@ func _ready() -> void:
 	races.race_updated.connect(hud.set_race)
 	races.race_ended.connect(_on_race_ended)
 	races.countdown.connect(hud.show_countdown)
+	props = StreetProps.new()
+	props.name = "StreetProps"
+	add_child(props)
+	props.setup(car, city.prop_spots)
+	props.knocked.connect(_on_prop_knocked)
+	skids = SkidMarks.new()
+	skids.name = "SkidMarks"
+	add_child(skids)
+	skids.setup(car)
+	gps = GpsLine.new()
+	gps.name = "GpsLine"
+	add_child(gps)
+	hints = DriveHints.new()
+	hints.name = "Hints"
+	add_child(hints)
+	hints.setup(self)
+	hints.hint.connect(hud.show_hint)
 	Story.scene_requested.connect(dialogue.play)
 	Story.mission_progress.connect(_on_mission_progress)
 	Story.chapter_changed.connect(_on_chapter)
 	car.crashed.connect(_on_crash)
+	car.crashed.connect(police.on_player_crash)
 	car.totalled.connect(_on_totalled)
 	Audio.ambience_enabled = true
 	SaveSystem.enabled = true
@@ -109,12 +163,26 @@ func _show_loading() -> void:
 	UIKit.place(l, Control.PRESET_CENTER, Vector2(-300, -20), Vector2(600, 50))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loading.add_child(l)
+	_load_step = UIKit.label("", 18, Color("#f6e7c3"))
+	UIKit.place(_load_step, Control.PRESET_CENTER, Vector2(-300, 34), Vector2(600, 28))
+	_load_step.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading.add_child(_load_step)
+	_load_bar = UIKit.bar(UIKit.SAFFRON, 420)
+	UIKit.place(_load_bar, Control.PRESET_CENTER, Vector2(-210, 70), Vector2(420, 12))
+	_loading.add_child(_load_bar)
 	var tip := UIKit.label(_tip(), 18, Color("#f6e7c3"))
 	UIKit.place(tip, Control.PRESET_CENTER_BOTTOM, Vector2(-450, -90), Vector2(900, 60))
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_loading.add_child(tip)
 	add_child(_loading)
+
+
+func _on_build_progress(step: String, fraction: float) -> void:
+	if _load_step:
+		_load_step.text = step
+	if _load_bar:
+		_load_bar.value = fraction * 100.0
 
 
 func _tip() -> String:
@@ -204,6 +272,8 @@ func _spawn_player() -> void:
 			facing.y = 0
 			facing = facing.normalized()
 	car.place(pos + Vector3(0, 0.8, 0), facing)
+	car.hazards = city.hazards
+	car.hazard_hit.connect(_on_hazard)
 
 
 func _spawn_services() -> void:
@@ -228,7 +298,9 @@ func _process(delta: float) -> void:
 	if GameState.time_of_day >= 24.0:
 		GameState.time_of_day -= 24.0
 		GameState.day += 1
-	GameState.energy = maxf(0.0, GameState.energy - delta * HOURS_PER_SECOND * 2.0)
+	# a chai or filter coffee keeps Sameer sharp for a while: tiredness creeps in at half speed
+	var alert := GameState.alert_until > GameState.time_of_day and GameState.alert_until - GameState.time_of_day < 6.0
+	GameState.energy = maxf(0.0, GameState.energy - delta * HOURS_PER_SECOND * (1.0 if alert else 2.0))
 	_apply_time()
 	cam.set_haze(clampf((25.0 - GameState.energy) / 25.0, 0.0, 1.0))
 	_save_timer += delta
@@ -237,6 +309,19 @@ func _process(delta: float) -> void:
 		GameState.position = car.global_position
 		_update_district(false)
 		_low_resource_hints()
+		_check_hotspots()
+		_update_area_music()
+	_limit_t -= delta
+	if _limit_t <= 0.0:
+		_limit_t = 0.25
+		var info := city.net.road_info(car.global_position)
+		var lim := int(info.get("limit", 50))
+		hud.set_limit(lim, car.speed_kmh > lim * 1.1 + 3.0)
+		# dirt verges and kerbs: less grip, more drag, a rumble
+		var off := not info.is_empty() and float(info.dist) > float(info.half_width) + 1.5 and car.global_position.y < 1.0
+		car.surface_grip = 0.8 if off else 1.0
+		car.surface_roll = 0.05 if off else 0.0
+	_update_rush()
 	_update_prompt()
 	_update_route(delta)
 	_update_markers()
@@ -255,7 +340,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("interact"):
 		_interact()
 	elif e.is_action_pressed("horn"):
-		Audio.play_at("horn", car, 0.0)
+		if GameState.has_addon("air_horn"):
+			Audio.play_at("air_horn", car, 0.0)
+			TrafficCar.horn_from = car
+			TrafficCar.horn_until = Time.get_ticks_msec() + 3000
+		else:
+			Audio.play_at("horn", car, 0.0)
 	elif e.is_action_pressed("reset_car"):
 		_reset_to_road()
 	elif e is InputEventMouseButton and e.pressed and not DisplayServer.is_touchscreen_available():
@@ -300,6 +390,43 @@ func _low_resource_hints() -> void:
 		GameState.message.emit("Sameer is tired. Stop for chai or food.", "warn")
 
 
+## Clipped a crate, a cone or a police barricade.
+func _on_prop_knocked(kind: String, kmh: float, _at: Vector3) -> void:
+	fares.on_hazard("prop", kmh)
+	if kind == "barricade" and not races.active:
+		police.add_heat(0.35, "Knocked over a police barricade")
+	cam.shake(0.15)
+
+
+## Each part of the city has its own street tune while you drive around:
+## qawwali in the Old City, sitar by the lake, a brass band in Secunderabad.
+## Races and story scenes bring their own music.
+func _update_area_music() -> void:
+	if races.active or Story.is_busy() or dialogue.visible or menu.visible:
+		return
+	var cue := ""
+	if bool(Settings.data.get("drive_music", true)):
+		var d := city.district_at(car.global_position)
+		var kind: String = d.get("data", {}).get("music", "")
+		if kind != "":
+			cue = "street_" + kind
+	if cue != Audio.music_cue():
+		Audio.music(cue, -14.0 if fares.busy() else -11.0)
+
+
+## Tell the player when a new hotspot opens up (rush hour, dinner time).
+func _check_hotspots() -> void:
+	var now := DataDB.hotspots_at(GameState.time_of_day)
+	var key := ",".join(now.map(func(h): return String(h.label)))
+	if key == _hotspot_key:
+		return
+	var before := _hotspot_key
+	_hotspot_key = key
+	for h in now:
+		if not before.contains(String(h.label)):
+			GameState.message.emit("Hotspot: %s. Fares ×%.2f there for now." % [h.label, float(h.pay)], "money")
+
+
 func _update_prompt() -> void:
 	var text := ""
 	if _out_of_fuel:
@@ -326,38 +453,74 @@ func _update_prompt() -> void:
 	hud.set_objective(obj)
 
 
-func _gps_target() -> Variant:
+## Where the GPS should lead right now, most urgent first:
+## {pos, color, label}, or empty when there is nowhere in particular to go.
+func _gps_target() -> Dictionary:
 	if fares.busy():
-		return fares.state.dest
+		return {"pos": fares.state.dest, "color": Color("#f2c230"), "label": fares.state.dest_name}
 	if _waypoint != null:
-		return _waypoint
+		return {"pos": _waypoint, "color": Color("#7fd0ff"), "label": _waypoint_name}
 	if GameState.fuel < 20.0:
-		return city.nearest_service("fuel", car.global_position).get("pos")
+		var f := city.nearest_service("fuel", car.global_position)
+		if not f.is_empty():
+			return {"pos": f.pos, "color": Color("#ff8a70"), "label": f.name}
 	if GameState.energy < 20.0:
-		return city.nearest_service("food", car.global_position).get("pos")
-	return null
+		var e := city.nearest_service("food", car.global_position)
+		if not e.is_empty():
+			return {"pos": e.pos, "color": Color("#f2c230"), "label": e.name}
+	# story missions: the named passenger waiting, or the stop to visit
+	for m in Story.active_missions():
+		if m.type == "escort":
+			for h in fares.hails:
+				if is_instance_valid(h) and h.get_meta("mission", "") == m.id:
+					return {"pos": h.global_position, "color": Color("#f2c230"), "label": String(h.get_meta("name", "Passenger"))}
+		elif m.type == "service":
+			var sv := city.nearest_service(String(m.get("service", "")), car.global_position)
+			if not sv.is_empty():
+				return {"pos": sv.pos, "color": Color(ServicePoint.COLORS.get(sv.type, "#7fd0ff")), "label": sv.name}
+	# otherwise, the nearest person waving for a taxi
+	var hail := fares.nearest_hail(car.global_position)
+	if hail and hail.global_position.distance_to(car.global_position) < 380.0:
+		return {"pos": hail.global_position, "color": Color("#7fd0c8"), "label": "Passenger waving"}
+	return {}
 
 
 func _update_route(delta: float) -> void:
 	_route_timer -= delta
-	if _route_timer > 0.0:
-		return
-	_route_timer = 1.5
-	var target = _gps_target()
-	if races.active:
+	_gps_t -= delta
+	if _route_timer <= 0.0:
+		_route_timer = 1.5
+		_route_label = ""
 		var pts := PackedVector3Array()
-		var t = races.current_target()
-		if t != null:
-			pts = city.net.route(car.global_position, t)
+		var col := Color("#7fd0ff")
+		if races.active:
+			var t = races.current_target()
+			if t != null:
+				pts = city.net.route(car.global_position, t)
+				col = Color("#ffffff")
+		else:
+			if _waypoint != null and car.global_position.distance_to(_waypoint) < 25.0:
+				GameState.message.emit("You've arrived: %s" % _waypoint_name, "info")
+				Audio.play("chime")
+				_waypoint = null
+			var g := _gps_target()
+			if not g.is_empty():
+				pts = city.net.route(car.global_position, g.pos)
+				pts.append(g.pos)
+				col = g.color
+				_route_label = g.label
 		hud.minimap.route = pts
-		return
-	if target == null:
-		hud.minimap.route = PackedVector3Array()
-		return
-	if _waypoint != null and car.global_position.distance_to(_waypoint) < 25.0:
-		GameState.message.emit("You've arrived: %s" % _waypoint_name, "info")
-		_waypoint = null
-	hud.minimap.route = city.net.route(car.global_position, target)
+		hud.minimap.route_color = col
+		gps.set_route(pts, col)
+		_gps_t = 0.0
+	if _gps_t <= 0.0:
+		_gps_t = 0.3
+		if not bool(Settings.data.get("gps_line", true)):
+			gps.clear()
+			hud.set_guide("")
+			return
+		var turn := gps.refresh(car.global_position)
+		hud.set_guide("" if races.active else HUD.guide_text(turn, _route_label))
 
 
 func _update_markers() -> void:
@@ -374,7 +537,13 @@ func _update_markers() -> void:
 	var t = races.current_target()
 	if t != null:
 		m.append({"pos": t, "color": Color("#ffffff"), "size": 6.0})
+	m.append_array(police.marker_positions())
+	for hs in DataDB.hotspots_at(GameState.time_of_day):
+		for d in city.districts:
+			if d.id == hs.district:
+				m.append({"pos": d.center, "color": Color("#ff9a3c"), "ring": minf(float(d.radius) * 0.6, 260.0)})
 	hud.minimap.markers = m
+	hud.set_police_progress(police.caught_progress(), police.lose_progress())
 
 
 func _check_lake() -> void:
@@ -426,12 +595,75 @@ func _on_crash(strength: float, other: Node) -> void:
 		hud.say("Driver", ["Arre bhai! Dekh ke chala!", "Kya kar raha hai?!", "Oye, taxi wale!", "Brake nahi hai kya?"][randi() % 4])
 
 
+func _on_hazard(kind: String, kmh: float) -> void:
+	fares.on_hazard(kind, kmh)
+	match kind:
+		"pothole":
+			cam.shake(clampf(kmh / 70.0, 0.15, 0.8))
+			Audio.play_at("pothole", car, -2.0 + clampf(kmh / 20.0, 0.0, 4.0), randf_range(0.85, 1.1))
+		"breaker":
+			cam.shake(clampf(kmh / 50.0, 0.2, 1.0))
+			Audio.play_at("breaker", car, 0.0, randf_range(0.9, 1.05))
+			if kmh > 50.0 and not fares.busy():
+				hud.toast("Speed breaker! Slow down for them.", "warn")
+		"puddle":
+			Audio.play_at("splash", car, -2.0, randf_range(0.85, 1.15))
+	Effects.burst(self, kind, car.global_position, car.linear_velocity)
+
+
+## Story pickup runs and rival races switch on Rush mode.
+func _update_rush() -> void:
+	var racing := races.active and String(races.info.get("status", "")) == "racing"
+	var story_run := fares.busy() and String(fares.state.get("mission", "")) != ""
+	var want := racing or story_run
+	if want and not rush.active:
+		rush.start("Story run" if story_run else "Race")
+		cam.fov_bonus = 6.0
+	elif not want and rush.active:
+		cam.fov_bonus = 0.0
+		var b := RushMode.bonus(rush.stop())
+		if int(b.cash) > 0:
+			GameState.add_cash(int(b.cash), "Daring driving (best combo ×%d)" % rush.best_combo)
+		if int(b.cred) > 0:
+			GameState.add_reputation(int(b.cred), "Threaded the traffic")
+
+
+func _on_ped_hit(info: Dictionary) -> void:
+	GameState.stats["pedestrians_hit"] = int(GameState.stats.get("pedestrians_hit", 0)) + 1
+	var severe: bool = info.get("severe", false)
+	cam.shake(0.55 if severe else 0.2)
+	if races.active:
+		# races are cartoon chaos: a paint splat and a time penalty, no police
+		if severe:
+			hud.toast("SPLAT! %s got painted. They'll be fine." % info.label, "race")
+			car.apply_central_impulse(-car.linear_velocity * car.mass * 0.12)
+		return
+	police.on_pedestrian_hit(info)
+	fares.on_pedestrian(info)
+	if severe:
+		hud.toast("You hit a %s! They're dazed but OK. The police will want a word." % String(info.label).to_lower(), "warn")
+		GameState.add_reputation(-1, "")
+
+
+func _on_busted(fine: int) -> void:
+	fares.cancel()
+	hud.show_banner("PULLED OVER")
+	GameState.message.emit("Inspector: \"Licence, RC, insurance… Challan of %s. Drive like a citizen, beta.\"" % UIKit.rupees(fine), "warn")
+
+
+func _on_evaded(cred: int) -> void:
+	hud.show_banner("LOST THEM!")
+	GameState.message.emit("You slipped the police. +%d street cred." % cred, "race")
+
+
 func _on_totalled() -> void:
 	# Where you wake up depends on how it happened.
 	var where := "garage"
-	if races.active:
+	if races.active or police.chasing():
 		where = "safehouse"
-		races.abandon()
+		if races.active:
+			races.abandon()
+		police.clear_heat()
 	elif _last_impact > 16.0:
 		where = "hospital"
 	fares.cancel()
@@ -461,6 +693,7 @@ func _on_chapter(ch: int) -> void:
 
 
 func _on_race_started(info: Dictionary) -> void:
+	peds.race_mode = true
 	fares.enabled = false
 	fares.cancel()
 	traffic.max_cars = int(Settings.preset.get("traffic", 12) * 0.5)
@@ -469,11 +702,41 @@ func _on_race_started(info: Dictionary) -> void:
 
 
 func _on_race_ended(won: bool, info: Dictionary) -> void:
+	peds.race_mode = false
 	fares.enabled = true
 	traffic.max_cars = int(Settings.preset.get("traffic", 12))
 	hud.set_race({})
 	hud.show_banner("YOU WIN!" if won else "Race lost")
-	var _x = info
+	if won and info.has("rival"):
+		_show_memory(info.rival)
+
+
+## Beating a rival unlocks a page of Abba's taxi logbook. Shown once the
+## victory scene (if any) has played.
+func _show_memory(rv: Dictionary) -> void:
+	var page := String(rv.get("memory", ""))
+	if page == "" or GameState.has_flag("memory:" + rv.id):
+		return
+	GameState.set_flag("memory:" + rv.id)
+	await get_tree().create_timer(2.5).timeout
+	while Story.is_busy() or dialogue.visible or menu.visible:
+		await get_tree().create_timer(0.5).timeout
+	Audio.music("memory")
+	menu.open("Abba's logbook", "%s: \"%s\"\n\n%s" % [rv.name, rv.get("beaten_line", ""), page], [
+		["Read the whole logbook", func(): _menu_logbook()],
+		["Keep driving", func(): menu.close()],
+	])
+
+
+## Every logbook page unlocked so far, in the order Iqbal wrote them.
+func _menu_logbook() -> void:
+	var pages := []
+	for r in DataDB.rivals:
+		if GameState.has_flag("memory:" + r.id):
+			pages.append(String(r.memory))
+	var text := "Iqbal Khan's logbook. Beat rivals to find more pages (%d of %d).\n\n" % [pages.size(), DataDB.rivals.size()]
+	text += "\n\n".join(pages) if not pages.is_empty() else "The pages are scattered across the city. Every rival knew a piece of him."
+	menu.open("Abba's logbook", text, [["Close", func(): menu.close()]])
 
 
 func _on_menu_closed() -> void:
@@ -501,7 +764,7 @@ func _offer_challenge(rv: Dictionary) -> void:
 	for c in DataDB.crews:
 		if c.id == rv.crew:
 			crew = c
-	var body := "%s\n\n%s · %s\n\nChallenge: %s\nType: %s · Reward: %s" % [rv.bio, crew.get("name", ""), crew.get("style", ""), rv.challenge, String(rv.type).replace("_", " ").capitalize(), UIKit.rupees(int(rv.reward))]
+	var body := "\"%s\"\n\n%s\n\nThe beef: %s\n\n%s · %s\nChallenge: %s\nType: %s · Reward: %s" % [rv.get("intro_line", ""), rv.get("backstory", rv.bio), rv.get("beef", ""), crew.get("name", ""), crew.get("style", ""), rv.challenge, String(rv.type).replace("_", " ").capitalize(), UIKit.rupees(int(rv.reward))]
 	if GameState.condition < 60.0:
 		body += "\n\nYour car is at %d%%. Damage slows you down in a race." % int(GameState.condition)
 	menu.open(rv.name, body, [
@@ -541,19 +804,38 @@ func _buy_fuel(amount: int, per: int) -> void:
 
 
 func _menu_food(s: Dictionary) -> void:
-	var foods: Dictionary = _city_data().get("foods", {})
-	var f: Dictionary = foods.get(s.food, {"name": "Snack", "price": 50, "energy": 15})
-	menu.open(s.name, "Sameer leans out of the window and orders.\n%s: +%d energy." % [f.name, int(f.energy)], [
-		["%s (%s)" % [f.name, UIKit.rupees(int(f.price))], func(): _buy_food(f)],
-		["Drive on", func(): menu.close()],
-	])
+	var data := _city_data()
+	var dishes: Dictionary = data.get("dishes", {})
+	var ids: Array = data.get("stop_menus", {}).get(s.food, [])
+	var opts := []
+	for id in ids:
+		var f: Dictionary = dishes.get(id, {})
+		if f.is_empty():
+			continue
+		var extra := "  · keeps you sharp" if f.has("alert") else ""
+		opts.append(["%s  %s  +%d energy%s" % [f.name, UIKit.rupees(int(f.price)), int(f.energy), extra], func(): _buy_food(id, f, false), GameState.cash >= int(f.price), f.get("icon", "")])
+	if not ids.is_empty():
+		var fav: Dictionary = dishes.get(ids[0], {})
+		opts.append(["Parcel: %s for the next passenger (%s)" % [String(fav.name), UIKit.rupees(int(fav.price))], func(): _buy_food(ids[0], fav, true), GameState.treat == "" and GameState.cash >= int(fav.price), fav.get("icon", "")])
+	opts.append(["Drive on", func(): menu.close()])
+	menu.open(s.name, "Sameer leans out of the window. The waiter is already there with a notepad.\nEnergy %d%%." % int(GameState.energy), opts)
 
 
-func _buy_food(f: Dictionary) -> void:
-	if GameState.spend(int(f.price), f.name):
+func _buy_food(id: String, f: Dictionary, treat: bool) -> void:
+	if not GameState.spend(int(f.price), f.name):
+		menu.close()
+		return
+	Audio.play("order")
+	if treat:
+		GameState.treat = id
+		hud.show_order(String(f.get("icon", "")), "Parcel: %s, for your next passenger" % f.name)
+	else:
 		GameState.energy = minf(100.0, GameState.energy + float(f.energy))
-		Story.report("service:food")
-		SaveSystem.autosave()
+		if f.has("alert"):
+			GameState.alert_until = GameState.time_of_day + float(f.alert)
+		hud.show_order(String(f.get("icon", "")), "\"%s\"" % f.get("line", f.name))
+	Story.report("service:food")
+	SaveSystem.autosave()
 	menu.close()
 
 
@@ -567,6 +849,8 @@ func _menu_garage(s: Dictionary) -> void:
 	var rc := _repair_cost()
 	opts.append(["Repair to 100%% (%s)" % UIKit.rupees(rc), func(): _garage_repair(rc), GameState.condition < 100.0])
 	opts.append(["Upgrades", func(): _menu_upgrades(s)])
+	opts.append(["Add-ons and extras", func(): _menu_addons(s)])
+	opts.append(["Paint shop (%s)" % UIKit.rupees(int(DataDB.addons.get("paint_price", 3000))), func(): _menu_paint(s)])
 	opts.append(["Buy or change car", func(): _menu_cars(s)])
 	opts.append(["%s insurance (%s)" % ["Insured ✓" if GameState.insurance else "Buy", UIKit.rupees(5000)], func(): _buy_insurance(), not GameState.insurance])
 	opts.append(["Drive on", func(): menu.close()])
@@ -574,6 +858,52 @@ func _menu_garage(s: Dictionary) -> void:
 	if GameState.has_flag("garage_burnt") and s.name.begins_with("Ustad"):
 		line = "The garage is a shell of burnt beams, but Rafiq still works by lantern light."
 	menu.open(s.name, "%s\nCar condition: %d%%." % [line, int(GameState.condition)], opts)
+
+
+func _menu_addons(s: Dictionary) -> void:
+	var opts := []
+	for a in DataDB.addons.get("addons", []):
+		var have := GameState.has_addon(a.id)
+		var label := "%s · %s" % [a.name, "fitted ✓" if have else UIKit.rupees(int(a.price))]
+		opts.append([label + "\n" + String(a.desc), func(): _buy_addon(a, s), not have and GameState.cash >= int(a.price), String(a.id)])
+	opts.append(["Back", func(): _menu_garage(s)])
+	menu.open("Add-ons", "Rafiq's nephew bolts on extras while you wait. Each car keeps its own.", opts)
+
+
+func _buy_addon(a: Dictionary, s: Dictionary) -> void:
+	if GameState.spend(int(a.price), a.name):
+		var vid := GameState.current_vehicle
+		var c: Dictionary = GameState.cosmetics.get(vid, {}).duplicate(true)
+		var extras: Array = c.get("extras", [])
+		extras.append(a.id)
+		c["extras"] = extras
+		GameState.cosmetics[vid] = c
+		Audio.play("knock")
+		_rebuild_car()
+		hud.show_order(String(a.id), "Fitted: %s" % a.name)
+		SaveSystem.autosave()
+	_menu_addons(s)
+
+
+func _menu_paint(s: Dictionary) -> void:
+	var price := int(DataDB.addons.get("paint_price", 3000))
+	var cur := GameState.paint_for(GameState.current_vehicle)
+	var opts := []
+	for p in DataDB.addons.get("paints", []):
+		opts.append(["%s%s" % [p.name, "  · current" if p.id == cur else ""], func(): _buy_paint(p, price, s), p.id != cur and GameState.cash >= price, "paint"])
+	opts.append(["Back", func(): _menu_garage(s)])
+	menu.open("Paint shop", "Fresh gouache-bright paint, dried under the shed fans in an hour.", opts)
+
+
+func _buy_paint(p: Dictionary, price: int, s: Dictionary) -> void:
+	if GameState.spend(price, "Paint: %s" % p.name):
+		var vid := GameState.current_vehicle
+		var c: Dictionary = GameState.cosmetics.get(vid, {}).duplicate(true)
+		c["paint"] = p.id
+		GameState.cosmetics[vid] = c
+		_rebuild_car()
+		SaveSystem.autosave()
+	_menu_paint(s)
 
 
 func _garage_repair(cost: int) -> void:
@@ -707,6 +1037,7 @@ func _menu_safehouse(_s: Dictionary) -> void:
 
 func _safehouse_rest() -> void:
 	GameState.police_heat = {}
+	police.clear_heat()
 	GameState.energy = minf(100.0, GameState.energy + 40.0)
 	GameState.time_of_day = fmod(GameState.time_of_day + 4.0, 24.0)
 	menu.close()
@@ -718,6 +1049,7 @@ func _open_pause() -> void:
 	menu.open("Paused", "%s · %s · Chapter %d" % [UIKit.rupees(GameState.cash), GameState.rank(), GameState.chapter], [
 		["Resume", func(): menu.close()],
 		["Challenges and GPS", func(): _menu_gps()],
+		["Abba's logbook", func(): _menu_logbook()],
 		["Save game", func(): _menu_save()],
 		["Settings", func(): _menu_settings()],
 		["Controls", func(): _menu_controls()],
@@ -728,6 +1060,12 @@ func _open_pause() -> void:
 
 func _menu_gps() -> void:
 	var opts := []
+	for hs in DataDB.hotspots_at(GameState.time_of_day):
+		for d in city.districts:
+			if d.id == hs.district:
+				var c: Vector3 = d.center
+				var lbl: String = hs.label
+				opts.append(["Hotspot: %s (fares ×%.2f)" % [lbl, float(hs.pay)], func(): _set_waypoint(c, lbl)])
 	for rv in Story.available_rivals():
 		var p: Vector3 = races.markers[rv.id].global_position if races.markers.has(rv.id) else Vector3.ZERO
 		opts.append(["Race: %s – %s" % [rv.name, rv.challenge], func(): _set_waypoint(p, rv.name), races.markers.has(rv.id)])
@@ -775,6 +1113,9 @@ func _menu_settings() -> void:
 		["Invert camera: %s" % ("on" if d.invert_y else "off"), func(): _toggle_setting("invert_y")],
 		["Steering assist: %s" % ("on" if d.steering_assist else "off"), func(): _toggle_setting("steering_assist")],
 		["Spoken story lines: %s" % ("on" if d.get("voice", true) else "off"), func(): _toggle_setting("voice")],
+		["Road GPS arrows: %s" % ("on" if d.get("gps_line", true) else "off"), func(): _toggle_setting("gps_line")],
+		["Driving tips: %s" % ("on" if d.get("hints", true) else "off"), func(): _toggle_setting("hints")],
+		["Street music while driving: %s" % ("on" if d.get("drive_music", true) else "off"), func(): _toggle_setting("drive_music")],
 		["Show FPS: %s" % ("on" if d.show_fps else "off"), func(): _toggle_setting("show_fps")],
 		["Back", func(): _open_pause()],
 	])

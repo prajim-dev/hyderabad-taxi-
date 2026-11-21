@@ -24,7 +24,7 @@ func _ready() -> void:
 	check(DataDB.districts.size() == 10, "10 districts")
 	check(DataDB.rivals.size() == 30, "30 rivals")
 	check(DataDB.crews.size() == 6, "6 crews")
-	check(DataDB.passengers.get("types", {}).size() == 10, "10 passenger types")
+	check(DataDB.passengers.get("types", {}).size() >= 19, "19+ passenger types (incl. newcomers)")
 	check(Story.scenes.size() >= 20, "story scenes parsed (%d)" % Story.scenes.size())
 	for t in DataDB.story.triggers:
 		for sid in t.scenes:
@@ -88,6 +88,277 @@ func _ready() -> void:
 	check(GameState.cash > cash_before and GameState.fares_completed == fares_before + 1, "fare paid (₹%d)" % (GameState.cash - cash_before))
 	fm.queue_free()
 	car.brake = 0.0
+	print("== ride safety")
+	var rs := RideSafety.new()
+	rs.setup("safe", 1.0)
+	car.place(Vector3(6000, 1.0, 6000), Vector3.FORWARD)   # open ground, nothing to hit
+	car.throttle = 1.0
+	var road := {"limit": 10, "dist": 0.0, "half_width": 5.0, "tangent": Vector3.FORWARD, "side": 0.0}
+	for i in 300:
+		await get_tree().physics_frame
+		rs.update(car, road, 1.0 / 60.0)
+	check(rs.counts.has("speed") and rs.score < 100.0, "speeding in a 10 zone is caught (score %.0f at %.0f km/h)" % [rs.score, car.speed_kmh])
+	var clean := RideSafety.new()
+	check(clean.fare_multiplier() > 1.05 and clean.stars() == 5, "a clean ride earns a bonus and 5 stars")
+	rs.on_crash(12.0)
+	check(rs.fare_multiplier() < 1.0 and rs.stars() < 5, "a crash costs pay (x%.2f, %d stars)" % [rs.fare_multiplier(), rs.stars()])
+	var info := city.net.road_info(city.net.points[hid] + Vector3(0, 0, 0))
+	check(not info.is_empty() and float(info.dist) < 1.0 and int(info.limit) >= 30, "road info knows the limit (%d km/h)" % int(info.get("limit", 0)))
+	car.throttle = 0.0
+	print("== road hazards")
+	var hz := city.hazards
+	print("  %d potholes, %d speed breakers, %d puddles" % [hz.count("pothole"), hz.count("breaker"), hz.count("puddle")])
+	check(hz.count("pothole") > 50 and hz.count("breaker") > 10 and hz.count("puddle") > 10, "potholes, breakers and puddles laid on the roads")
+	var br: Dictionary = {}
+	for it in hz.items:
+		if it.kind == "breaker":
+			br = it
+			break
+	check(hz.at(br.pos).get("kind", "") == "breaker", "a speed breaker is found by position")
+	car.hazards = hz
+	var hits := []
+	car.hazard_hit.connect(func(k, v): hits.append([k, v]))
+	var bt: Vector3 = br.t
+	car.place(br.pos - bt * 40.0 + Vector3(0, 0.8, 0), bt)
+	car.throttle = 1.0
+	var max_y := 0.0
+	for i in 360:
+		await get_tree().physics_frame
+		if car.global_position.distance_to(br.pos) < 6.0:
+			max_y = maxf(max_y, car.global_position.y)
+		if car.global_position.distance_to(br.pos - bt * 40.0) > 60.0:
+			break
+	var kinds := hits.map(func(h): return h[0])
+	check("breaker" in kinds, "driving over a speed breaker is felt (%s, body rose to %.2f m)" % [str(kinds), max_y])
+	car.throttle = 0.0
+	car.hazards = null
+	print("== pedestrians")
+	car.brake = 1.0
+	car.place(start + Vector3(0, 0.8, 0), home.facing)
+	for i in 30:
+		await get_tree().physics_frame
+	var pm := PedestrianManager.new()
+	add_child(pm)
+	pm.setup(city, car, 12)
+	for i in 300:
+		await get_tree().physics_frame
+	check(pm.peds.size() >= 6, "people walk the streets (%d)" % pm.peds.size())
+	var types := {}
+	for pd in pm.peds:
+		types[pd.type] = true
+	check(types.size() >= 2, "a mix of passers-by (%s)" % ", ".join(types.keys()))
+	var walker: Dictionary = pm.peds[0]
+	var p0: Vector3 = walker.pos
+	for i in 60:
+		await get_tree().physics_frame
+	check(walker.pos.distance_to(p0) > 0.3 or walker.state != "walk", "a pedestrian moves along the kerb")
+	# drive straight at someone: they either dive clear or get knocked over
+	var ped_hits := []
+	pm.hit.connect(func(inf): ped_hits.append(inf))
+	pm.enabled = false
+	var target: Dictionary = pm.peds[0]
+	target.state = "walk"
+	target.cooldown = 0.0
+	var fwd_dir := Vector3.FORWARD
+	target.pos = car.global_position + fwd_dir * 1.5
+	target.pos.y = 0.0
+	car.linear_velocity = fwd_dir * 12.0
+	car.speed_kmh = 43.0
+	pm._check_hit(target, car.global_position, car.linear_velocity, Transform3D(Basis.looking_at(fwd_dir, Vector3.UP), car.global_position), 43.0)
+	check(ped_hits.size() == 1 and ped_hits[0].severe and target.state == "flung", "a fast hit knocks someone flat")
+	pm.race_mode = true
+	var target2: Dictionary = pm.peds[1]
+	target2.cooldown = 0.0
+	target2.state = "walk"
+	target2.pos = car.global_position
+	var before_children := pm.get_child_count()
+	pm._check_hit(target2, car.global_position, Vector3.FORWARD * 15.0, Transform3D(Basis.looking_at(fwd_dir, Vector3.UP), car.global_position), 54.0)
+	check(pm.get_child_count() >= before_children + 2, "in a race a hit leaves a paint splat")
+	for i in 400:
+		await get_tree().physics_frame
+		pm._update(target, 1.0 / 60.0, car.global_position + Vector3(50, 0, 0), Vector3.ZERO, car.global_transform, 0.0)
+		if target.state in ["stagger", "walk"]:
+			break
+	check(target.state in ["stagger", "walk", "shout"], "the pedestrian gets back up (%s)" % target.state)
+	car.linear_velocity = Vector3.ZERO
+	print("== police")
+	var pol := PoliceManager.new()
+	add_child(pol)
+	pol.setup(city, car)
+	pol.clear_heat()
+	pol.on_pedestrian_hit({"kmh": 50.0, "severe": true})
+	check(pol.level() >= 1, "hitting someone brings the police (wanted %d)" % pol.level())
+	for i in 400:
+		await get_tree().physics_frame
+		if pol.chasing():
+			break
+	check(pol.chasing(), "a police car joins the chase")
+	var cop: Vehicle = pol.cops[0]
+	check(cop.visual.get_node_or_null("LightRed") != null, "police car has a light bar")
+	var fine_got := []
+	pol.busted.connect(func(f): fine_got.append(f))
+	GameState.cash = 5000
+	car.brake = 0.0          # (brake at a standstill means reverse)
+	car.throttle = 0.0
+	car.handbrake = true
+	car.linear_velocity = Vector3.ZERO
+	for i in 400:
+		cop.place(car.global_position + Vector3(4, 0.8, 0), Vector3.FORWARD)
+		await get_tree().physics_frame
+		if not fine_got.is_empty():
+			break
+	check(fine_got.size() == 1 and GameState.cash < 5000 and pol.level() == 0, "stopping beside a police car means a challan (₹%d)" % (fine_got[0] if fine_got.size() else 0))
+	var cred_got := []
+	pol.evaded.connect(func(c): cred_got.append(c))
+	pol.add_heat(1.0, "test")
+	pol._spawn_t = 0.0
+	for i in 600:
+		await get_tree().physics_frame
+		if pol.chasing():
+			break
+	check(pol.chasing(), "the chase starts again")
+	for c in pol.cops:
+		c.place(car.global_position + Vector3(400, 0.8, 0), Vector3.FORWARD)
+		c.set_physics_process(false)
+	pol._lost_t = PoliceManager.LOSE_TIME - 0.5
+	for i in 90:
+		await get_tree().physics_frame
+		if not cred_got.is_empty():
+			break
+	check(cred_got.size() == 1 and pol.level() == 0, "getting far away loses the police (+%d cred)" % (cred_got[0] if cred_got.size() else 0))
+	pol.queue_free()
+	pm.queue_free()
+	car.brake = 0.0
+	car.handbrake = false
+	print("== rush mode")
+	var tm := TrafficManager.new()
+	add_child(tm)
+	var rush := RushMode.new()
+	add_child(rush)
+	rush.setup(car, tm, null)
+	rush.start("Story run")
+	check(car.grip_boost > 1.2 and car.steer_boost > 1.2 and car.nitro_regen > 3.0 and TrafficCar.make_way_for == car, "rush mode gives the taxi its superpowers")
+	rush.combo = 4
+	rush.best_combo = 7
+	rush.total_misses = 9
+	var res := rush.stop()
+	check(car.grip_boost == 1.0 and TrafficCar.make_way_for == null, "rush mode ends cleanly")
+	var bon := RushMode.bonus(res)
+	check(int(bon.cred) == 2 and int(bon.cash) == 9 * 40 + 7 * 60, "near-miss combos pay cred and cash")
+	rush.queue_free()
+	tm.queue_free()
+	print("== garage and food")
+	var cdata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/city/hyderabad.json"))
+	var dishes: Dictionary = cdata.get("dishes", {})
+	var menus_ok := true
+	for svc in city.services:
+		if svc.type == "food":
+			var ids: Array = cdata.stop_menus.get(svc.food, [])
+			if ids.size() < 3:
+				menus_ok = false
+			for id in ids:
+				if not dishes.has(id) or not dishes[id].has("icon"):
+					menus_ok = false
+	check(menus_ok, "every food stop has a menu of 3+ dishes with icons")
+	var base_tough := float(DataDB.vehicle("ambassador_classic").toughness)
+	GameState.cosmetics["ambassador_classic"] = {"paint": "nizam_maroon", "extras": ["bull_bar", "roof_carrier", "fog_lamps", "air_horn", "cng_kit"]}
+	GameState.current_vehicle = "ambassador_classic"
+	var dressed := Vehicle.new()
+	add_child(dressed)
+	dressed.setup("ambassador_classic", {}, true)
+	check(float(dressed.stats.toughness) > base_tough and float(dressed.stats.fuel_burn) < float(DataDB.vehicle("ambassador_classic").fuel_burn), "add-ons change the car (bull bar, CNG)")
+	check(String(dressed.stats.colors.body) == "#6e1f2a", "paint job applied")
+	var plain := CarBuilder.build("classic", {}, 0.36, 2.9, 1.72)
+	check(dressed.visual.get_child_count() > plain.get_child_count() + 8, "add-ons are bolted on visibly")
+	plain.free()
+	check(is_equal_approx(GameState.addon_sum("tip"), 0.1) and GameState.has_addon("air_horn"), "add-on bonuses add up")
+	dressed.queue_free()
+	GameState.cosmetics = {}
+	print("== rival stories and newcomers")
+	var story_ok := true
+	for rv in DataDB.rivals:
+		for f in ["backstory", "beef", "memory", "intro_line", "beaten_line"]:
+			if String(rv.get(f, "")).length() < 12:
+				story_ok = false
+				print("  rival %s lacks %s" % [rv.id, f])
+	check(story_ok and DataDB.rivals.size() == 30, "all 30 rivals have a backstory, beef and logbook page")
+	var newcomers := 0
+	var names_ok := true
+	for k in DataDB.passengers.types:
+		var pt: Dictionary = DataDB.passengers.types[k]
+		if pt.get("newcomer", false):
+			newcomers += 1
+			if pt.get("names", []).is_empty() or String(pt.get("from", "")) == "":
+				names_ok = false
+	check(newcomers >= 8 and names_ok, "newcomer passengers with names and home towns (%d)" % newcomers)
+	var nr := RandomNumberGenerator.new()
+	var nm := FareManager.passenger_name({"name": "Nurse", "names": ["Anjali"], "from": "Kochi"}, nr)
+	check(nm == "Anjali (from Kochi)", "newcomer gets a personal name: " + nm)
+	var sp := FareManager.split_line("Is it far?||Ten minutes, madam.")
+	check(sp.size() == 2 and sp[1] == "Ten minutes, madam.", "two-part chat line splits into question and Sameer's answer")
+	check(FareManager.split_line("Just a line").size() == 1, "plain chat line stays whole")
+	var first_rival: Dictionary = DataDB.rivals[0]
+	GameState.set_flag("memory:" + first_rival.id)
+	check(GameState.has_flag("memory:" + first_rival.id), "beating a rival unlocks a logbook page flag")
+	print("== guidance")
+	var path := PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 0, -50), Vector3(50, 0, -50)])
+	var turn := GpsLine.next_turn(path)
+	check(turn.dir == "right" and is_equal_approx(float(turn.dist), 50.0), "GPS finds a right turn in 50 m")
+	var lpath := PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 0, -50), Vector3(-50, 0, -50)])
+	check(GpsLine.next_turn(lpath).dir == "left", "GPS finds a left turn")
+	var trimmed := GpsLine.trim(path, Vector3(1, 0, -20))
+	check(trimmed.size() == 3 and trimmed[0].distance_to(Vector3(0, 0, -20)) < 0.01, "GPS line starts beside the car, not behind it")
+	var gt := HUD.guide_text(turn, "Charminar")
+	check(gt.begins_with("↱ Right in 50 m") and gt.contains("Charminar"), "turn guide text: " + gt)
+	var gl := GpsLine.new()
+	add_child(gl)
+	gl.set_route(path, Color.WHITE)
+	gl.refresh(Vector3.ZERO)
+	check(gl.mesh != null and gl.mesh.get_surface_count() == 1, "GPS chevrons are painted on the road")
+	gl.queue_free()
+	check(not DataDB.hotspots_at(9.0).is_empty() and not DataDB.hotspots_at(1.0).is_empty(), "hotspots in the morning and after midnight")
+	check(DataDB.hotspot_pay("hitec_city", 9.0) > 1.0 and is_equal_approx(DataDB.hotspot_pay("hitec_city", 14.0), 1.0), "hotspot pays more only in its hours")
+	var tips := DriveHints.new()
+	add_child(tips)
+	GameState.story_flags.erase("hint:map")
+	check(tips.show_once("map") and not tips.show_once("map"), "a tip is queued once")
+	GameState.set_flag("hint:map")
+	tips.queue_free()
+	var tips2 := DriveHints.new()
+	add_child(tips2)
+	check(not tips2.show_once("map"), "a tip already seen on this save stays hidden")
+	tips2.queue_free()
+	print("== street life")
+	var prop_kinds := {}
+	for ps in city.prop_spots:
+		prop_kinds[ps[0]] = true
+	check(city.prop_spots.size() > 60 and prop_kinds.size() >= 4, "roadside props placed (%d, %d kinds)" % [city.prop_spots.size(), prop_kinds.size()])
+	var sprops := StreetProps.new()
+	add_child(sprops)
+	sprops.setup(car, [["cone", Basis(), car.global_position + Vector3(30, 0, 0)], ["crate", Basis(), car.global_position + Vector3(40, 0, 0)]])
+	sprops.knock(0)
+	var flying := 0
+	for ch in sprops.get_children():
+		if ch is RigidBody3D:
+			flying += 1
+	check(sprops.knocked_count() == 1 and flying == 1, "a knocked cone flies off as a physics body")
+	sprops.queue_free()
+	var sk := SkidMarks.new()
+	add_child(sk)
+	sk.setup(car)
+	for i in 500:
+		sk.lay(Vector3(i * 0.5, 0, 0), Vector3(i * 0.5 + 0.5, 0, 0), 0.6)
+	check(sk.marks_laid == 500 and sk.multimesh.instance_count == SkidMarks.COUNT, "skid marks recycle a fixed ring")
+	sk.queue_free()
+	print("== area music")
+	var tunes := {}
+	for dd in DataDB.districts:
+		var kind := String(dd.get("music", ""))
+		check(Synth.STREET.has(kind), "%s has a street tune (%s)" % [dd.id, kind])
+		tunes[kind] = true
+	var tune := Synth.street_loop("qawwali")
+	check(tune.loop_mode == AudioStreamWAV.LOOP_FORWARD and tune.data.size() > Synth.RATE * 2 * 6, "street tune is a loop of 6+ s")
+	check(Audio.MUSIC.has("street_qawwali") and tunes.size() >= 6, "%d different street tunes" % tunes.size())
 	print("== saving")
 	GameState.cash = 4321
 	check(SaveSystem.save(3), "save slot 3")
