@@ -20,6 +20,7 @@ const FOOTPRINT := {
 	"golconda_fort": 120.0, "qutb_shahi_tombs": 70.0,
 	"ameerpet_metro": 44.0, "kphb_metro": 44.0, "begumpet_airport": 70.0, "abids_gpo": 34.0,
 	"koti_residency": 46.0, "dsnr_bus_station": 50.0, "rgia_terminal": 110.0,
+	"uppal_stadium": 95.0, "lbnagar_metro": 44.0, "rythu_bazaar": 36.0,
 }
 
 ## Lakes: landmark id -> radius in metres (before city scale).
@@ -47,11 +48,12 @@ static func build(id: String) -> Node3D:
 		"cable_bridge": _cable_bridge(n)
 		"cyber_towers": _cyber_towers(n)
 		"mindspace": _tower_cluster(n, 5, 70.0)
-		"stadium": _stadium(n)
+		"stadium", "uppal_stadium": _stadium(n)
 		"fd_towers": _tower_cluster(n, 6, 110.0)
 		"golconda_fort": _golconda(n)
 		"qutb_shahi_tombs": _tombs(n)
-		"ameerpet_metro", "kphb_metro": _metro(n)
+		"ameerpet_metro", "kphb_metro", "lbnagar_metro": _metro(n)
+		"rythu_bazaar": _rythu_bazaar(n)
 		"begumpet_airport": _old_airport(n)
 		"abids_gpo": _gpo(n)
 		"koti_residency": _residency(n)
@@ -534,3 +536,30 @@ static func _terminal(n: Node3D) -> void:
 	Paint.part(n, Paint.cyl(4, 5, 46, 16), c, Vector3(90, 23, -30))
 	Paint.part(n, Paint.cyl(8, 6, 6, 14), glass, Vector3(90, 49, -30))
 	Paint.part(n, Paint.cyl(8.6, 8.6, 0.8, 14), roof, Vector3(90, 52.4, -30))
+
+
+## Mehdipatnam Rythu Bazaar: rows of open sheds on thin posts, tin roofs and
+## heaps of tomatoes, greens, onions and bananas on the stalls.
+static func _rythu_bazaar(n: Node3D) -> void:
+	var post := Paint.world(Color("#8f8a80"), 0.6, 0.3)
+	var roof := Paint.world(Color("#9fb2b8"), 0.5, 0.4)
+	var table := Paint.world(Color("#a07a52"), 0.9)
+	var heaps := [Color("#c8382c"), Color("#4f8a3a"), Color("#c99a5a"), Color("#e3c23a"), Color("#7a3f6b")]
+	Paint.part(n, Paint.box(Vector3(56, 0.05, 40)), Paint.world(Color("#8c877e")), Vector3(0, 0.03, 0))
+	var k := 0
+	for row in 3:
+		var z := -14.0 + row * 14.0
+		for x in [-22.0, -11.0, 0.0, 11.0, 22.0]:
+			Paint.part(n, Paint.cyl(0.12, 0.12, 3.2, 6), post, Vector3(x - 4.5, 1.6, z - 3.5))
+			Paint.part(n, Paint.cyl(0.12, 0.12, 3.2, 6), post, Vector3(x + 4.5, 1.6, z + 3.5))
+		Paint.part(n, Paint.box(Vector3(54, 0.25, 9)), roof, Vector3(0, 3.3, z), Vector3(0.06, 0, 0))
+		for x in [-22.0, -11.0, 0.0, 11.0, 22.0]:
+			Paint.part(n, Paint.box(Vector3(8, 0.9, 2.4)), table, Vector3(x, 0.45, z))
+			var c: Color = heaps[k % heaps.size()]
+			k += 1
+			Paint.part(n, Paint.sphere(1.4, 0.9, 10), Paint.world(c, 0.7), Vector3(x - 2, 1.1, z), Vector3.ZERO, Vector3(1.2, 1, 0.7))
+			Paint.part(n, Paint.sphere(1.4, 0.9, 10), Paint.world(heaps[k % heaps.size()], 0.7), Vector3(x + 2, 1.1, z), Vector3.ZERO, Vector3(1.2, 1, 0.7))
+	# the green market board at the gate
+	Paint.part(n, Paint.box(Vector3(14, 2.2, 0.3)), Paint.world(Color("#2f7a4a"), 0.7), Vector3(0, 5.4, 21))
+	Paint.part(n, Paint.box(Vector3(0.3, 5.4, 0.3)), post, Vector3(-6.5, 2.7, 21))
+	Paint.part(n, Paint.box(Vector3(0.3, 5.4, 0.3)), post, Vector3(6.5, 2.7, 21))

@@ -30,6 +30,7 @@ const LANDMARK_OFFSET := {
 	"golconda_fort": [0, 140], "qutb_shahi_tombs": [-60, 60],
 	"ameerpet_metro": [40, 30], "kphb_metro": [-40, 30], "begumpet_airport": [0, -70], "abids_gpo": [-50, -40],
 	"koti_residency": [60, 50], "dsnr_bus_station": [50, -50], "rgia_terminal": [0, 90],
+	"uppal_stadium": [-60, 70], "lbnagar_metro": [60, -20], "rythu_bazaar": [-60, -50],
 }
 ## Footpaths and kerbs per district style: [paving, kerb paint, striped kerb, footpath width].
 ## Old City kerbs wear the black-and-yellow bands, cantonment ones black-and-white.
@@ -1447,9 +1448,13 @@ func _build_lamps() -> void:
 			t = t.normalized()
 			var left := Vector3(t.z, 0, -t.x)
 			var side := 1.0 if i % 2 == 0 else -1.0
-			poles.append([pts[i] + left * side * (w * 0.5 + 1.0), -left * side])
+			# a pole (or bench) beside one road can land on another one at a
+			# junction: leave those out so nothing stands in a lane
+			var pole_at := pts[i] + left * side * (w * 0.5 + 1.0)
+			if pts[i].y > 1.0 or not _near_road(pole_at, 0.4):
+				poles.append([pole_at, -left * side])
 			# solid street furniture: bus shelters, junction boxes, bollards
-			if pts[i].y < 1.0:
+			if pts[i].y < 1.0 and not _near_road(pts[i] + left * side * (w * 0.5 + 2.2) + t * 9.0, 0.6):
 				var at := pts[i] + left * side * (w * 0.5 + 2.2) + t * 9.0
 				var face := Basis.looking_at(-left * side, Vector3.UP)
 				if i % 11 == 6 and not _blocked(at, 3.0):
@@ -1460,7 +1465,7 @@ func _build_lamps() -> void:
 					for b in 4:
 						furniture.append([Vector3(0.22, 0.9, 0.22), Basis(), pts[i] + left * side * (w * 0.5 + 0.6) + t * (b * 1.6 - 2.4) + Vector3(0, 0.45, 0), Color("#f2c230") if b % 2 == 0 else Color("#26232e")])
 			# now and then the traffic police leave cones or a barricade by the kerb
-			if i % 7 == 3 and pts[i].y < 1.0:
+			if i % 7 == 3 and pts[i].y < 1.0 and not _near_road(pts[i] + left * side * (w * 0.5 + 1.2) + t * 4.0, 0.0):
 				var kb := pts[i] + left * side * (w * 0.5 - 0.3) + t * 4.0
 				if rng.randf() < 0.5:
 					prop_spots.append(["barricade", Basis.looking_at(left, Vector3.UP), kb])

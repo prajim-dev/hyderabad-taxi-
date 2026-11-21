@@ -21,7 +21,7 @@ func _ready() -> void:
 		var s = load(path)
 		check(s != null and s.can_instantiate() if s is GDScript else s != null, path)
 	print("== data")
-	check(DataDB.districts.size() == 16, "16 districts")
+	check(DataDB.districts.size() == 19, "19 districts")
 	check(DataDB.rivals.size() == 30, "30 rivals")
 	check(DataDB.crews.size() == 6, "6 crews")
 	check(DataDB.passengers.get("types", {}).size() >= 19, "19+ passenger types (incl. newcomers)")
@@ -38,7 +38,7 @@ func _ready() -> void:
 	city.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/city/hyderabad.json")), 300.0)
 	print("  city built in %d ms, %d road points" % [Time.get_ticks_msec() - t0, city.net.points.size()])
 	check(city.net.points.size() > 500, "road graph has points")
-	check(city.services.size() == 32, "32 services placed")
+	check(city.services.size() == 38, "38 services placed")
 	var a: Vector3 = city.districts[0].center
 	var b: Vector3 = city.districts[8].center
 	var route := city.net.route(a, b)
@@ -162,6 +162,7 @@ func _ready() -> void:
 		for h in sp_space.intersect_point(rq, 4):
 			if String(h.collider.name) != "Ground":
 				blocked_pts += 1
+				print("    blocked: %s by %s (%s)" % [rp.round(), h.collider.name, city.district_at(rp).get("id", "-")])
 	check(blocked_pts == 0, "nothing solid stands on any road (%d blocked points)" % blocked_pts)
 	var pad_clear := true
 	var solid_count := 0
@@ -293,7 +294,13 @@ func _ready() -> void:
 	wshape.shape = wbox
 	wall.add_child(wshape)
 	var leaper: Dictionary = pm.peds[3]
+	# pick open ground near the taxi: the wall must be the only thing in the way
 	var lp0: Vector3 = car.global_position + Vector3(30, 0, 0)
+	for off in [Vector3(30, 0, 0), Vector3(-30, 0, 0), Vector3(0, 0, 30), Vector3(0, 0, -30), Vector3(20, 0, 20), Vector3(-20, 0, -20)]:
+		var c: Vector3 = car.global_position + off
+		if not pm._blocked(c) and not pm._blocked(c + Vector3(1.4, 0, 0)) and not pm._blocked(c + Vector3(-1.5, 0, 0)):
+			lp0 = c
+			break
 	wall.position = lp0 + Vector3(2.4, 1.5, 0)
 	add_child(wall)
 	await get_tree().physics_frame
