@@ -21,7 +21,7 @@ func _ready() -> void:
 		var s = load(path)
 		check(s != null and s.can_instantiate() if s is GDScript else s != null, path)
 	print("== data")
-	check(DataDB.districts.size() == 10, "10 districts")
+	check(DataDB.districts.size() == 16, "16 districts")
 	check(DataDB.rivals.size() == 30, "30 rivals")
 	check(DataDB.crews.size() == 6, "6 crews")
 	check(DataDB.passengers.get("types", {}).size() >= 19, "19+ passenger types (incl. newcomers)")
@@ -38,7 +38,7 @@ func _ready() -> void:
 	city.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/city/hyderabad.json")), 300.0)
 	print("  city built in %d ms, %d road points" % [Time.get_ticks_msec() - t0, city.net.points.size()])
 	check(city.net.points.size() > 500, "road graph has points")
-	check(city.services.size() == 21, "21 services placed")
+	check(city.services.size() == 32, "32 services placed")
 	var a: Vector3 = city.districts[0].center
 	var b: Vector3 = city.districts[8].center
 	var route := city.net.route(a, b)

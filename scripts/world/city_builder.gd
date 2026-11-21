@@ -16,6 +16,7 @@ const STYLE := {
 	"hills": {"street": 10.0, "jitter": 0.22, "bw": [12.0, 20.0], "bd": [12.0, 18.0], "gap": [8.0, 18.0], "shader": 3, "ground": "#9fae7f", "trees": 0.9, "stalls": false, "bend": 0.18},
 	"tech": {"street": 14.0, "jitter": 0.03, "bw": [18.0, 34.0], "bd": [16.0, 28.0], "gap": [6.0, 14.0], "shader": 2, "ground": "#9a9a96", "trees": 0.3, "stalls": false, "bend": 0.0},
 	"campus": {"street": 14.0, "jitter": 0.08, "bw": [20.0, 40.0], "bd": [15.0, 30.0], "gap": [15.0, 30.0], "shader": 2, "ground": "#a8b090", "trees": 0.8, "stalls": false, "bend": 0.08},
+	"market": {"street": 10.0, "jitter": 0.12, "bw": [7.0, 14.0], "bd": [9.0, 15.0], "gap": [0.5, 2.0], "shader": 1, "ground": "#bdb294", "trees": 0.15, "stalls": true, "bend": 0.03},
 	"fort": {"street": 9.0, "jitter": 0.2, "bw": [5.0, 9.0], "bd": [6.0, 10.0], "gap": [2.0, 8.0], "shader": 4, "ground": "#b8a07a", "trees": 0.4, "stalls": true, "bend": 0.1},
 }
 
@@ -27,6 +28,8 @@ const LANDMARK_OFFSET := {
 	"kbr_park": [0, -90], "checkpost": [0, 0], "durgam_cheruvu": [0, 110], "cable_bridge": [0, 110],
 	"cyber_towers": [80, -40], "mindspace": [-120, 20], "stadium": [60, -90], "fd_towers": [60, -60],
 	"golconda_fort": [0, 140], "qutb_shahi_tombs": [-60, 60],
+	"ameerpet_metro": [40, 30], "kphb_metro": [-40, 30], "begumpet_airport": [0, -70], "abids_gpo": [-50, -40],
+	"koti_residency": [60, 50], "dsnr_bus_station": [50, -50], "rgia_terminal": [0, 90],
 }
 ## Footpaths and kerbs per district style: [paving, kerb paint, striped kerb, footpath width].
 ## Old City kerbs wear the black-and-yellow bands, cantonment ones black-and-white.
@@ -34,6 +37,7 @@ const FOOTPATH := {
 	"heritage": ["#b9a68a", "#f2c230", true, 1.7],
 	"fort": ["#b49a78", "#f2c230", true, 1.7],
 	"colonial": ["#b8b1a4", "#f1eee6", true, 1.9],
+	"market": ["#b7ad9d", "#f2c230", true, 1.9],
 	"lakefront": ["#c4b9a6", "#f1eee6", true, 1.9],
 	"hills": ["#b3ad9c", "#d8d4c8", false, 1.8],
 	"tech": ["#a9a8a6", "#c8c6c0", false, 1.9],
