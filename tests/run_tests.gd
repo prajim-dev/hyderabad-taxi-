@@ -247,6 +247,12 @@ func _ready() -> void:
 	car.speed_kmh = 43.0
 	pm._check_hit(target, car.global_position, car.linear_velocity, Transform3D(Basis.looking_at(fwd_dir, Vector3.UP), car.global_position), 43.0)
 	check(ped_hits.size() == 1 and ped_hits[0].severe and target.state == "flung", "a fast hit knocks someone flat")
+	# people standing near an accident turn on the taxi
+	var by: Dictionary = pm.peds[2]
+	by.state = "walk"
+	by.pos = target.pos + Vector3(4, 0, 0)
+	var stirred := pm.alarm(target.pos, 10.0, target)
+	check(stirred >= 1 and by.state == "shout", "bystanders near a hit stop and shout (%d)" % stirred)
 	pm.race_mode = true
 	var target2: Dictionary = pm.peds[1]
 	target2.cooldown = 0.0
@@ -656,13 +662,34 @@ func _ready() -> void:
 	var cart: Dictionary = life.animals.filter(func(x): return x.kind == "cart")[0]
 	var got := []
 	life.bumped.connect(func(k, _kmh, _at): got.append(k))
-	life.on_hit(cart.body, 20.0)
+	life.on_hit(cart.body, 12.0)
 	check(cart.state == "stopped" and got == ["cart"], "clipping a cart stops it and counts as a safety hit")
 	var c0: Vector3 = cart.body.global_position
 	for i in 300:
 		life._physics_process(1.0 / 60.0)
 	check(cart.body.global_position.distance_to(c0) > 0.5, "the vendor pushes on after a bump")
 	check(Audio.stream("moo") is AudioStreamWAV, "cows moo")
+	# a hard hit smashes the cart: loose pieces fly, the vendor goes down,
+	# gets up angry, the taxi pays and bystanders are told
+	var carts2: Array = life.animals.filter(func(x): return x.kind == "cart")
+	var wcart: Dictionary = carts2[carts2.size() - 1]
+	var cash0 := GameState.cash
+	GameState.cash = maxi(GameState.cash, 2000)
+	var cash1 := GameState.cash
+	var noise := []
+	life.commotion.connect(func(at): noise.append(at))
+	var kids0 := life.get_child_count()
+	life.on_hit(wcart.body, 40.0)
+	check(wcart.state == "wrecked" and wcart.body.collision_layer == 0, "a hard hit wrecks the cart")
+	check(life.get_child_count() >= kids0 + 10, "the cart breaks into loose pieces (%d new)" % (life.get_child_count() - kids0))
+	check(GameState.cash < cash1 and noise.size() == 1, "the taxi pays for the cart and the street notices")
+	var seen_down := false
+	for i in 400:
+		life._physics_process(1.0 / 60.0)
+		if wcart.get("vs", "") == "down":
+			seen_down = true
+	check(seen_down and wcart.vs == "angry", "the vendor is knocked flat, then gets up furious")
+	GameState.cash = cash0
 	life.queue_free()
 	lcar.queue_free()
 	# the taxi wears its damage, steams when hurt and lights up at night

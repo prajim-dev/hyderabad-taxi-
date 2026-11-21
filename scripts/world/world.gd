@@ -145,6 +145,7 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(city, car, hud)
 	life.bumped.connect(func(kind, kmh, _at): fares.on_hazard(kind, kmh))
+	life.commotion.connect(func(at): peds.alarm(at, 26.0))
 	weather = Weather.new()
 	weather.name = "Weather"
 	add_child(weather)

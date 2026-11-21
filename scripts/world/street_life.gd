@@ -5,10 +5,13 @@ extends Node3D
 ## then amble across the road; a honk sends them off at a trot. Fruit and
 ## vegetable carts are pushed along the left kerb by their vendors. Both are
 ## solid on the traffic layer, so the taxi bumps them and other drivers brake
-## for them. Nobody gets hurt: a cow you nudge moos and walks off, a cart you
-## clip spills fruit and its vendor tells you what he thinks of your driving.
+## for them. A cow you nudge moos and walks off. A cart you clip spills fruit
+## and its vendor tells you what he thinks of your driving; hit one hard and it
+## breaks apart, planks, wheels and fruit flying, the vendor is knocked flat,
+## gets up furious and you pay for the cart. People nearby turn and shout.
 
 signal bumped(kind: String, kmh: float, at: Vector3)
+signal commotion(at: Vector3)      # something loud happened here: bystanders react
 
 const COWS := 5
 const CARTS := 4
@@ -19,6 +22,10 @@ const COW_STYLES := ["heritage", "fort", "market", "colonial", "campus", "lakefr
 const CART_STYLES := ["heritage", "fort", "market", "colonial", "lakefront"]
 const COW_COLORS := ["#f1ede4", "#e4ddd0", "#cfc6b6", "#8a7a6a", "#5a4a40"]
 const FRUIT := ["#e8513a", "#f2c230", "#ff9a3c", "#4f9d4a", "#c9408f", "#7a3a2a"]
+const CART_BREAK_KMH := 18.0   # at or above this the cart is smashed
+const WRECK_SHOUTS := ["My whole cart! Who will pay for this?", "Arre baap re, my livelihood!", "Rukko! Stop! You'll pay for every mango!",
+	"Ya Allah, the whole cart is gone!", "Police ko bulao! Somebody call the police!", "Twenty years I pushed this cart, and you...!"]
+const DEBRIS_LIFE := 12.0
 const CART_SHOUTS := ["Arre, my tomatoes!", "Andha hai kya? The whole road is yours?", "Slowly, anna! Mangoes are not free!",
 	"Kya kar rahe ho? These are fresh bananas!", "Abbe, side se jao na!"]
 
@@ -66,7 +73,11 @@ func _recycle() -> void:
 	var p := car.global_position
 	for i in range(animals.size() - 1, -1, -1):
 		var a: Dictionary = animals[i]
-		if a.body.global_position.distance_to(p) > DROP:
+		var gone: bool = a.body.global_position.distance_to(p) > DROP
+		# a wreck is cleared away once the taxi has left the scene
+		if a.state == "wrecked" and a.t <= 0.0 and a.body.global_position.distance_to(p) > 60.0:
+			gone = true
+		if gone:
 			a.body.queue_free()
 			animals.remove_at(i)
 	if count("cow") < COWS:
@@ -182,6 +193,10 @@ func _cow_cross(a: Dictionary, speed: float, away_from := Vector3.INF) -> void:
 
 func _cart_step(a: Dictionary, delta: float) -> void:
 	var b: Node3D = a.body
+	if a.state == "wrecked":
+		a.t -= delta
+		_vendor_step(a, delta)
+		return
 	if a.state == "stopped":
 		a.t -= delta
 		if a.t <= 0.0:
@@ -246,7 +261,9 @@ func on_hit(body: Node, kmh: float) -> void:
 		if a.kind == "cow":
 			Audio.play_at("moo", a.body, -6.0, rng.randf_range(0.9, 1.05))
 			_cow_cross(a, 1.4, car.global_position)
-		else:
+		elif kmh >= CART_BREAK_KMH and a.state != "wrecked":
+			_wreck(a, kmh)
+		elif a.state != "wrecked":
 			a.state = "stopped"
 			a.t = 4.0
 			Effects.burst(get_parent(), "fruit", at + Vector3(0, 0.6, 0), car.linear_velocity * 0.3, clampf(kmh / 25.0, 0.6, 2.0))
@@ -257,6 +274,139 @@ func on_hit(body: Node, kmh: float) -> void:
 				Voice.speak(line, Voice.profile(false, rng.randi_range(30, 60), 1.15, rng.randi()))
 		bumped.emit(a.kind, kmh, at)
 		return
+
+
+## Smash a cart: it comes apart in real pieces, the fruit sprays, the vendor
+## is knocked flat and the taxi's owner pays for the damage.
+func _wreck(a: Dictionary, kmh: float) -> void:
+	var b: AnimatableBody3D = a.body
+	a.state = "wrecked"
+	a.t = 25.0
+	b.collision_layer = 0          # the pieces are what you hit now
+	var at := b.global_position
+	var vel := car.linear_velocity
+	for c in b.get_children():
+		if c is MeshInstance3D or (c is Node3D and c in b.get_meta("legs", [])):
+			c.visible = false
+	_debris(b, vel, kmh)
+	var parent := get_parent()
+	Effects.burst(parent, "fruit", at + Vector3(0, 0.8, 0), vel * 0.4, 2.6)
+	Effects.burst(parent, "dust", at, vel * 0.2, 1.2)
+	Audio.play_at("crash", b, -9.0, 1.35)
+	Audio.play_at("knock", b, -2.0, 0.75)
+	# the vendor is thrown clear and lands on his back
+	a.vs = "flung"
+	a.vv = vel * 0.3 + Vector3(0, clampf(kmh / 10.0, 3.0, 6.0), 0)
+	a.shouts = 0
+	var pay := clampi(int(kmh * 12.0) / 50 * 50, 250, 900)
+	if GameState.spend(pay, "the vendor's cart"):
+		GameState.message.emit("You paid ₹%d for the fruit cart you wrecked." % pay, "warn")
+	commotion.emit(at)
+
+
+## Planks, wheels, handles and fruit as loose bodies that tumble and settle.
+## They sit on the props layer: they bounce off the road and get shoved
+## by cars, but never knock a car about.
+func _debris(b: Node3D, vel: Vector3, kmh: float) -> void:
+	var xf := b.global_transform
+	var wood: Material = null
+	var dark := Paint.gouache(Color("#2a2420"), 0.2)
+	for c in b.get_children():
+		if c is MeshInstance3D and wood == null:
+			wood = (c as MeshInstance3D).material_override
+	var pieces := [
+		[Paint.box(Vector3(0.95, 0.08, 0.7)), wood, Vector3(0, 0.75, -0.6)],
+		[Paint.box(Vector3(0.95, 0.08, 0.7)), wood, Vector3(0, 0.75, 0.1)],
+		[Paint.box(Vector3(0.95, 0.08, 0.6)), wood, Vector3(0, 0.75, 0.75)],
+		[Paint.box(Vector3(0.05, 0.14, 1.9)), wood, Vector3(-0.47, 0.85, 0)],
+		[Paint.box(Vector3(0.05, 0.14, 1.9)), wood, Vector3(0.47, 0.85, 0)],
+		[Paint.cyl(0.42, 0.42, 0.06, 14), dark, Vector3(-0.55, 0.42, 0.1)],
+		[Paint.cyl(0.42, 0.42, 0.06, 14), dark, Vector3(0.55, 0.42, 0.1)],
+	]
+	for i in 8:
+		pieces.append([Paint.sphere(0.11, -1.0, 8), Paint.gouache(Color(FRUIT[rng.randi() % FRUIT.size()]), 0.4), Vector3(rng.randf_range(-0.3, 0.3), 0.95, rng.randf_range(-0.8, 0.8))])
+	var push := Vector3(vel.x, 0, vel.z) * 0.55
+	for pc in pieces:
+		var rb := RigidBody3D.new()
+		rb.collision_layer = 8
+		rb.collision_mask = 1 | 2 | 8
+		rb.mass = 4.0 if pc[0] is BoxMesh else (6.0 if pc[0] is CylinderMesh else 0.3)
+		var cs := CollisionShape3D.new()
+		if pc[0] is SphereMesh:
+			var sph := SphereShape3D.new()
+			sph.radius = 0.11
+			cs.shape = sph
+		elif pc[0] is CylinderMesh:
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.42
+			cyl.height = 0.06
+			cs.shape = cyl
+		else:
+			var bx := BoxShape3D.new()
+			bx.size = (pc[0] as BoxMesh).size
+			cs.shape = bx
+		if pc[0] is CylinderMesh:
+			cs.rotation = Vector3(0, 0, PI / 2)
+		rb.add_child(cs)
+		var mi := MeshInstance3D.new()
+		mi.mesh = pc[0]
+		mi.material_override = pc[1]
+		if pc[0] is CylinderMesh:
+			mi.rotation = Vector3(0, 0, PI / 2)
+		rb.add_child(mi)
+		rb.transform = Transform3D(xf.basis, xf * (pc[2] as Vector3))   # placed before entering the tree
+		add_child(rb)
+		var spread := Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(2.0, 4.5) * clampf(kmh / 30.0, 0.7, 1.6), rng.randf_range(-1.5, 1.5))
+		rb.linear_velocity = push + spread
+		rb.angular_velocity = Vector3(rng.randf_range(-6, 6), rng.randf_range(-6, 6), rng.randf_range(-6, 6))
+		get_tree().create_timer(DEBRIS_LIFE + rng.randf() * 3.0, false).timeout.connect(rb.queue_free)
+
+
+## The vendor after a smash: thrown, flat on his back, then up and furious.
+func _vendor_step(a: Dictionary, delta: float) -> void:
+	var v: Node3D = a.body.get_node_or_null("Vendor")
+	if v == null or not a.has("vs"):
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	match String(a.vs):
+		"flung":
+			a.vv.y -= 14.0 * delta
+			v.position += (a.body.global_transform.basis.inverse() * (a.vv as Vector3)) * delta
+			v.rotation.x = lerpf(v.rotation.x, -PI * 0.5, delta * 6.0)
+			FigureBuilder.flail_pose(v, t)
+			if v.position.y <= 0.0 and a.vv.y < 0.0:
+				v.position.y = 0.0
+				a.vs = "down"
+				a.vt = 2.6
+				v.rotation.x = -PI * 0.5
+				FigureBuilder.leap_pose(v, 0.0)
+				Effects.burst(get_parent(), "dust", v.global_position, Vector3.ZERO, 0.6)
+		"down":
+			a.vt -= delta
+			if a.vt <= 0.8:
+				v.rotation.x = lerpf(v.rotation.x, 0.0, delta * 5.0)
+			if a.vt <= 0.0:
+				v.rotation.x = 0.0
+				a.vs = "angry"
+				a.vt = 0.0
+		"angry":
+			# on his feet, shaking a fist at the taxi, shouting now and then
+			FigureBuilder.idle_pose(v, t)
+			var face := car.global_position
+			face.y = v.global_position.y
+			if face.distance_to(v.global_position) > 0.5:
+				v.look_at(face, Vector3.UP, true)
+			var arm: Node3D = v.get_node_or_null("ArmR")
+			if arm:
+				arm.rotation.x = -2.6 + sin(t * 20.0) * 0.3
+			a.vt -= delta
+			if a.vt <= 0.0 and int(a.shouts) < 3 and v.global_position.distance_to(car.global_position) < 40.0:
+				a.vt = 3.5
+				a.shouts = int(a.shouts) + 1
+				var line: String = WRECK_SHOUTS[rng.randi() % WRECK_SHOUTS.size()]
+				if hud and hud.has_method("say"):
+					hud.say("Fruit vendor", line)
+				Voice.speak(line, Voice.profile(false, 45, 1.2, v.get_instance_id()))
 
 
 # ------------------------------------------------------------------ looks
@@ -280,7 +430,7 @@ func _animate(a: Dictionary, t: float) -> void:
 		tail.rotation.z = sin(t * 2.3 + ph) * 0.35
 	else:
 		var vendor: Node3D = b.get_node_or_null("Vendor")
-		if vendor:
+		if vendor and a.state != "wrecked":
 			if moving:
 				FigureBuilder.walk_pose(vendor, ph, 0.6)
 			else:
