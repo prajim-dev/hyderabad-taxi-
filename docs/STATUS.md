@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 4e: Falaknuma, Osmania University, Kondapur and Attapur (branch `phase4e/districts`, 2026-11-22)
+- Four more districts in `data/city/hyderabad.json` (23 in all), placed in the open ground left inside the ORR:
+  - Falaknuma [380, 700], heritage, south-east of the Old City: Falaknuma Palace (white Palladian front, two curved wings with domed ends, marble fountain, lawn and trees).
+  - Osmania University [480, 0], campus, between Tank Bund and Uppal: the granite Arts College (great pointed arch, twin minarets, arcaded wings, tree-lined path).
+  - Kondapur [-1440, -200], tech, west of HITEC City and Gachibowli: the Botanical Garden (lawns, about 70 trees, a domed glasshouse, flower beds, a ring path).
+  - Attapur [-420, 700], market, south of Mehdipatnam: Mir Alam Tank, a new city lake with its curved bund of round arches.
+- Roads: Falaknuma · Chandrayangutta Road (Abids–Charminar road to LB Nagar), Amberpet · OU Road (Tank Bund Road to the Nagole road), Vidyanagar Road (OU down to Dilsukhnagar), Kondapur Main Road (HITEC–Gachibowli road to the ORR), Lingampally Road (Kondapur to the ORR) and Attapur · Rajendranagar Road (PVNR end through Attapur to the Old City).
+- Nine stops (Irani chai, tiffins, café, mandi biryani, four fuel pumps, a Kondapur garage) and four hotspots (palace dinner guests, OU exam mornings, Kondapur evening commute, Attapur wedding season).
+- Passengers now ask for the new places: tourists for Falaknuma, students for OU, office workers and engineers for Kondapur, families and food vloggers for Attapur, with a few new lines.
+- Tests: counts updated (23 districts, 47 stops). Functional tests, map audit (all 23 districts drive clean), collider audit and perf pass. Screenshots `28_falaknuma`–`31_attapur` now face each area's landmark from the nearest road.
+- Next: Phase 4f, light trails and the dreamlike flow state.
+
 ## Phase 4a: painted portraits and character profiles (branch `phase4a/portraits`, 2026-11-22)
 - Every story character (20) now has a role, a short bio and a painted "look" in `data/story/story.json`: skin, hair, facial hair, headwear, clothes, age, plus glasses, shades, bindi, scar, chain and a sepia tint for the late Iqbal.
 - `scripts/ui/portrait.gd` (`Portrait`) paints a bust from the look in code: a colour wash card, lit shapes with soft painted form, brows, eyes, age creases, hijab, topi, police cap, kurta, sherwani, suit, uniform and so on, with a faint grain. Nothing to download, any size.

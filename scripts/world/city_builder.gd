@@ -31,6 +31,7 @@ const LANDMARK_OFFSET := {
 	"ameerpet_metro": [40, 30], "kphb_metro": [-40, 30], "begumpet_airport": [0, -70], "abids_gpo": [-50, -40],
 	"koti_residency": [60, 50], "dsnr_bus_station": [50, -50], "rgia_terminal": [0, 90],
 	"uppal_stadium": [-60, 70], "lbnagar_metro": [60, -20], "rythu_bazaar": [-60, -50],
+	"falaknuma_palace": [0, 70], "osmania_arts": [40, -70], "botanical_garden": [20, 100], "mir_alam_tank": [-70, 70],
 }
 ## Footpaths and kerbs per district style: [paving, kerb paint, striped kerb, footpath width].
 ## Old City kerbs wear the black-and-yellow bands, cantonment ones black-and-white.

@@ -68,14 +68,21 @@ func _ready() -> void:
 		await _shot("21_event_" + kind)
 	world.events.stop()
 	# visit some districts
-	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"], ["ameerpet", "12_ameerpet"], ["abids_koti", "13_abids_koti"], ["dilsukhnagar", "14_dilsukhnagar"], ["airport_road", "15_airport_road"], ["begumpet", "16_begumpet"], ["kukatpally", "17_kukatpally"], ["uppal", "24_uppal"], ["lb_nagar", "25_lb_nagar"], ["mehdipatnam", "26_mehdipatnam"]]
+	var places := [["tank_bund", "06_tank_bund"], ["hitec_city", "07_hitec_city"], ["golconda", "08_golconda"], ["madhapur", "09_madhapur"], ["secunderabad", "10_secunderabad"], ["ameerpet", "12_ameerpet"], ["abids_koti", "13_abids_koti"], ["dilsukhnagar", "14_dilsukhnagar"], ["airport_road", "15_airport_road"], ["begumpet", "16_begumpet"], ["kukatpally", "17_kukatpally"], ["uppal", "24_uppal"], ["lb_nagar", "25_lb_nagar"], ["mehdipatnam", "26_mehdipatnam"], ["falaknuma", "28_falaknuma", "falaknuma_palace"], ["osmania", "29_osmania", "osmania_arts"], ["kondapur", "30_kondapur", "botanical_garden"], ["attapur", "31_attapur", "mir_alam_tank"]]
 	for p in places:
 		var d := DataDB.district(p[0])
 		var c := Vector3(float(d.center[0]) * 2.0, 0, float(d.center[1]) * 2.0)
 		var id: int = world.city.net.nearest(c + Vector3(40, 0, 60), 300.0)
 		var pos: Vector3 = world.city.net.points[id]
 		var nb: Vector3 = world.city.net.points[world.city.net.neighbours(id)[0]]
-		car.place(pos + Vector3(0, 0.8, 0), (nb - pos).normalized())
+		var facing: Vector3 = (nb - pos).normalized()
+		if p.size() > 2:
+			# face the area's landmark from the nearest road
+			var lm: Vector3 = world.city.landmarks[p[2]]
+			id = world.city.net.nearest(lm, 400.0)
+			pos = world.city.net.points[id]
+			facing = Vector3(lm.x - pos.x, 0, lm.z - pos.z).normalized()
+		car.place(pos + Vector3(0, 0.8, 0), facing)
 		await get_tree().physics_frame
 		world.cam.snap()
 		await _wait(2.0)
