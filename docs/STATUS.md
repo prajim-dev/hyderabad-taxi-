@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 4c: the garage as an interactive shop (branch `phase4c/garage`, 2026-11-22)
+Prajim asked (2:50 PM IST): make the garage reachable from the menu, with car improvements that unlock only after spending cash, and make it interactive.
+- `scripts/ui/garage_screen.gd` replaces the garage's text menus. The car turns on a lit stand; drag to spin it.
+- Six tabs: Parts, Add-ons, Paint, Livery, Cars and Repairs.
+- Highlighting a row previews it: paint, livery and add-ons appear on the car, and six stat bars show the gain in green or the loss in red (power, top speed, grip, brakes, toughness, fuel economy).
+- **Rafiq's trust:** every rupee spent at the garage counts (`GameState.garage_spent`, saved). Levels unlock at ₹10k, ₹30k, ₹70k and ₹150k: New face, Regular, Trusted, Family, Legend of the lane.
+- Each part, add-on, paint and livery has a `level` in `data/upgrades/*.json`. The best performance tiers also still need race wins (3, or 6 for the turbo), so racing still matters.
+- Reachable from anywhere: Pause > Garage. Imran brings the toolbox for a ₹500 call-out added to each item. Repairs still need a real garage, as the rules say. Garage pads open the same screen, with no call-out.
+- New add-ons: LED taxi sign (night tips), neon underglow (+10% race winnings, with a real glow under the car), Nizam chrome kit (tips).
+- Tests (`_test_garage`): opens and pauses; every tab has rows; no repairs away from a garage; locks; stat preview; price plus call-out; trust gain and level up; the wins gate; paint purchase; repairs at a garage without a call-out; unpause. Screenshots `26_garage` and `27_garage_paint`.
+
 ## Phase 4a: painted portraits and character profiles (branch `phase4a/portraits`, 2026-11-22)
 - Every story character (20) now has a role, a short bio and a painted "look" in `data/story/story.json`: skin, hair, facial hair, headwear, clothes, age, plus glasses, shades, bindi, scar, chain and a sepia tint for the late Iqbal.
 - `scripts/ui/portrait.gd` (`Portrait`) paints a bust from the look in code: a colour wash card, lit shapes with soft painted form, brows, eyes, age creases, hijab, topi, police cap, kurta, sherwani, suit, uniform and so on, with a faint grain. Nothing to download, any size.

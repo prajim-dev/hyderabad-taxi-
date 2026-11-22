@@ -510,6 +510,7 @@ func _finish(won: bool) -> void:
 		Audio.play("win")
 		var first := not GameState.rivals_beaten.has(rv.id)
 		var reward := int(rv.get("reward", 5000)) if first else int(int(rv.get("reward", 5000)) * 0.35)
+		reward = int(reward * (1.0 + GameState.addon_sum("race_bonus")))
 		GameState.add_cash(reward, "Beat %s" % rv.name)
 		GameState.add_reputation(int(20 + reward / 1000) if first else 8, "race win")
 		GameState.add_xp(150 + reward / 50)
