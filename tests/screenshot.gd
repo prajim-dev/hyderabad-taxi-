@@ -126,6 +126,16 @@ func _ready() -> void:
 	await _wait(0.4)
 	await _shot("22_city_map")
 	world.hud.bigmap.close()
+	# the People page with everyone met, scrolled to show a few portraits
+	for id in DataDB.story.get("characters", {}):
+		GameState.set_flag("met:" + id)
+	world._menu_people()
+	await _wait(0.3)
+	await _shot("24_people")
+	world.menu._scroll.scroll_vertical = 1500
+	await _wait(0.3)
+	await _shot("25_people_more")
+	world.menu.close()
 	print("shots saved to ", ProjectSettings.globalize_path("user://shots"))
 	get_tree().quit()
 

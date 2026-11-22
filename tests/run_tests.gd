@@ -805,6 +805,7 @@ func _ready() -> void:
 	await _test_no_freezes(city)
 	# sticks: a radial deadzone that still reaches full travel
 	_test_osm_old_city(city)
+	await _test_portraits()
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
 	check(Vehicle.shape_stick(-1.0) < -0.99, "steering deadzone works both ways")
@@ -1148,3 +1149,68 @@ func _test_osm_old_city(city: CityBuilder) -> void:
 	check(gh.z < lm.z - 150.0 and absf(gh.x - lm.x) < 80.0, "Gulzar Houz sits north of Charminar, as in the city")
 	var route := city.net.route(lm + Vector3(-300, 0, 150), lm + Vector3(250, 0, -250))
 	check(route.size() > 5, "a route crosses the Old City lanes (%d points)" % route.size())
+
+
+## Every story character has a painted look, a role and a short bio, the
+## painter knows every kind named, and the People page lists who you've met.
+func _test_portraits() -> void:
+	print("== character portraits and profiles")
+	const KINDS := {
+		"hair": ["", "side", "grey_short", "curly", "slick", "bald", "long", "short", "spiky", "bob", "bun"],
+		"face": ["", "stubble", "moustache", "moustache_grand", "beard", "white_beard", "goatee"],
+		"head": ["", "hijab", "topi", "cap_back", "police", "dupatta"],
+		"outfit": ["shirt", "kurta", "tshirt", "suit", "uniform", "sherwani"],
+	}
+	var chars: Dictionary = DataDB.story.get("characters", {})
+	var bad := []
+	for id in chars:
+		var ch: Dictionary = chars[id]
+		var look: Dictionary = ch.get("look", {})
+		if look.is_empty() or String(ch.get("role", "")) == "" or String(ch.get("bio", "")) == "":
+			bad.append(id + " (missing look, role or bio)")
+			continue
+		for k in KINDS:
+			if not KINDS[k].has(String(look.get(k, ""))):
+				bad.append("%s %s=%s" % [id, k, look.get(k, "")])
+		for k in ["skin", "hair_color", "outfit_color"]:
+			if not Color.html_is_valid(String(look.get(k, ""))):
+				bad.append("%s %s colour" % [id, k])
+	check(chars.size() >= 20 and bad.is_empty(), "all %d characters have a portrait look, role and bio %s" % [chars.size(), bad])
+	# everyone who speaks in the script is a known character
+	var unknown := {}
+	for sid in Story.scenes:
+		for line in Story.scenes[sid].lines:
+			if line.who != "" and not chars.has(line.who):
+				unknown[line.who] = true
+	check(unknown.is_empty(), "every speaker in the script has a profile %s" % [unknown.keys()])
+	# every portrait paints (a bad outline prints an engine error the CI log catches)
+	for sz in [170.0, 64.0]:
+		for id in chars:
+			var pic := Portrait.new()
+			pic.size = Vector2(sz, sz)
+			add_child(pic)
+			pic.show_character(id)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for c in get_children():
+			if c is Portrait:
+				c.queue_free()
+	check(true, "portraits paint without script errors")
+	# meeting someone in a scene lists them on the People page
+	var was: Array = GameState.story_flags.duplicate()
+	GameState.story_flags = []
+	check(not Story.has_met("NAWAB"), "nobody is met before any scene")
+	GameState.set_flag("seen:new_game")
+	check(Story.has_met("RAFIQ"), "old saves count people from scenes already seen")
+	GameState.set_flag("met:NAWAB")
+	check(Story.has_met("NAWAB"), "a character counts as met once they speak")
+	GameState.story_flags = was
+	var menu := MenuPanel.new()
+	menu.pauses = false
+	add_child(menu)
+	menu.open("t", "", [])
+	menu.extra.add_child(Label.new())
+	menu.open("t", "", [])
+	check(menu.extra.get_child_count() == 0, "reopening a menu clears its extra rows")
+	menu.queue_free()
+

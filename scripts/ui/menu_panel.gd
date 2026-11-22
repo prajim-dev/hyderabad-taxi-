@@ -11,6 +11,7 @@ var _title: Label
 var _body: Label
 var _list: VBoxContainer
 var _scroll: ScrollContainer
+var extra: VBoxContainer   # optional rows (such as portraits) between the text and the choices
 var pauses := true
 
 
@@ -44,6 +45,9 @@ func _ready() -> void:
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.custom_minimum_size.x = 600
 	inner.add_child(_body)
+	extra = VBoxContainer.new()
+	extra.add_theme_constant_override("separation", 14)
+	inner.add_child(extra)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
@@ -55,6 +59,9 @@ func open(title: String, body: String, options: Array) -> void:
 	_body.text = body
 	_scroll.scroll_vertical = 0
 	for c in _list.get_children():
+		c.queue_free()
+	for c in extra.get_children():
+		extra.remove_child(c)
 		c.queue_free()
 	var first: Button = null
 	for o in options:

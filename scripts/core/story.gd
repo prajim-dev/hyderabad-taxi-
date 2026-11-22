@@ -62,6 +62,22 @@ func character(who: String) -> Dictionary:
 	return DataDB.story.get("characters", {}).get(who, {"name": who.capitalize(), "color": "#dedad0"})
 
 
+## True once the player has seen this character speak in a scene. Saves made
+## before "met:" flags existed count everyone who speaks in a scene already seen.
+func has_met(who: String) -> bool:
+	if GameState.has_flag("met:" + who):
+		return true
+	for t in DataDB.story.get("triggers", []):
+		if not GameState.has_flag("seen:" + String(t.when)):
+			continue
+		for sid in t.scenes:
+			for line in scenes.get(sid, {}).get("lines", []):
+				if line.who == who:
+					GameState.set_flag("met:" + who)
+					return true
+	return false
+
+
 func chapter_info(ch: int) -> Dictionary:
 	for c in DataDB.story.get("chapters", []):
 		if int(c.id) == ch:
