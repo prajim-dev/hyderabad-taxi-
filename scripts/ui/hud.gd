@@ -16,6 +16,9 @@ var _fuel: ProgressBar
 var _energy: ProgressBar
 var _cond: ProgressBar
 var _nitro: ProgressBar
+var _flow_bar: ProgressBar
+var _flow_t := 0.0
+var _flow_told := false
 var _banner: Label
 var _objective: Label
 var _prompt: Label
@@ -108,6 +111,12 @@ func _ready() -> void:
 	br.add_child(_speed)
 	br.add_child(_gear)
 	br.add_child(_nitro)
+	# flow meter: fills with fast, clean driving; full means the dream begins
+	_flow_bar = UIKit.bar(Color("#e58ae0"), 190)
+	_flow_bar.custom_minimum_size.y = 8
+	_flow_bar.modulate.a = 0.0
+	_flow_bar.tooltip_text = "Flow"
+	br.add_child(_flow_bar)
 	# speed limit sign, left of the speedometer
 	_sign = Control.new()
 	UIKit.place(_sign, Control.PRESET_BOTTOM_RIGHT, Vector2(-290, -138), Vector2(70, 70))
@@ -450,6 +459,28 @@ func set_rush(on: bool, why: String) -> void:
 		toast("%s: the taxi grips harder, steers sharper and nitro refills. Weave close past traffic for combos!" % why, "race")
 	else:
 		_rush_label.text = ""
+
+
+## The flow state began or ended.
+func set_flow(on: bool) -> void:
+	if on:
+		show_banner("FLOW")
+		if not _flow_told:
+			_flow_told = true
+			toast("You're in the flow. The city goes dreamy while you keep it fast and clean.", "info")
+
+
+## Called each frame with the flow meter (0..1).
+func set_flow_meter(m: float, active: bool) -> void:
+	_flow_bar.value = m * 100.0
+	_flow_t += get_process_delta_time()
+	var want := 0.0 if m < 0.03 and not active else 1.0
+	_flow_bar.modulate.a = move_toward(_flow_bar.modulate.a, want, get_process_delta_time() * 3.0)
+	if active:
+		var p := 0.75 + 0.25 * sin(_flow_t * 5.0)
+		_flow_bar.modulate = Color(1.0 + p * 0.3, 1.0, 1.0 + p * 0.3, _flow_bar.modulate.a)
+	else:
+		_flow_bar.modulate = Color(1, 1, 1, _flow_bar.modulate.a)
 
 
 func rush_combo(n: int, kind: String) -> void:

@@ -94,6 +94,32 @@ func _ready() -> void:
 	GameState.time_of_day = 21.0
 	await _wait(1.0)
 	await _shot("11_night")
+	# night light trails: the taxi and the traffic round it streak red and gold
+	var tb_id: int = world.city.net.nearest(Vector3(230, 0, -110) * world.city.S, 300.0)
+	var tb_nb: Array = world.city.net.neighbours(tb_id)
+	var tb_dir := Vector3.FORWARD
+	if not tb_nb.is_empty():
+		tb_dir = (world.city.net.points[tb_nb[0]] - world.city.net.points[tb_id]).normalized()
+	car.place(world.city.net.points[tb_id] + Vector3(0, 0.8, 0), tb_dir)
+	await get_tree().physics_frame
+	world.cam.snap()
+	world.cam.orbit_yaw = 0.9
+	for i in 100:
+		car.linear_velocity = -car.global_transform.basis.z * 20.0
+		await get_tree().physics_frame
+	await _shot("32_night_trails")
+	# the flow state: the city goes dreamy
+	world.flow.meter = 1.0
+	world.flow.step(0.01)
+	for i in 110:
+		car.linear_velocity = -car.global_transform.basis.z * 24.0
+		await get_tree().physics_frame
+	await _shot("33_flow")
+	world.cam.orbit_yaw = 0.0
+	world.flow.meter = 0.0
+	world.flow.step(0.01)
+	world.flow.k = 0.0
+	car.linear_velocity = Vector3.ZERO
 	# a Ramzan night in the Old City: string lights and star lanterns
 	world.events.stop()
 	GameState.day = 2

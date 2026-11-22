@@ -211,8 +211,49 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	check(fx_sk.marks_laid > laid0, "a hard turn burns rubber onto the road (%d strips)" % (fx_sk.marks_laid - laid0))
 	car.steer = 0.0
+	# light trails: tail lights streak at night, nothing hangs about by day
+	var lt := LightTrails.new()
+	add_child(lt)
+	lt.setup(car, null, fx_sk, null)
+	lt.night = 1.0
+	car.place(Vector3(6000, 1.0, 6000), Vector3.FORWARD)
+	await get_tree().physics_frame
+	car.throttle = 1.0
+	for i in 300:
+		await get_tree().physics_frame
+		if car.speed_kmh > 45.0:
+			break
+	for i in 20:
+		await get_tree().process_frame
+	check(car.speed_kmh > 25.0 and lt._player[0].pts.size() > 3 and lt.segments > 4, "red tail-light trails streak behind the taxi at night (%d segments at %d km/h)" % [lt.segments, int(car.speed_kmh)])
+	lt.night = 0.0
+	for i in 60:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	check(lt._player[0].pts.size() == 0, "by day the tail-light trails fade away")
+	car.nitro = true
+	car.nitro_charge = 1.0
+	for i in 30:
+		await get_tree().physics_frame
+		car.nitro = true
+	await get_tree().process_frame
+	check(lt._player[4].pts.size() > 1, "the nitro leaves a blue light trail")
+	car.nitro = false
+	car.handbrake = true
+	car.steer = 1.0
+	for i in 40:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	check(lt._player[2].pts.size() > 1, "a drift paints glowing ribbons from the rear tyres")
+	car.handbrake = false
+	car.steer = 0.0
+	lt.enabled = false
+	await get_tree().process_frame
+	check(lt.segments == 0, "trails switch off with the setting")
+	lt.queue_free()
 	car.throttle = 0.0
 	nfx.queue_free()
+	_test_flow(car)
 	fx_sk.queue_free()
 	# reverse: brisk off the line, softly capped
 	car.steer = 0.0
@@ -816,6 +857,43 @@ func _ready() -> void:
 ## Festival processions, baraats and VIP convoys: they start where the
 ## roads allow, shut their stretch for the GPS, hold up traffic, reward
 ## patience, punish ploughing through, and tidy up after themselves.
+## The flow state: fast, clean driving fills the meter, the dream starts when
+## it is full, and slowing right down or a crash ends it.
+func _test_flow(car: Vehicle) -> void:
+	print("== flow state")
+	var fl := FlowState.new()
+	add_child(fl)
+	fl.setup(car, null)
+	fl.set_process(false)
+	var keep_kmh := car.speed_kmh
+	for i in 400:
+		car.speed_kmh = 110.0
+		fl.step(0.1)
+		if fl.active:
+			break
+	check(fl.active and fl.entered == 1, "driving fast fills the flow meter and the dream begins")
+	car.crashed.emit(9.0, null)
+	check(not fl.active and fl.meter < 0.35, "a real crash breaks the flow")
+	fl.meter = 1.0
+	fl.step(0.01)
+	check(fl.active, "a full meter brings the flow back")
+	for i in 60:
+		car.speed_kmh = 10.0
+		fl.step(0.1)
+	check(not fl.active and fl.meter < 0.05, "crawling in traffic lets the flow fade")
+	fl.feed(0.12)
+	check(absf(fl.meter - 0.12) < 0.02, "a near miss tops up the meter")
+	fl.enabled = false
+	fl.feed(0.5)
+	check(fl.meter < 0.2, "with dreamy effects off nothing fills")
+	var names := []
+	for u in (load("res://shaders/painted_world.gdshader") as Shader).get_shader_uniform_list():
+		names.append(u.name)
+	check("speed_lines" in names and "dream" in names, "the post-process has speed streaks and the dream look")
+	car.speed_kmh = keep_kmh
+	fl.queue_free()
+
+
 func _test_ramzan(city: CityBuilder) -> void:
 	print("== ramzan nights")
 	check(DataDB.is_ramzan(2, 12.0) and DataDB.is_ramzan(9, 12.0) and not DataDB.is_ramzan(5, 12.0), "Ramzan days come round every week (days 2 and 3, 9 and 10...)")
