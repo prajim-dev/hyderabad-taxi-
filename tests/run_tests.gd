@@ -79,6 +79,28 @@ func _ready() -> void:
 	check(fm.hails.size() == 1, "a passenger waves from the kerb")
 	fm._board(fm.hails[0])
 	check(fm.busy() and fm.state.distance > 100.0, "passenger boards with a destination (%.0f m)" % fm.state.get("distance", 0.0))
+	# little true stories about the area: told once, then not again soon
+	var said: Array = []
+	var on_line := func(who: String, text: String): said.append([who, text])
+	fm.passenger_line.connect(on_line)
+	var here_d := city.district_at(car.global_position)
+	var area_lines: Array = DataDB.anecdotes.get(String(here_d.get("id", "")), [])
+	var told := 0
+	for i in area_lines.size() + 2:
+		if fm.tell_anecdote():
+			told += 1
+	check(told == area_lines.size() and area_lines.size() >= 2, "every story about %s is told once, none twice (%d)" % [here_d.get("id", "?"), told])
+	check(not said.is_empty() and said.all(func(l): return String(l[1]).length() > 10 and not String(l[1]).contains("||") and not String(l[1]).begins_with("Sameer:")), "anecdotes are spoken cleanly, with the speaker split off")
+	var seen := {}
+	var repeats := 0
+	for i in 6:
+		var l := fm._fresh(["a", "b", "c", "d", "e", "f", "g", "h"], fm._heard, 12)
+		if seen.has(l):
+			repeats += 1
+		seen[l] = true
+	check(repeats == 0, "ride chat doesn't repeat itself")
+	fm._heard.clear()
+	fm.passenger_line.disconnect(on_line)
 	var cash_before := GameState.cash
 	var fares_before := GameState.fares_completed
 	car.place(fm.state.dest + Vector3(0, 0.6, 0), Vector3.FORWARD)
@@ -86,6 +108,56 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	check(not fm.busy(), "passenger gets out at the destination")
 	check(GameState.cash > cash_before and GameState.fares_completed == fares_before + 1, "fare paid (₹%d)" % (GameState.cash - cash_before))
+	# regulars: someone Sameer gets to know ride by ride
+	var saved_fares := GameState.fares_completed
+	var saved_regs := GameState.regulars.duplicate(true)
+	GameState.fares_completed = 50
+	GameState.regulars = {}
+	var nawab: Dictionary = DataDB.passengers.regulars[0]
+	var home_d := DataDB.district(String(nawab.home))
+	var home_c := Vector3(float(home_d.center[0]) * city.S, 0, float(home_d.center[1]) * city.S)
+	var home_n := city.net.nearest(home_c, 300.0)
+	car.place(city.net.points[home_n] + Vector3(0, 0.6, 0), Vector3.FORWARD)
+	await get_tree().physics_frame
+	check(fm.regular_due(String(nawab.home)).get("id", "") == nawab.id, "a regular is due in their home area")
+	for i in 40:
+		fm._maybe_regular()
+		if fm.hails.any(func(h): return is_instance_valid(h) and h.has_meta("regular")):
+			break
+	var reg_hail: Node3D = null
+	for h in fm.hails:
+		if is_instance_valid(h) and h.has_meta("regular"):
+			reg_hail = h
+	check(reg_hail != null, "the regular waves from the kerb with a violet beam")
+	if reg_hail:
+		said.clear()
+		fm.passenger_line.connect(on_line)
+		fm._board(reg_hail)
+		var arc0: Dictionary = nawab.rides[0]
+		check(fm.state.get("name", "") == nawab.name and fm.state.get("dest_name", "") == DataDB.district(String(arc0.to)).name, "%s boards for the first ride of their story (to %s)" % [nawab.name, arc0.to])
+		fm._say("ride")
+		var first_line := FareManager.split_line(String(arc0.ride[0]))[0]
+		check(said.any(func(l): return l[1] == first_line), "their story is told in order")
+		car.place(fm.state.dest + Vector3(0, 0.6, 0), Vector3.FORWARD)
+		for i in 60:
+			await get_tree().physics_frame
+		fm.passenger_line.disconnect(on_line)
+		check(FareManager.regular_rides(String(nawab.id)) == 1 and fm.regular_due(String(nawab.home)).is_empty(), "the ride is remembered, and they don't wave again the same day")
+		GameState.day += 1
+		check(fm.regular_due(String(nawab.home)).get("id", "") == nawab.id and fm._regular_ride(String(nawab.id)) == nawab.rides[1], "next day the story picks up at ride two")
+		GameState.day -= 1
+	var arcs_ok := true
+	for rg in DataDB.passengers.regulars:
+		var rr: Array = rg.get("rides", [])
+		if rr.size() < 3 or DataDB.district(String(rg.home)).is_empty():
+			arcs_ok = false
+		for rd in rr:
+			if DataDB.district(String(rd.get("to", ""))).is_empty() or Array(rd.get("ride", [])).size() < 2 or String(rd.get("pickup", "")) == "" or String(rd.get("drop", "")) == "":
+				arcs_ok = false
+				print("    %s has a broken ride: %s" % [rg.id, rd])
+	check(arcs_ok, "every regular has three or more rides with real places and lines")
+	GameState.fares_completed = saved_fares
+	GameState.regulars = saved_regs
 	fm.queue_free()
 	car.brake = 0.0
 	print("== ride safety")
@@ -486,6 +558,17 @@ func _ready() -> void:
 	var nr := RandomNumberGenerator.new()
 	var nm := FareManager.passenger_name({"name": "Nurse", "names": ["Anjali"], "from": "Kochi"}, nr)
 	check(nm == "Anjali (from Kochi)", "newcomer gets a personal name: " + nm)
+	var anec_ok := true
+	for dd in DataDB.districts:
+		var al: Array = DataDB.anecdotes.get(String(dd.id), [])
+		if al.size() < 2:
+			anec_ok = false
+			print("    %s has %d anecdotes" % [dd.id, al.size()])
+		for an in al:
+			if String(an).length() > 240:
+				anec_ok = false
+				print("    long anecdote: " + String(an))
+	check(anec_ok and DataDB.anecdotes.get("_reactions", []).size() >= 5, "every district has a few short stories to tell, and passengers react")
 	var sp := FareManager.split_line("Is it far?||Ten minutes, madam.")
 	check(sp.size() == 2 and sp[1] == "Ten minutes, madam.", "two-part chat line splits into question and Sameer's answer")
 	check(FareManager.split_line("Just a line").size() == 1, "plain chat line stays whole")
