@@ -40,6 +40,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] 30 rivals, each with a backstory and a beef with Sameer. Each beaten rival reveals a fragment of Sameer's father's taxi years, building to the 2007 crash.
 - [x] Character profiles with painted portraits (Phase 4a: a painted bust, role and bio for all 20 characters, a People page).
 - [ ] Richer scenes with more characterisation.
+- [x] Prajim, 2026-11-22: finer detail in the surroundings, fast rendering with no freezes, no surprise blockers anywhere. Done: clear stop exits with a sweep test (PR 24), smooth loading (Phase 5b), lived-in street fronts (Phase 5c).
 
 ## Guidance and UX
 - [x] A GPS line on the road, waypoints, and markers for hotspots, passengers and challenges, with a legend on the map.

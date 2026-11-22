@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 5c: lived-in street fronts (branch `phase5c/facades`, 2026-11-22)
+- Prajim asked for more finesse in the details of the surroundings.
+- `_build_facades` in `city_builder.gd` adds detail to the street side of every low and mid-rise building (up to 26 m, not the glass towers):
+  - AC units hung under the painted windows.
+  - In the Old City and other heritage or market areas: balconies with a low parapet in the house colour, often with potted plants.
+  - Slanted cloth shop awnings with a coloured front edge, in six colours.
+  - Signs that stick out from the wall, readable from down the street.
+- Buildings with no street-front record get their details on the side facing the nearest road.
+- All of it is visual only: no colliders, so nothing new can stop the taxi. It is drawn as one batch per district with no shadows, and only near the camera. Its visibility range is measured from the district centre, like the other details.
+- It uses its own random numbers, so the rest of the city is generated exactly as before. About 13,000 parts in all.
+- Test: the street fronts have parts, are range-limited and have no colliders. Functional tests and the collider audit pass.
+- Next: Prajim's review of Phase 5.
+
 ## Phase 4f: light trails, speed streaks and the flow state (branch `phase4f/trails`, 2026-11-22)
 - `scripts/fx/light_trails.gd` (`LightTrails`): long-exposure light trails in one mesh and one draw call.
   - After dusk: red tail-light trails behind the taxi and the nearest traffic, plus faint warm headlight trails in front of oncoming cars.

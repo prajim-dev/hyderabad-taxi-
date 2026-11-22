@@ -108,6 +108,12 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
+### Phase 5c: lived-in street fronts
+Get the build from the `phase5c/facades` pull request's Actions run.
+- [ ] Drive slowly through the Old City and Abids: shop fronts have colourful cloth awnings, walls have AC units, and some houses have balconies with potted plants and signs sticking out from the wall.
+- [ ] Drive under and past them on the footpath: nothing new stops the taxi.
+- [ ] Frame rate in a busy bazaar street is the same as before on the laptop and the phone.
+
 ### Phase 4f: light trails, speed streaks and the flow state
 Get the build from the `phase4f/trails` pull request's Actions run.
 

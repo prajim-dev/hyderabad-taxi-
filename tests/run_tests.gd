@@ -132,6 +132,8 @@ func _ready() -> void:
 	check("breaker" in kinds, "driving over a speed breaker is felt (%s, body rose to %.2f m)" % [str(kinds), max_y])
 	car.throttle = 0.0
 	car.hazards = null
+	var fac := city.get_node_or_null("Facades_old_city") as MultiMeshInstance3D
+	check(city.facade_parts > 500 and fac != null and fac.visibility_range_end > 0.0 and fac.get_child_count() == 0, "street fronts have AC units, balconies, awnings and signs, drawn near the camera only and never solid (%d parts)" % city.facade_parts)
 	print("== solid world")
 	var solids := {"lamp post": city.get_node_or_null("LampPoles"), "building": null, "tree": null, "stall": null}
 	for c in city.get_children():
