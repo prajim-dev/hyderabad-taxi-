@@ -52,6 +52,10 @@ var _wheel_compression: Array[float] = []
 var _wheel_spin := 0.0
 var _steer_smooth := 0.0
 var _prev_velocity := Vector3.ZERO
+## Bodies the car touched in the last physics step, read straight from the
+## solver. get_colliding_bodies() can miss an animal or cart that was moved
+## by setting its position, which made a real bump look like a ghost stop.
+var touching: Array[Node] = []
 var _flipped_time := 0.0
 var _crash_cooldown := 0.0
 var _drive_front := false
@@ -464,14 +468,23 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED_MS)
 	if state.angular_velocity.length() > 12.0:
 		state.angular_velocity = state.angular_velocity.limit_length(12.0)
+	touching.clear()
+	for i in state.get_contact_count():
+		var o: Object = state.get_contact_collider_object(i)
+		if o is Node and not touching.has(o):
+			touching.append(o)
 
 
 func _detect_impact(_delta: float) -> void:
 	var change := linear_velocity - _prev_velocity
 	var dv := change.length()
-	if dv > 4.0 and _crash_cooldown <= 0.0 and get_contact_count() > 0:
+	if dv > 4.0 and _crash_cooldown <= 0.0 and (get_contact_count() > 0 or not touching.is_empty()):
 		var other: Node = null
+		var bodies: Array = touching.filter(func(b): return is_instance_valid(b))
 		for b in get_colliding_bodies():
+			if not bodies.has(b):
+				bodies.append(b)
+		for b in bodies:
 			if not String(b.name).begins_with("Ground"):
 				other = b
 				break

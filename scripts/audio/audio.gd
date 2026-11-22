@@ -6,7 +6,7 @@ extends Node
 const OVERRIDE_DIR := "res://assets/audio/"
 
 var _cache := {}
-var _pending := {}         # sounds being made on a worker right now
+var _pending := {}         # sounds being made on a worker right now (name -> task id)
 var _mutex := Mutex.new()
 var _warm_task := -1
 var _stop_warm := false
@@ -177,6 +177,15 @@ func _exit_tree() -> void:
 		_stop_warm = true
 		WorkerThreadPool.wait_for_task_completion(_warm_task)
 		_warm_task = -1
+	_stop_warm = true
+	# and wait for any late sounds still being made, so none outlives the game
+	_mutex.lock()
+	var ids: Array = _pending.values()
+	_pending.clear()
+	_mutex.unlock()
+	for id in ids:
+		if int(id) >= 0:
+			WorkerThreadPool.wait_for_task_completion(int(id))
 
 
 ## True once every long loop has been made (tests wait on this).
@@ -211,18 +220,23 @@ func stream_ready(name: String) -> AudioStream:
 	_mutex.lock()
 	var cached: AudioStream = _cache.get(name)
 	var pending: bool = _pending.has(name)
-	if cached == null and not pending:
-		_pending[name] = true
+	if cached == null and not pending and not _stop_warm:
+		# reserve the slot under the lock; the task id is filled in below
+		_pending[name] = -1
+		_mutex.unlock()
+		var id := WorkerThreadPool.add_task(_make_late.bind(name), false, "late sound")
+		_mutex.lock()
+		_pending[name] = id
 	_mutex.unlock()
-	if cached == null and not pending:
-		WorkerThreadPool.add_task(func():
-			var s := _make(name)
-			_mutex.lock()
-			if not _cache.has(name):
-				_cache[name] = s
-			_pending.erase(name)
-			_mutex.unlock())
 	return cached
+
+
+func _make_late(name: String) -> void:
+	var s := _make(name)
+	_mutex.lock()
+	if not _cache.has(name):
+		_cache[name] = s
+	_mutex.unlock()
 
 
 func stream(name: String) -> AudioStream:

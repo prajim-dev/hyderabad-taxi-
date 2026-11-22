@@ -218,10 +218,13 @@ func _drive_audit(world: Node) -> void:
 		while t < DRIVE_S:
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
-			hist.append(car.speed_kmh)
+			# real ground speed, not forward speed: a car spinning out on a fast
+			# turn loses forward speed without stopping, and that is no ghost
+			hist.append(Vector2(car.linear_velocity.x, car.linear_velocity.z).length() * 3.6)
 			var touching := {}
-			for b in car.get_colliding_bodies():
-				touching[String(b.name)] = b
+			for b in car.get_colliding_bodies() + car.touching:
+				if is_instance_valid(b):
+					touching[String(b.name)] = b
 			win.append(touching)
 			ctl.append("t%.1f b%.1f h%d" % [car.throttle, car.brake, int(car.handbrake)])
 			if hist.size() > 15:
