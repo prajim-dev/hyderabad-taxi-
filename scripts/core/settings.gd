@@ -24,6 +24,7 @@ var data := {
 	"language": "en",
 	"voice": true,              # speak story lines with the device voice
 	"weather": true,            # monsoon showers
+	"dreamy_fx": true,          # light trails, speed streaks and the flow state
 }
 
 const PRESETS := {
