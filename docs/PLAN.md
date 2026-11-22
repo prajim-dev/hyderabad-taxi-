@@ -56,6 +56,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] Mouse look fixed and gentler.
 - [x] A solid world: the car never passes through buildings, trees, lamps, stalls, shelters or landmarks, and a mix of hard and flyable street clutter (dustbins, chairs, boards, cartons, pots, tyres).
 - [x] Car effects: nitro flames, glow and streaked view; tyre burns and smoke on hard turns; smooth, judder-free motion.
+- [x] Prajim, 2026-11-22: visual trails and effects for a surreal experience. Done in Phase 4f: night light trails on the taxi and traffic, glowing drift and nitro ribbons, speed streaks, and a dreamlike flow state, with one setting to turn them off.
 - [x] Sharper, more modern car models in the same painted style, and livelier pedestrian animation.
 - [x] Better lighting, shadows, fog and 3D depth. Particles for dust, splashes, sparks and smoke. Skid marks and camera shake. (Particles, glows and beams now draw over the painted filter.)
 - [x] Richer sound effects. Hyderabadi music for each place: qawwali and dholak in the Old City, Deccani folk at Golconda, lounge in the hills, electronic in HITEC City.
