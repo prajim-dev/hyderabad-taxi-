@@ -20,6 +20,8 @@ uniform float contrast = 1.06;
 uniform float vignette = 0.28;
 uniform float haze = 0.0;   // driver fatigue haze
 uniform float boost = 0.0;  // nitro: radial speed blur at the edges of the view
+uniform float speed_lines = 0.0;  // thin light streaks rushing out of the edges at speed
+uniform float dream = 0.0;        // flow state: colour fringes, glow and a dreamy grade
 
 float lin_depth(vec2 uv, mat4 inv_proj) {
 	float d = texture(depth_tex, uv).r;
@@ -89,6 +91,31 @@ void fragment() {
 		col = mix(col, acc / 7.0, edge_k);
 		col *= 1.0 + vec3(0.04, 0.06, 0.12) * edge_k;
 	}
+	vec2 to_c2 = (uv - 0.5) * vec2(VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, 1.0);
+	float rad = length(to_c2);
+	if (dream > 0.01) {
+		// flow: colour fringes toward the edges and a soft glow round bright things
+		vec2 to_c = uv - 0.5;
+		float edge = smoothstep(0.1, 0.6, length(to_c)) * dream;
+		col.r = mix(col.r, texture(screen_tex, uv + to_c * 0.012 * edge).r, edge);
+		col.b = mix(col.b, texture(screen_tex, uv - to_c * 0.012 * edge).b, edge);
+		vec2 g = px * (3.0 + 5.0 * dream);
+		vec3 glow = texture(screen_tex, uv + vec2(g.x, g.y)).rgb + texture(screen_tex, uv + vec2(-g.x, g.y)).rgb
+			+ texture(screen_tex, uv + vec2(g.x, -g.y)).rgb + texture(screen_tex, uv + vec2(-g.x, -g.y)).rgb;
+		col += max(glow * 0.25 - vec3(0.45), vec3(0.0)) * 0.9 * dream;
+	}
+	if (speed_lines > 0.01) {
+		// speed: thin streaks of light flying out of the edges of the view
+		float ang = atan(to_c2.y, to_c2.x) / 6.28318 + 0.5;
+		float lane = ang * 110.0;
+		float lid = floor(lane);
+		float h = fract(sin(lid * 12.9898) * 43758.5453);
+		float thin = 1.0 - smoothstep(0.0, 0.07, abs(fract(lane) - 0.5));
+		float dash = fract(rad * 1.8 - TIME * (1.4 + h * 1.6) + h * 9.0);
+		float seg = smoothstep(0.0, 0.08, dash) * (1.0 - smoothstep(0.25, 0.45, dash));
+		float mask = smoothstep(0.3, 0.75, rad) * step(0.5, h) * speed_lines;
+		col += vec3(1.0, 0.96, 0.9) * thin * seg * mask * 0.32;
+	}
 	if (quality >= 1) {
 		col = to_display(col);
 		// warm highlights, cool shadows, a touch more contrast
@@ -98,6 +125,15 @@ void fragment() {
 		col = (col - 0.5) * contrast + 0.5;
 		// aerial perspective: distant things soften toward the haze
 		col = mix(col, vec3(0.84, 0.84, 0.82), smoothstep(180.0, 700.0, dc) * 0.2 + haze * 0.35);
+		if (dream > 0.01) {
+			// dreamlike grade: cool violet shadows, rose-gold highlights, and a
+			// slow wash of colour drifting round the edges of the view
+			float l2 = dot(col, vec3(0.299, 0.587, 0.114));
+			vec3 tone = mix(vec3(0.86, 0.9, 1.14), vec3(1.12, 1.0, 0.9), smoothstep(0.2, 0.8, l2));
+			col = mix(col, col * tone, dream * 0.7);
+			vec3 wash = 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + TIME * 0.05 + uv.y * 0.4));
+			col += wash * smoothstep(0.35, 0.8, rad) * dream * 0.08;
+		}
 		vec2 c = uv - 0.5;
 		col *= 1.0 - dot(c, c) * vignette;
 		col = to_output(col);

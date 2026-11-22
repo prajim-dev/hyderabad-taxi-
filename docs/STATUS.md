@@ -2,6 +2,23 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 4f: light trails, speed streaks and the flow state (branch `phase4f/trails`, 2026-11-22)
+- `scripts/fx/light_trails.gd` (`LightTrails`): long-exposure light trails in one mesh and one draw call.
+  - After dusk: red tail-light trails behind the taxi and the nearest traffic, plus faint warm headlight trails in front of oncoming cars.
+  - In a drift: glowing saffron ribbons laid flat on the road by the rear tyres.
+  - On nitro: blue-white ribbons from the exhausts.
+  - Trails fade close to the camera, so they never smear across the view.
+  - Cost: worst case (every trail full) about 1 ms of script on the laptop. The low preset trails only the four nearest cars.
+- Speed streaks: thin lines of light rush out of the edges of the view from about 85 km/h, stronger with the nitro (`speed_lines` in `shaders/painted_world.gdshader`, set by the chase camera).
+- `scripts/gameplay/flow_state.gd` (`FlowState`): the flow meter.
+  - Speed over 55 km/h, drifts, near misses and the nitro fill the meter. Full means flow.
+  - In flow the world goes dreamy: colour fringes at the edges, a glow round bright lights, violet shadows and rose-gold highlights, a slow wash of colour at the edges, a slightly wider view, and longer, wider trails that cycle through colours.
+  - Crawling under 30 km/h or a real crash (over 5 m/s) breaks it.
+  - It is a look only: pay, safety and physics never change.
+  - The HUD shows a slim pink flow meter under the nitro bar, a "FLOW" banner and a one-time tip.
+- Settings: "Light trails, speed streaks and flow" (on by default) turns all three off.
+- Tests: tail trails at night and gone by day, nitro and drift ribbons, switching off; the flow fills, breaks on a crash, fades when slow, near misses top it up, does nothing when off; the post-process has the new uniforms. Screenshots `32_night_trails` and `33_flow`. Functional tests and perf pass (7.8 ms median).
+- Next: Prajim's review of Phase 4, then the remaining PLAN items.
 ## Phase 4e: Falaknuma, Osmania University, Kondapur and Attapur (branch `phase4e/districts`, 2026-11-22)
 - Four more districts in `data/city/hyderabad.json` (23 in all), placed in the open ground left inside the ORR:
   - Falaknuma [380, 700], heritage, south-east of the Old City: Falaknuma Palace (white Palladian front, two curved wings with domed ends, marble fountain, lawn and trees).

@@ -108,6 +108,19 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
+### Phase 4f: light trails, speed streaks and the flow state
+Get the build from the `phase4f/trails` pull request's Actions run.
+
+Functionality
+- [ ] After dusk, drive above about 25 km/h: short red light trails stream from the taxi's tail lights, and the traffic around you leaves red trails (and faint warm ones from oncoming headlights). By day they are gone.
+- [ ] Handbrake into a drift: two glowing saffron ribbons are painted on the road behind the rear tyres and fade after about a second.
+- [ ] Hold the nitro: blue-white ribbons stream from the exhausts.
+- [ ] Above about 85 km/h, thin streaks of light rush out of the edges of the screen; more with the nitro.
+- [ ] Keep driving fast and clean for a while (or drift and weave past traffic): the slim pink bar under the nitro fills. When full, "FLOW" appears and the city goes dreamy (soft glow on lights, colour fringes and a violet and rose-gold tint), and your trails turn rainbow. Slow right down or crash and it fades.
+- [ ] Pause > Settings > "Light trails, speed streaks and flow: off" removes all three. Turn it on again and they come back.
+
+Performance
+- [ ] Driving at night through traffic, and in flow, holds 30–45 fps on the laptop and 60 on the phone.
 ### Phase 4e: Falaknuma, Osmania University, Kondapur and Attapur
 Get the build from the `phase4e/districts` pull request's Actions run. Open the city map (M) to find the four new areas.
 
