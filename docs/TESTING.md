@@ -108,7 +108,17 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 4a: painted portraits (current build)
+### Phase 4d: reggae groove and human sounds (current build)
+Get the build from the `phase4d/sound` pull request's Actions run. Use headphones once, and the phone speaker once.
+
+- [ ] Drive in the Old City, by the lake, in Banjara Hills and in HITEC City: each tune has a relaxed reggae sway (offbeat chops, a deep bass, a drum on the third beat) under its own local instrument.
+- [ ] The bass is felt but doesn't boom or drown the melody, on both the laptop and the phone speaker.
+- [ ] Police chases, rush mode and processions still sound urgent, not reggae.
+- [ ] Drive close to pedestrians: they gasp or shout "ae!" as they dive clear. Women, men, kids and old people sound different.
+- [ ] Bazaars have crowd murmur and the odd laugh in the background. Winning a race gets a cheer.
+- [ ] Shouts read short and local, and repeat less often than before.
+
+### Phase 4a: painted portraits
 Get the build from the `phase4a/portraits` pull request's Actions run.
 
 - [ ] Start a new game: each speaker in the opening scenes shows a painted portrait (face, hair, clothes) in place of the old round badge, and it changes with the speaker.

@@ -419,10 +419,12 @@ func _react(pd: Dictionary, rel: Vector3, car_vel: Vector3, kmh: float) -> void:
 		pd.vel = away * 6.5 + Vector3(0, 3.6, 0)
 		if rng.randf() < 0.5:
 			Audio.play_at("whoosh", pd.node, -8.0, 1.4)
+		_vocal(pd, "gasp" if rng.randf() < 0.6 else "hey", -6.0)
 	else:
 		# frozen like a deer in the headlights
 		pd.state = "wait"
 		pd.t = 1.2
+		_vocal(pd, "gasp", -8.0)
 
 
 func _check_hit(pd: Dictionary, car_pos: Vector3, car_vel: Vector3, car_x: Transform3D, kmh: float) -> void:
@@ -440,6 +442,7 @@ func _check_hit(pd: Dictionary, car_pos: Vector3, car_vel: Vector3, car_x: Trans
 		pd.cooldown = 2.0
 		_shout(pd)
 		Audio.play_at("knock", fig, -4.0, 1.3)
+		_vocal(pd, "hey", -4.0)
 	else:
 		pd.state = "flung"
 		var v := Vector3(car_vel.x, 0, car_vel.z)
@@ -456,6 +459,25 @@ func _check_hit(pd: Dictionary, car_pos: Vector3, car_vel: Vector3, car_x: Trans
 	if severe:
 		alarm(pd.pos, 24.0, pd)
 	hit.emit({"kmh": kmh, "pos": pd.pos, "type": pd.type, "label": String(pd.def.get("label", "Pedestrian")), "severe": severe})
+
+
+## A non-verbal sound from this person (gasp, "ae!", laugh), pitched for
+## their age and gender so a crowd never sounds like one voice.
+func _vocal(pd: Dictionary, sound: String, volume_db: float) -> void:
+	if not Audio.is_cached(sound) or pd.node == null:
+		return
+	var v: Array = VOICES.get(pd.type, [false, 35])
+	var pitch := 1.0
+	if bool(v[0]):
+		pitch = 1.45
+	if int(v[1]) < 15:
+		pitch = 1.75
+		if sound == "laugh":
+			sound = "kid_laugh"
+			pitch = 1.0
+	elif int(v[1]) > 60:
+		pitch *= 0.88
+	Audio.play_at(sound, pd.node, volume_db, pitch * rng.randf_range(0.94, 1.06))
 
 
 func _shout(pd: Dictionary, voiced := false, lines: Array = []) -> void:

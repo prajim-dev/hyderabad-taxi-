@@ -55,6 +55,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] Car effects: nitro flames, glow and streaked view; tyre burns and smoke on hard turns; smooth, judder-free motion.
 - [x] Sharper, more modern car models in the same painted style, and livelier pedestrian animation.
 - [x] Better lighting, shadows, fog and 3D depth. Particles for dust, splashes, sparks and smoke. Skid marks and camera shake. (Particles, glows and beams now draw over the painted filter.)
+- [x] Prajim, 2026-11-22: a reggae vibe in the background music; more natural, varied sounds for characters and pedestrians; simpler, more authentic language (Phase 4d: a reggae riddim under seven area tunes, formant-voiced gasps, calls, laughs, cheers and crowd murmur, 26 more street lines; story lines simplified in 4b).
 - [x] Richer sound effects. Hyderabadi music for each place: qawwali and dholak in the Old City, Deccani folk at Golconda, lounge in the hills, electronic in HITEC City.
 
 ## Delivery
