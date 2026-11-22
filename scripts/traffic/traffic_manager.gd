@@ -106,6 +106,11 @@ func clear_near(path: PackedVector3Array, radius: float, keep_near: Vector3, kee
 	return gone
 
 
+## The live traffic cars (for effects such as light trails).
+func cars() -> Array[TrafficCar]:
+	return _cars
+
+
 func clear() -> void:
 	for c in _cars:
 		if is_instance_valid(c):

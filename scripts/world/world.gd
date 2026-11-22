@@ -34,6 +34,8 @@ var _hotspot_key := "-"
 var gps: GpsLine
 var skids: SkidMarks
 var nitro_fx: NitroFX
+var trails: LightTrails
+var flow: FlowState
 var ambient: AmbientLife
 var weather: Weather
 var life: StreetLife
@@ -147,6 +149,16 @@ func _ready() -> void:
 	nitro_fx.name = "NitroFX"
 	add_child(nitro_fx)
 	nitro_fx.setup(car, cam)
+	trails = LightTrails.new()
+	trails.name = "LightTrails"
+	add_child(trails)
+	trails.setup(car, traffic, skids, cam)
+	flow = FlowState.new()
+	flow.name = "Flow"
+	add_child(flow)
+	flow.setup(car, rush)
+	flow.changed.connect(hud.set_flow)
+	_apply_dreamy_fx()
 	look = CarLook.new()
 	look.name = "CarLook"
 	add_child(look)
@@ -338,6 +350,8 @@ func _apply_time() -> void:
 	RenderingServer.global_shader_parameter_set("night", night)
 	if look:
 		look.night = night
+	if trails:
+		trails.night = night
 
 
 # ------------------------------------------------------------------ player and services
@@ -382,6 +396,11 @@ func _process(delta: float) -> void:
 		return
 	if get_tree().paused:
 		return
+	# the flow state's dreamlike look, on the camera, the trails and the HUD
+	if flow:
+		cam.dream = flow.k
+		trails.flow = flow.k
+		hud.set_flow_meter(flow.meter, flow.active)
 	# time and the driver's energy
 	GameState.time_of_day += delta * HOURS_PER_SECOND
 	if GameState.time_of_day >= 24.0:
@@ -1244,6 +1263,7 @@ func _menu_settings() -> void:
 		["Road GPS arrows: %s" % ("on" if d.get("gps_line", true) else "off"), func(): _toggle_setting("gps_line")],
 		["Driving tips: %s" % ("on" if d.get("hints", true) else "off"), func(): _toggle_setting("hints")],
 		["Street music while driving: %s" % ("on" if d.get("drive_music", true) else "off"), func(): _toggle_setting("drive_music")],
+		["Light trails, speed streaks and flow: %s" % ("on" if d.get("dreamy_fx", true) else "off"), func(): _toggle_setting("dreamy_fx")],
 		["Show FPS: %s" % ("on" if d.show_fps else "off"), func(): _toggle_setting("show_fps")],
 		["Back", func(): _open_pause()],
 	])
@@ -1265,7 +1285,19 @@ func _step_setting(key: String, step := 0.1, lo := 0.0, hi := 1.0) -> void:
 
 func _toggle_setting(key: String) -> void:
 	Settings.set_value(key, not bool(Settings.data.get(key, true)))
+	_apply_dreamy_fx()
 	_menu_settings()
+
+
+## Light trails, speed streaks and the flow state follow one setting.
+func _apply_dreamy_fx() -> void:
+	var on := bool(Settings.data.get("dreamy_fx", true))
+	if trails:
+		trails.enabled = on
+	if flow:
+		flow.enabled = on
+	if cam:
+		cam.streaks = on
 
 
 func _menu_controls() -> void:
