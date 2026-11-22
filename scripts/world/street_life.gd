@@ -144,7 +144,7 @@ func _spawn(kind: String) -> void:
 	if kind != "cart":
 		var side := 1.0 if rng.randf() < 0.5 else -1.0
 		var pos := a_pt + left * side * maxf(1.0, half - (1.1 if kind == "cow" else 0.6))
-		if city.in_building(pos, 1.2):
+		if not _open_at(pos, 1.2):
 			return
 		match kind:
 			"cow":
@@ -161,7 +161,7 @@ func _spawn(kind: String) -> void:
 		add_child(a.body)
 	else:
 		var pos := a_pt + left * maxf(1.0, half - 1.3)
-		if city.in_building(pos, 1.2):
+		if not _open_at(pos, 1.2):
 			return
 		a.body = _make_cart(rng)
 		a.state = "push"
@@ -189,7 +189,7 @@ func _cow_step(a: Dictionary, delta: float) -> void:
 		"walk":
 			var b: Node3D = a.body
 			var step: Vector3 = a.walk_dir * a.speed * delta
-			if city.in_building(b.global_position + a.walk_dir * 1.5, 0.6):
+			if not _open_at(b.global_position + a.walk_dir * 1.5, 0.6):
 				a.t = 0.0
 			else:
 				b.global_position += step
@@ -262,10 +262,38 @@ func _cart_step(a: Dictionary, delta: float) -> void:
 	move.y = 0
 	if move.length() > 0.01:
 		var dir := move.normalized()
+		if not _open_at(b.global_position + dir * 1.8, 0.4):
+			# a pole, stall or wall ahead: turn back the way we came
+			var f: int = a.from
+			a.from = a.to
+			a.to = f
+			a.erase("half")
+			a.state = "stopped"
+			a.t = 1.5
+			return
 		b.global_position += dir * a.speed * delta
 		var fwd := -b.global_transform.basis.z
 		b.look_at(b.global_position + fwd.lerp(dir, minf(1.0, delta * 2.0)), Vector3.UP)
 	a.dir = d
+
+
+## Room for an animal or cart here: no building, wall, pole or stall
+## (anything static on the world layer other than the ground itself).
+func _open_at(p: Vector3, margin: float) -> bool:
+	if city.in_building(p, margin):
+		return false
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
+	if space == null:
+		return true
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = Vector3(p.x, 0.9, p.z)
+	q.collision_mask = 1
+	q.collide_with_areas = false
+	for hit in space.intersect_point(q, 4):
+		var c = hit.collider
+		if c is StaticBody3D and not String(c.name).begins_with("Ground"):
+			return false
+	return true
 
 
 ## The player honked: nearby cows get off the road at a trot.
@@ -308,7 +336,7 @@ func _dog_step(a: Dictionary, delta: float) -> void:
 				return
 			if to.length() > 4.0:
 				var step := to.normalized() * minf(7.5, to.length()) * delta
-				if not city.in_building(b.global_position + step * 6.0, 0.4):
+				if _open_at(b.global_position + step * 6.0, 0.4):
 					b.global_position += step
 				b.look_at(b.global_position + to.normalized(), Vector3.UP)
 			a.speed = 7.0

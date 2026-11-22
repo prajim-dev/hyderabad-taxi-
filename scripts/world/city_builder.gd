@@ -22,7 +22,7 @@ const STYLE := {
 
 ## Landmark positions as offsets from their district centre (unscaled map units).
 const LANDMARK_OFFSET := {
-	"charminar": [0, 0], "mecca_masjid": [-50, 40], "gulzar_houz": [60, -50], "laad_bazaar": [-70, -10],
+	"charminar": [0, 0], "mecca_masjid": [-47, 65], "gulzar_houz": [20, -102], "laad_bazaar": [-77, -49],
 	"hussain_sagar": [0, 0], "buddha_statue": [0, 0], "birla_mandir": [-120, -60], "necklace_road": [0, 0],
 	"clock_tower": [40, 30], "railway_station": [-30, -60], "paradise_junction": [90, 70],
 	"kbr_park": [0, -90], "checkpost": [0, 0], "durgam_cheruvu": [0, 110], "cable_bridge": [0, 110],
@@ -535,23 +535,30 @@ func _osm_path(id: String) -> String:
 func _build_streets(d: Dictionary) -> Array:
 	var style: Dictionary = STYLE.get(d.style, STYLE.colonial)
 	var width: float = style.street
-	var edges := []
+	var edges := []   # straight pieces that buildings line up along
+	var roads := []   # whole streets, laid as one ribbon each so bends have no gaps
 	if FileAccess.file_exists(_osm_path(d.id)):
+		# real streets from OpenStreetMap (tools/osm_to_city.py), in world metres
 		var osm = JSON.parse_string(FileAccess.get_file_as_string(_osm_path(d.id)))
 		if osm is Dictionary and osm.has("roads"):
 			for road in osm.roads:
 				var pts := PackedVector3Array()
 				for p in road.pts:
 					pts.append(Vector3(float(p[0]), 0, float(p[1])))
+				if pts.size() < 2:
+					continue
 				var w := float(road.get("w", width))
+				roads.append({"pts": pts, "w": w})
 				for i in pts.size() - 1:
 					edges.append({"a": pts[i], "b": pts[i + 1], "w": w, "pts": PackedVector3Array([pts[i], pts[i + 1]])})
 			d["osm"] = osm
 	if edges.is_empty():
 		edges = _lattice(d, style)
+		roads = edges
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for e in edges:
+	var lim := 30 if d.style in ["heritage", "fort"] else 40
+	for e in roads:
 		ribbon(st, e.pts, e.w, 0.04)
 		var own := 1000 + _paths.size()
 		for k in e.pts.size() - 1:
@@ -559,7 +566,6 @@ func _build_streets(d: Dictionary) -> Array:
 		_paths.append({"pts": e.pts, "w": e.w, "style": d.style, "art": own, "d": d.id})
 		var ids := net.add_polyline(e.pts, e.w, d.id)
 		e["ids"] = ids
-		var lim := 30 if d.style in ["heritage", "fort"] else 40
 		for id in ids:
 			net.limits[id] = lim
 	var mi := MeshInstance3D.new()
