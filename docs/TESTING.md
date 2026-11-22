@@ -108,7 +108,17 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 4a: painted portraits (current build)
+### Phase 4b: richer story scenes (current build)
+Get the build from the `phase4b/scenes` pull request's Actions run. Start a new game.
+
+- [ ] In the opening scenes the speaker's face moves: the mouth moves while the line types out, and the eyes blink now and then.
+- [ ] Faces change with the line: Iqbal laughs at "Haarne ka sawaal nakko", Rafiq looks worried, Ayesha smiles at "dheere chalana".
+- [ ] When two people talk, the one who spoke last shows dimmed on the right.
+- [ ] Lines read short and natural: everyday English with Hyderabadi words, never stiff.
+- [ ] New scenes play after: beating Pappu (chai), the third Old City race (Imran's rooftop), Deepa's shuttle mission, and Naidu's ride to the bend.
+- [ ] Skipping (Esc) still works and the game unpauses afterwards.
+
+### Phase 4a: painted portraits
 Get the build from the `phase4a/portraits` pull request's Actions run.
 
 - [ ] Start a new game: each speaker in the opening scenes shows a painted portrait (face, hair, clothes) in place of the old round badge, and it changes with the speaker.

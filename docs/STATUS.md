@@ -2,6 +2,25 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 4b: richer story scenes (branch `phase4b/scenes`, 2026-11-22)
+Prajim asked (2:46 PM IST) for deep characterisation, more of the world, surreal effects and trails. Then (2:48 PM) for reggae-flavoured music, natural sounds and simpler language, and (2:50 PM) for a garage in the menu. Phase 4 is split into 4b (scenes), 4c (garage), 4d (sound), 4e (districts) and 4f (effects).
+- Living portraits: speakers blink, their mouths move while a line types out, and their faces show a mood (smile, laugh, sad, angry, worried, surprised).
+- Moods come from `NAME [mood]:` in `data/story/script.md`, or from a stage direction like `(laughing)`.
+- Two-person staging: the last other speaker listens, dimmed, on the right. Speakers fade in when they change.
+- Nine new character scenes, each tied to a race or mission:
+  - Pappu's chai (r01)
+  - Imran's rooftop (r03)
+  - Deepa after the shuttle ride
+  - Ayesha's night shift (r08)
+  - Nawab at the lake (r12)
+  - Rafiq's burnt photos (r19)
+  - Rani on the ORR (r22)
+  - Naidu at the bend, after his ride. He reveals he wrote the true 2007 report and was made to change it.
+  - Vikram's phone call (r26)
+- The ending now has the rescued family visit the garage.
+- Every line is shorter and simpler: everyday English with real Hyderabadi words. A timeline slip is fixed ("twenty-six years" is now nineteen).
+- Tests: valid moods, at least 60 tagged lines, no spoken line over 32 words, tag parsing, talking while typing, listener staging. Screenshot `04b_story_two_people`.
+
 ## Phase 4a: painted portraits and character profiles (branch `phase4a/portraits`, 2026-11-22)
 - Every story character (20) now has a role, a short bio and a painted "look" in `data/story/story.json`: skin, hair, facial hair, headwear, clothes, age, plus glasses, shades, bindi, scar, chain and a sepia tint for the late Iqbal.
 - `scripts/ui/portrait.gd` (`Portrait`) paints a bust from the look in code: a colour wash card, lit shapes with soft painted form, brows, eyes, age creases, hijab, topi, police cap, kurta, sherwani, suit, uniform and so on, with a faint grain. Nothing to download, any size.
