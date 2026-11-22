@@ -947,6 +947,39 @@ func _menu_logbook() -> void:
 	menu.open("Abba's logbook", text, [["Close", func(): menu.close()]])
 
 
+func _menu_people() -> void:
+	var chars: Dictionary = DataDB.story.get("characters", {})
+	var met := []
+	for id in chars:
+		if Story.has_met(id):
+			met.append(id)
+	var body := "%d of %d people in Sameer's story so far." % [met.size(), chars.size()]
+	if met.is_empty():
+		body += " Take fares and races to meet the city."
+	menu.open("People you've met", body, [["Close", func(): menu.close()]])
+	for id in met:
+		menu.extra.add_child(_person_row(id, chars[id]))
+
+
+func _person_row(id: String, ch: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var pic := Portrait.new()
+	pic.custom_minimum_size = Vector2(120, 120)
+	pic.show_character(id)
+	row.add_child(pic)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	col.add_child(UIKit.label(String(ch.get("name", id)), 22, Color(ch.get("color", "#f2c230"))))
+	col.add_child(UIKit.label(String(ch.get("role", "")), 16, UIKit.SAFFRON))
+	var bio := UIKit.label(String(ch.get("bio", "")), 16, UIKit.PAPER)
+	bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bio.custom_minimum_size.x = 440
+	col.add_child(bio)
+	return row
+
+
 func _on_menu_closed() -> void:
 	if not Settings.touch_ui() and not dialogue.visible:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -1292,6 +1325,7 @@ func _open_pause() -> void:
 		["City map: explore and set a waypoint", _menu_map],
 		["Challenges and GPS", func(): _menu_gps()],
 		["Abba's logbook", func(): _menu_logbook()],
+		["People you've met", func(): _menu_people()],
 		["Save game", func(): _menu_save()],
 		["Settings", func(): _menu_settings()],
 		["Controls", func(): _menu_controls()],

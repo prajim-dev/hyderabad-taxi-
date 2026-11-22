@@ -108,7 +108,16 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Phase 3d: real Old City streets (current build)
+### Phase 4a: painted portraits (current build)
+Get the build from the `phase4a/portraits` pull request's Actions run.
+
+- [ ] Start a new game: each speaker in the opening scenes shows a painted portrait (face, hair, clothes) in place of the old round badge, and it changes with the speaker.
+- [ ] The portraits look like the people: Rafiq is an old man with a white beard and topi, Ayesha wears a hijab, Inspector Naidu wears a police cap and khaki, Iqbal looks like an old photo.
+- [ ] Pause > People you've met: it lists the people you've seen speak, each with portrait, role and a short bio, and scrolls on the phone.
+- [ ] Load an older save: the People page already lists the characters from scenes you'd seen.
+- [ ] Story scenes and the People page open with no stutter on the phone.
+
+### Phase 3d: real Old City streets
 Get the build from the `phase3d/osm-old-city` pull request's Actions run.
 
 - [ ] Drive around Charminar: the streets now follow the real Old City, with lanes running off in every direction instead of a square grid. Laad Bazaar runs west of Charminar towards the Mecca Masjid side, lined with stalls.

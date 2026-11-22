@@ -11,7 +11,7 @@ var _scene := {}
 var _i := 0
 var _bg: ColorRect
 var _place: Label
-var _portrait: Control
+var _portrait: Portrait
 var _name: Label
 var _text: Label
 var _sub: Label
@@ -53,9 +53,8 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 22)
 	box.add_child(row)
-	_portrait = Control.new()
+	_portrait = Portrait.new()
 	_portrait.custom_minimum_size = Vector2(170, 170)
-	_portrait.draw.connect(_draw_portrait)
 	row.add_child(_portrait)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -134,8 +133,8 @@ func _show_line() -> void:
 		var ch := Story.character(who)
 		_name.text = ch.get("name", who)
 		_portrait.visible = true
-		_portrait.set_meta("who", who)
-		_portrait.queue_redraw()
+		_portrait.show_character(who)
+		GameState.set_flag("met:" + who)
 		_text.label_settings.font_color = UIKit.PAPER
 	_full = line.text
 	_typing = 0.0
@@ -181,26 +180,3 @@ func _end() -> void:
 	finished.emit()
 	Story.scene_finished()
 
-
-func _draw_portrait() -> void:
-	# A gouache-style portrait medallion: painted disc, shoulders, head, initials.
-	var who: String = _portrait.get_meta("who", "")
-	var ch := Story.character(who)
-	var c := Color(ch.get("color", "#dedad0"))
-	var s := _portrait.size
-	var centre := s * 0.5
-	_portrait.draw_circle(centre, s.x * 0.48, c.darkened(0.55))
-	_portrait.draw_circle(centre, s.x * 0.44, c.lerp(Color("#f4ecdc"), 0.25))
-	# shoulders and head
-	_portrait.draw_circle(centre + Vector2(0, s.y * 0.42), s.x * 0.33, c.darkened(0.25))
-	_portrait.draw_circle(centre + Vector2(0, -s.y * 0.06), s.x * 0.19, Color("#a87452"))
-	# hair / cap shape varies by name
-	var hseed := hash(who)
-	var hair := Color("#2b2228") if hseed % 3 != 0 else Color("#d8d2c8")
-	_portrait.draw_arc(centre + Vector2(0, -s.y * 0.1), s.x * 0.19, PI, TAU, 16, hair, s.x * 0.08)
-	var font := _portrait.get_theme_default_font()
-	var initials := ""
-	for part in String(ch.get("name", who)).split(" "):
-		if part.length() > 0 and initials.length() < 2 and part[0] != "(":
-			initials += part[0]
-	_portrait.draw_string(font, Vector2(0, s.y - 8), initials, HORIZONTAL_ALIGNMENT_CENTER, s.x, 22, UIKit.INK)

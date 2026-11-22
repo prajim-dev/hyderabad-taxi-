@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 4a: painted portraits and character profiles (branch `phase4a/portraits`, 2026-11-22)
+- Every story character (20) now has a role, a short bio and a painted "look" in `data/story/story.json`: skin, hair, facial hair, headwear, clothes, age, plus glasses, shades, bindi, scar, chain and a sepia tint for the late Iqbal.
+- `scripts/ui/portrait.gd` (`Portrait`) paints a bust from the look in code: a colour wash card, lit shapes with soft painted form, brows, eyes, age creases, hijab, topi, police cap, kurta, sherwani, suit, uniform and so on, with a faint grain. Nothing to download, any size.
+- Story scenes show the painted portrait in place of the old medallion, and the first line a character speaks marks them as met.
+- Pause > "People you've met" lists everyone met so far with portrait, name, role and bio. Older saves count everyone from scenes already seen.
+- Tests: every character has a look, role and bio with known kinds; every speaker in the script has a profile; every portrait paints at two sizes; met and old-save rules; menu rows clear on reopen. Screenshots `24_people`, `25_people_more`.
+- Next in PLAN: richer scenes with more characterisation.
+
 ## Phase 3d: real Old City streets from OpenStreetMap (branch `phase3d/osm-old-city`, 2026-11-22)
 - The Old City's procedural grid is replaced by its real streets around Charminar: 200 streets, about 10.5 km, from OpenStreetMap (© OpenStreetMap contributors, ODbL; credited in the game's Credits and `docs/LICENSES.md`).
 - `tools/osm_to_city.py` converts an OSM API extract to `data/city/osm/old_city.json`: it projects around Charminar, splits at junctions, simplifies, keeps streets inside the district, cuts them back from the roundabouts and the Mecca Masjid, drops streets that duplicate an arterial or would weld to a neighbour through the houses, and keeps only streets that connect to the rest of the city. Laad Bazaar and the other bazaar lanes are in, as narrow streets.
