@@ -132,6 +132,6 @@ func _toggle(key: String) -> void:
 
 
 func _credits() -> void:
-	_menu.open("Credits", "Hyderabad Taxi – From Driver to Legend\nA Q Dynamics game · www.qdynamics.in\n\nMade with Godot Engine (MIT licence).\nMap data © OpenStreetMap contributors (ODbL), where used.\nAll art, models, music and sound in this build are made procedurally by the game itself.\n\nFor the drivers of Hyderabad.", [
+	_menu.open("Credits", "Hyderabad Taxi – From Driver to Legend\nA Q Dynamics game · www.qdynamics.in\n\nMade with Godot Engine (MIT licence).\nOld City streets: map data © OpenStreetMap contributors (ODbL 1.0), openstreetmap.org/copyright.\nAll art, models, music and sound in this build are made procedurally by the game itself.\n\nFor the drivers of Hyderabad.", [
 		["Back", _main_reopen],
 	])

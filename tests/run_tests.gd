@@ -804,6 +804,7 @@ func _ready() -> void:
 	_test_ramzan(city)
 	await _test_no_freezes(city)
 	# sticks: a radial deadzone that still reaches full travel
+	_test_osm_old_city(city)
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
 	check(Vehicle.shape_stick(-1.0) < -0.99, "steering deadzone works both ways")
@@ -1126,3 +1127,24 @@ func _test_no_freezes(city: CityBuilder) -> void:
 	var found := {}
 	ShaderWarmup._collect(city, found)
 	check(found.size() >= 10, "the shader warm-up finds the world's materials (%d kinds)" % found.size())
+
+
+## The Old City is laid from real OpenStreetMap streets (tools/osm_to_city.py).
+func _test_osm_old_city(city: CityBuilder) -> void:
+	print("== old city streets from OpenStreetMap")
+	check(FileAccess.file_exists("res://data/city/osm/old_city.json"), "the Old City street file is in the build")
+	var n := 0
+	for p in city._paths:
+		if p.d == "old_city":
+			n += 1
+	check(n >= 100, "the Old City has its real streets (%d)" % n)
+	var oc: Dictionary = {}
+	for d in city.districts:
+		if d.id == "old_city":
+			oc = d
+	check(oc.has("osm"), "the Old City used the OSM streets, not the grid")
+	var lm: Vector3 = city.landmarks["charminar"]
+	var gh: Vector3 = city.landmarks["gulzar_houz"]
+	check(gh.z < lm.z - 150.0 and absf(gh.x - lm.x) < 80.0, "Gulzar Houz sits north of Charminar, as in the city")
+	var route := city.net.route(lm + Vector3(-300, 0, 150), lm + Vector3(250, 0, -250))
+	check(route.size() > 5, "a route crosses the Old City lanes (%d points)" % route.size())

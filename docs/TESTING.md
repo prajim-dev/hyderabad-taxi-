@@ -108,7 +108,17 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
-### Fix: black roads and freezes (current build)
+### Phase 3d: real Old City streets (current build)
+Get the build from the `phase3d/osm-old-city` pull request's Actions run.
+
+- [ ] Drive around Charminar: the streets now follow the real Old City, with lanes running off in every direction instead of a square grid. Laad Bazaar runs west of Charminar towards the Mecca Masjid side, lined with stalls.
+- [ ] Gulzar Houz (the fountain roundabout) sits on Pathergatti Road north of Charminar; the Mecca Masjid stands south-west of Charminar.
+- [ ] Every lane you can see joins up: no street stops in a wall, and the GPS route through the Old City stays on streets.
+- [ ] No building stands on a street, and no invisible wall stops the taxi in the lanes.
+- [ ] Credits (main menu) credit OpenStreetMap for the Old City streets.
+- [ ] Driving in the Old City holds 30–45 fps on the laptop and 60 on the phone.
+
+### Fix: black roads and freezes
 Get the build from the `fix/black-roads-freezes` pull request's Actions run.
 
 - [ ] Roads are grey asphalt with visible lane markings at morning, dusk and night, on both devices. Shadows are dark but not solid black.

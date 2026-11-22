@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 3d: real Old City streets from OpenStreetMap (branch `phase3d/osm-old-city`, 2026-11-22)
+- The Old City's procedural grid is replaced by its real streets around Charminar: 200 streets, about 10.5 km, from OpenStreetMap (© OpenStreetMap contributors, ODbL; credited in the game's Credits and `docs/LICENSES.md`).
+- `tools/osm_to_city.py` converts an OSM API extract to `data/city/osm/old_city.json`: it projects around Charminar, splits at junctions, simplifies, keeps streets inside the district, cuts them back from the roundabouts and the Mecca Masjid, drops streets that duplicate an arterial or would weld to a neighbour through the houses, and keeps only streets that connect to the rest of the city. Laad Bazaar and the other bazaar lanes are in, as narrow streets.
+- Mecca Masjid, Gulzar Houz and Laad Bazaar now sit at their real places relative to Charminar. Gulzar Houz lands on Pathergatti Road, as in the city.
+- Streets from OSM are laid as one ribbon each, so bends have no gaps; buildings still line each straight piece.
+- To redo it: fetch `https://api.openstreetmap.org/api/0.6/map.json?bbox=78.4700,17.3572,78.4794,17.3660`, then `python3 tools/osm_to_city.py extract.json old_city > data/city/osm/old_city.json`. (The container's network blocks the OSM hosts directly; the extract was fetched through a web reader.)
+
 ## Fix: pitch-black roads and first-time freezes (branch `fix/black-roads-freezes`, 2026-11-21)
 - Black roads: the world post-process (`shaders/painted_world.gdshader`) applied its contrast curve to linear colour on Vulkan (Mobile renderer), which crushed every dark value, so asphalt and shadows went pitch black. OpenGL hands the pass display colour, so the bug never showed in OpenGL screenshots. Grading now converts to display colour first and back after, and the depth read handles both renderers. Asphalt is a shade lighter too.
 - Freezes: a sound effect was synthesised on the main thread the first time it played (4–50 ms, more on a phone), and Vulkan compiled each new material the first time it was drawn. All 42 effects are now made at boot on a worker thread, and a late one plays from the next frame instead of stalling. `scripts/fx/shader_warmup.gd` draws every material kind once behind the loading screen.
