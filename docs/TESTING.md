@@ -108,6 +108,12 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
+### Phase 5b: smooth loading
+Get the build from the `phase5b/smooth-loading` pull request's Actions run.
+- [ ] Start a game and watch the loading screen: the bar keeps moving the whole way, with captions such as "Paving the footpaths", "Calling the traffic" and "Hanging the lights". It never sticks for a second or more.
+- [ ] Time it: loading takes about as long as before, or less, on the laptop and the phone.
+- [ ] The city looks the same as before (kerbs, footpaths and the rocky outskirts are all there).
+
 ### Phase 4f: light trails, speed streaks and the flow state
 Get the build from the `phase4f/trails` pull request's Actions run.
 

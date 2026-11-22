@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 5b: smooth loading (branch `phase5b/smooth-loading`, 2026-11-22)
+- Prajim asked that the place renders fast and the screen never freezes.
+- Measured the loading screen frame by frame. Laying the footpaths blocked a single frame for about 2 s, so the bar froze. The outskirts, the street lattices and the world setup after the city added 300 to 450 ms each.
+- Footpaths now go straight into packed vertex arrays (`CityBuilder.MeshBuf`) in place of a `SurfaceTool`, and the work is spread over frames by time (`STEP_MS`, 40 ms). The outskirts and the street lattices yield the same way. The world setup (traffic, police, street life, lights) is split over four frames with their own captions.
+- Result in the container: the longest frame on the loading screen fell from about 2,000 ms to about 260 ms, and the city builds about 15% faster. The generated city is unchanged: the build order and random numbers are the same.
+- `tests/perf_check.gd` now reports loading time and the longest loading frame, and fails above 700 ms.
+- Next: finer details in the surroundings.
+
 ## Phase 4f: light trails, speed streaks and the flow state (branch `phase4f/trails`, 2026-11-22)
 - `scripts/fx/light_trails.gd` (`LightTrails`): long-exposure light trails in one mesh and one draw call.
   - After dusk: red tail-light trails behind the taxi and the nearest traffic, plus faint warm headlight trails in front of oncoming cars.
