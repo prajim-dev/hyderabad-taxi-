@@ -127,6 +127,18 @@ Functionality
 
 Performance
 - [ ] Driving at night through traffic, and in flow, holds 30–45 fps on the laptop and 60 on the phone.
+### Phase 4e: Falaknuma, Osmania University, Kondapur and Attapur
+Get the build from the `phase4e/districts` pull request's Actions run. Open the city map (M) to find the four new areas.
+
+Functionality
+- [ ] Falaknuma (south-east of Charminar, on the road to LB Nagar): the white palace with its curved wings and fountain stands south of the main road. Chai stop and fuel pump; dinner-guest hotspot 6–11 PM.
+- [ ] Osmania University (east of Tank Bund): the grey granite Arts College with its big arch stands north-east of the junction. Vidyanagar Road runs south to Dilsukhnagar. Exam-morning hotspot 8–11 AM.
+- [ ] Kondapur (west of HITEC City): towers, the Botanical Garden with trees, flower beds and a glasshouse, a café, a fuel pump and Kondapur Car Care (a garage). Lingampally Road and Kondapur Main Road reach the ring road.
+- [ ] Attapur (south of Mehdipatnam, reached from the end of the PVNR Expressway or from the Old City): Mir Alam Tank with its row of stone arches on the far shore; no road runs through the water. Wedding-season hotspot 7–11 PM.
+- [ ] Each new area shows its name and blurb as you drive in, and passengers sometimes ask to go there.
+
+Performance
+- [ ] Driving through the new areas holds 30–45 fps on the laptop and 60 on the phone.
 
 ### Phase 4b: richer story scenes (current build)
 Get the build from the `phase4b/scenes` pull request's Actions run. Start a new game.

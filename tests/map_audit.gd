@@ -203,6 +203,15 @@ func _audit_district(world: Node, city: CityBuilder, car: Vehicle, d: Dictionary
 			flipped += 1
 		elif _solid_at(space, p + Vector3(0, 1.0, 0)):
 			walled += 1
+	if flipped > 0:
+		# a car the taxi just knocked over is set back on its wheels after
+		# 2 s, so only count the ones still on their side after that
+		for i in 200:
+			await get_tree().physics_frame
+		flipped = 0
+		for tc in world.traffic._cars:
+			if is_instance_valid(tc) and _finite(tc.global_position) and tc.global_transform.basis.y.y < 0.4:
+				flipped += 1
 	if flipped + sunk + walled > 0:
 		_bad("traffic: %d flipped, %d sunk or flying, %d inside walls (of %d)" % [flipped, sunk, walled, nt])
 	else:
