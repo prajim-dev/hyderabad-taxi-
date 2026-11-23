@@ -113,6 +113,16 @@ Get the build from the `fix/clear-stop-exits` pull request's Actions run.
 - [ ] Pull into a fuel station, then drive back out onto the road, straight and at an angle in both directions. Nothing stops the taxi: no yellow and black bollards, poles, trees, stalls or cones stand in the way.
 - [ ] Do the same at a few other stops (food stall, garage, home). In Uppal, the stadium tiffin stop now sits on a road clear of the stadium wall.
 - [ ] Kerbs elsewhere still have their lamp posts, bollards and trees.
+### Phase 5c: lived-in street fronts
+Get the build from the `phase5c/facades` pull request's Actions run.
+- [ ] Drive slowly through the Old City and Abids: shop fronts have colourful cloth awnings, walls have AC units, and some houses have balconies with potted plants and signs sticking out from the wall.
+- [ ] Drive under and past them on the footpath: nothing new stops the taxi.
+- [ ] Frame rate in a busy bazaar street is the same as before on the laptop and the phone.
+### Phase 5b: smooth loading
+Get the build from the `phase5b/smooth-loading` pull request's Actions run.
+- [ ] Start a game and watch the loading screen: the bar keeps moving the whole way, with captions such as "Paving the footpaths", "Calling the traffic" and "Hanging the lights". It never sticks for a second or more.
+- [ ] Time it: loading takes about as long as before, or less, on the laptop and the phone.
+- [ ] The city looks the same as before (kerbs, footpaths and the rocky outskirts are all there).
 ### Phase 5a: city stories and regulars
 Get the build from the `phase5a/anecdotes` pull request's Actions run.
 - [ ] On a few rides in different areas, listen to the chat: now and then Sameer or the passenger tells a short story about the area (Charminar's plague, the Golconda clap, the sunken Buddha). The stories fit where you are, and none repeats soon.
@@ -120,11 +130,6 @@ Get the build from the `phase5a/anecdotes` pull request's Actions run.
 - [ ] After a couple of fares, drive around the Old City: Nawab Saab waves with a violet beam and a toast says he's up ahead. Pick him up: his lines come in order and tell a story about Sameer's father. At the drop, a toast says "ride 1 of 3".
 - [ ] He doesn't wave again the same day. On a later day his second ride continues the story. Deepa (HITEC City), Chef Yusuf (Secunderabad) and Inspector Naidu (Banjara Hills) turn up later in the same way.
 - [ ] Save, load, and the regulars carry on where they left off.
-### Phase 5b: smooth loading
-Get the build from the `phase5b/smooth-loading` pull request's Actions run.
-- [ ] Start a game and watch the loading screen: the bar keeps moving the whole way, with captions such as "Paving the footpaths", "Calling the traffic" and "Hanging the lights". It never sticks for a second or more.
-- [ ] Time it: loading takes about as long as before, or less, on the laptop and the phone.
-- [ ] The city looks the same as before (kerbs, footpaths and the rocky outskirts are all there).
 
 ### Phase 4f: light trails, speed streaks and the flow state
 Get the build from the `phase4f/trails` pull request's Actions run.
@@ -152,25 +157,7 @@ Functionality
 Performance
 - [ ] Driving through the new areas holds 30–45 fps on the laptop and 60 on the phone.
 
-### Phase 4b: richer story scenes (current build)
-Get the build from the `phase4b/scenes` pull request's Actions run. Start a new game.
-
-- [ ] In the opening scenes the speaker's face moves: the mouth moves while the line types out, and the eyes blink now and then.
-- [ ] Faces change with the line: Iqbal laughs at "Haarne ka sawaal nakko", Rafiq looks worried, Ayesha smiles at "dheere chalana".
-- [ ] When two people talk, the one who spoke last shows dimmed on the right.
-- [ ] Lines read short and natural: everyday English with Hyderabadi words, never stiff.
-- [ ] New scenes play after: beating Pappu (chai), the third Old City race (Imran's rooftop), Deepa's shuttle mission, and Naidu's ride to the bend.
-- [ ] Skipping (Esc) still works and the game unpauses afterwards.
-### Phase 4c: the garage shop (current build)
-Get the build from the `phase4c/garage` pull request's Actions run.
-
-- [ ] Pause > Garage opens a full screen with the taxi turning on a stand. Drag the car (mouse or finger) to spin it.
-- [ ] Highlight parts: the stat bars show the gain in green. Highlight paints, liveries and add-ons: the car on the stand changes before you buy.
-- [ ] Prices from the pause menu include the ₹500 call-out. At a garage pad there is no call-out, and the Repairs tab works. From the menu, repairs say to drive to a garage.
-- [ ] Locked rows say what they need ("spend ₹X more at the garage" or "win N more races"). After spending ₹10,000 a message says Rafiq trusts you more, and new rows unlock.
-- [ ] Buying applies straight away in the world (paint, extras, handling). Esc or Drive on closes it and the game resumes.
-- [ ] On the phone the lists scroll and every button is easy to tap.
-### Phase 4d: reggae groove and human sounds (current build)
+### Phase 4d: reggae groove and human sounds
 Get the build from the `phase4d/sound` pull request's Actions run. Use headphones once, and the phone speaker once.
 
 - [ ] Drive in the Old City, by the lake, in Banjara Hills and in HITEC City: each tune has a relaxed reggae sway (offbeat chops, a deep bass, a drum on the third beat) under its own local instrument.
@@ -179,6 +166,24 @@ Get the build from the `phase4d/sound` pull request's Actions run. Use headphone
 - [ ] Drive close to pedestrians: they gasp or shout "ae!" as they dive clear. Women, men, kids and old people sound different.
 - [ ] Bazaars have crowd murmur and the odd laugh in the background. Winning a race gets a cheer.
 - [ ] Shouts read short and local, and repeat less often than before.
+### Phase 4c: the garage shop
+Get the build from the `phase4c/garage` pull request's Actions run.
+
+- [ ] Pause > Garage opens a full screen with the taxi turning on a stand. Drag the car (mouse or finger) to spin it.
+- [ ] Highlight parts: the stat bars show the gain in green. Highlight paints, liveries and add-ons: the car on the stand changes before you buy.
+- [ ] Prices from the pause menu include the ₹500 call-out. At a garage pad there is no call-out, and the Repairs tab works. From the menu, repairs say to drive to a garage.
+- [ ] Locked rows say what they need ("spend ₹X more at the garage" or "win N more races"). After spending ₹10,000 a message says Rafiq trusts you more, and new rows unlock.
+- [ ] Buying applies straight away in the world (paint, extras, handling). Esc or Drive on closes it and the game resumes.
+- [ ] On the phone the lists scroll and every button is easy to tap.
+### Phase 4b: richer story scenes
+Get the build from the `phase4b/scenes` pull request's Actions run. Start a new game.
+
+- [ ] In the opening scenes the speaker's face moves: the mouth moves while the line types out, and the eyes blink now and then.
+- [ ] Faces change with the line: Iqbal laughs at "Haarne ka sawaal nakko", Rafiq looks worried, Ayesha smiles at "dheere chalana".
+- [ ] When two people talk, the one who spoke last shows dimmed on the right.
+- [ ] Lines read short and natural: everyday English with Hyderabadi words, never stiff.
+- [ ] New scenes play after: beating Pappu (chai), the third Old City race (Imran's rooftop), Deepa's shuttle mission, and Naidu's ride to the bend.
+- [ ] Skipping (Esc) still works and the game unpauses afterwards.
 
 ### Phase 4a: painted portraits
 Get the build from the `phase4a/portraits` pull request's Actions run.

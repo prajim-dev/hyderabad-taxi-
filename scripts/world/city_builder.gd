@@ -74,6 +74,7 @@ var _art_segs := {}       # spatial hash of arterial segments
 var _paths := []          # [{pts, w, style, art}] roads that get kerbs
 var _road_grid := {}   # every finished road edge, for keeping buildings off them
 var rng := RandomNumberGenerator.new()
+var facade_parts := 0     # windows, shutters, awnings and the like drawn on street fronts
 
 
 ## Builds the whole city. With `stepped` the work is spread over frames, one
@@ -974,6 +975,7 @@ func _build_buildings(d: Dictionary, edges: Array) -> void:
 	mmi.visibility_range_end = draw_distance + d.radius * 1.3
 	add_child(mmi)
 	_build_details(list, style, d)
+	_build_facades(list, style, d)
 	_build_trees(trees, d)
 	_build_stalls(stalls, d)
 
@@ -1035,6 +1037,99 @@ func _build_details(list: Array, style: Dictionary, d: Dictionary) -> void:
 		mmi.material_override = Paint.vertex_colored(0.85)
 		mmi.visibility_range_end = draw_distance * 0.8 + d.radius
 		add_child(mmi)
+
+
+## Windows, shutters, AC units, little balconies and shop awnings on the
+## street side of low buildings, so a street reads as lived-in up close.
+## Visual only, drawn in one batch per district and only near the camera.
+## They use their own random numbers, so the rest of the city is unchanged.
+func _build_facades(list: Array, style: Dictionary, d: Dictionary) -> void:
+	var fr := RandomNumberGenerator.new()
+	fr.seed = hash(String(d.id)) ^ 2007
+	var boxes := []   # [Transform3D, Color]
+	var awnings := ["#e8513a", "#2f8f8a", "#f2c230", "#3e6fc4", "#c9408f", "#4f9d4a"]
+	var old_town: bool = style.stalls or style.shader == 0
+	for item in list:
+		var xf: Transform3D = item[0]
+		var size: Vector3 = item[2]
+		if size.y > 26.0 or size.y < 4.5 or style.shader == 2:
+			continue
+		var basis: Basis = item[3]
+		var bx := basis.x.normalized()
+		var bz := basis.z.normalized()
+		var centre := Vector3(xf.origin.x, 0, xf.origin.z)
+		# the side that looks onto the street: given for street fronts,
+		# otherwise the side facing the nearest road
+		var face := Vector3.ZERO
+		if item.size() > 4:
+			face = item[4]
+		else:
+			var rid := net.nearest(centre, 60.0)
+			if rid < 0:
+				continue
+			var to := net.points[rid] - centre
+			to.y = 0
+			var best := -INF
+			for cand: Vector3 in [bx, -bx, bz, -bz]:
+				if cand.dot(to) > best:
+					best = cand.dot(to)
+					face = cand
+		var along_x := absf(face.dot(bx)) > 0.7
+		var depth := size.x if along_x else size.z
+		var fb := Basis.looking_at(face, Vector3.UP)
+		var side := fb.x
+		var front := centre + face * (depth * 0.5)
+		var wall := Color(item[1])
+		var width := minf(size.z if along_x else size.x, 14.0)
+		var cols := clampi(int(width / 3.2), 1, 4)
+		var floors := clampi(int((size.y - 4.0) / 3.1), 0, 5)
+		var signs := ["#e8513a", "#f2c230", "#2f8f8a", "#c9408f", "#3e6fc4", "#f4f1ea"]
+		for f in floors:
+			var y := 4.6 + f * 3.1
+			# AC units hung on the wall (the windows themselves are painted
+			# by the building shader)
+			for c in cols:
+				if fr.randf() < 0.16:
+					var x := (float(c) - (cols - 1) * 0.5) * (width / cols)
+					boxes.append([Transform3D(fb.scaled_local(Vector3(0.9, 0.55, 0.5)), front + side * x + Vector3(0, y - 1.25, 0) + face * 0.27), Color("#d9d6cf")])
+			if old_town and f == 0 and fr.randf() < 0.3:
+				# a little balcony with a railing along the first floor
+				var bal_w := width * 0.6
+				boxes.append([Transform3D(fb.scaled_local(Vector3(bal_w, 0.15, 0.9)), front + Vector3(0, y - 1.0, 0) + face * 0.45), wall.darkened(0.15)])
+				# a low parapet wall in the house colour, as old Hyderabadi balconies have
+				boxes.append([Transform3D(fb.scaled_local(Vector3(bal_w, 0.8, 0.1)), front + Vector3(0, y - 0.55, 0) + face * 0.86), wall.lightened(0.08)])
+				if fr.randf() < 0.6:
+					# a row of potted plants on it
+					for k in 3:
+						boxes.append([Transform3D(fb.scaled_local(Vector3(0.35, 0.45, 0.35)), front + side * ((k - 1) * bal_w * 0.3) + Vector3(0, y - 0.7, 0) + face * 0.5), Color("#4f8a3e")])
+		# a sign sticking out from the wall, readable from down the street
+		if floors > 0 and (old_town or style.shader == 1) and fr.randf() < 0.3:
+			boxes.append([Transform3D(fb.scaled_local(Vector3(0.12, 2.0, 1.0)), front + side * (width * 0.45) + Vector3(0, 5.2, 0) + face * 0.6), Color(signs[fr.randi() % signs.size()])])
+		# a slanted cloth awning over the shop front
+		if (style.stalls or style.shader == 1 or old_town) and fr.randf() < 0.55:
+			var aw := Basis.looking_at(face, Vector3.UP).rotated(side, -0.35)
+			var awc := Color(awnings[fr.randi() % awnings.size()])
+			boxes.append([Transform3D(aw.scaled_local(Vector3(width * 0.8, 0.06, 1.5)), front + Vector3(0, 2.6, 0) + face * 0.7), awc])
+			# the scalloped front edge you see from the road
+			boxes.append([Transform3D(fb.scaled_local(Vector3(width * 0.8, 0.35, 0.04)), front + Vector3(0, 2.2, 0) + face * 1.42), awc.darkened(0.1)])
+	if boxes.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = Paint.box(Vector3.ONE)
+	mm.instance_count = boxes.size()
+	for i in boxes.size():
+		mm.set_instance_transform(i, boxes[i][0])
+		mm.set_instance_color(i, boxes[i][1])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Facades_" + d.id
+	mmi.multimesh = mm
+	mmi.material_override = Paint.vertex_colored(0.8)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = draw_distance * 0.5 + float(d.radius)   # measured to the district centre
+	add_child(mmi)
+	facade_parts += boxes.size()
 
 
 func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Array, hr: Array, list: Array, trees: Array, stalls: Array) -> void:
