@@ -872,6 +872,7 @@ func _ready() -> void:
 	await _test_no_freezes(city)
 	# sticks: a radial deadzone that still reaches full travel
 	_test_osm_old_city(city)
+	_test_sound_4d()
 	await _test_garage()
 	await _test_portraits()
 	await _test_scenes()
@@ -1320,6 +1321,31 @@ func _test_portraits() -> void:
 	check(menu.extra.get_child_count() == 0, "reopening a menu clears its extra rows")
 	menu.queue_free()
 
+
+
+## Phase 4d: the reggae groove under the street tunes, and people who gasp,
+## call out, laugh and murmur instead of staying silent.
+func _test_sound_4d() -> void:
+	print("== reggae riddim and human sounds")
+	var riddim := 0
+	for k in Synth.STREET:
+		if Synth.STREET[k].get("riddim", false):
+			riddim += 1
+	check(riddim >= 7, "most places' tunes carry the reggae riddim (%d)" % riddim)
+	check(not Synth.STREET.chase.get("riddim", false) and not Synth.STREET.teenmaar.get("riddim", false), "chases and processions keep their own drive")
+	var t0 := Time.get_ticks_msec()
+	var lake := Synth.street_loop("lake")
+	var ms := Time.get_ticks_msec() - t0
+	check(lake.data.size() > 22050 * 2 * 8 and lake.loop_mode == AudioStreamWAV.LOOP_FORWARD, "the lake tune is a long seamless loop")
+	check(ms < 4000, "a riddim tune is made in %d ms (worker thread at boot)" % ms)
+	for n in ["gasp", "hey", "laugh", "kid_laugh", "cheer", "chatter"]:
+		var w: AudioStreamWAV = Synth.make(n)
+		check(w != null and _peak(w) > 0.1 and w.data.size() > 22050 * 2 * 0.2, "%s is a real sound" % n)
+		check(Audio.EFFECTS.has(n), "%s is pre-made at boot" % n)
+	var lines := 0
+	for t in DataDB.people.get("types", {}).values():
+		lines += t.get("shout", []).size()
+	check(lines >= 60, "people have plenty of different things to shout (%d)" % lines)
 
 
 ## The garage shop: opens from anywhere, previews parts on the stats and the

@@ -55,6 +55,20 @@ Prajim asked (2:50 PM IST): make the garage reachable from the menu, with car im
 - Reachable from anywhere: Pause > Garage. Imran brings the toolbox for a ₹500 call-out added to each item. Repairs still need a real garage, as the rules say. Garage pads open the same screen, with no call-out.
 - New add-ons: LED taxi sign (night tips), neon underglow (+10% race winnings, with a real glow under the car), Nizam chrome kit (tips).
 - Tests (`_test_garage`): opens and pauses; every tab has rows; no repairs away from a garage; locks; stat preview; price plus call-out; trust gain and level up; the wins gate; paint purchase; repairs at a garage without a call-out; unpause. Screenshots `26_garage` and `27_garage_paint`.
+## Phase 4d: reggae groove and natural human sounds (branch `phase4d/sound`, 2026-11-22)
+Prajim asked (2:48 PM IST) for a reggae vibe in the background music, more natural and varied sounds for characters and pedestrians, and simpler, more authentic language.
+- **Reggae riddim** (`Synth._riddim`) under seven street tunes: Old City qawwali, lake, Secunderabad band, hills ghazal, HITEC electro, campus and night.
+  - A one-drop beat (kick and rim together on beat 3), a swung hi-hat, short muted skank chords on every offbeat, built from the area's raga, and a round dub bass that leaves the downbeat empty.
+  - The tabla stays, lighter, playing fills between the drops.
+  - Tempos are eased to 68–92 bpm.
+  - Chases, rush mode, highways, processions and the fort's shehnai keep their own drive.
+  - The mix is balanced so the bass carries on phone and laptop speakers. The spectrum is close to the old tunes, without the sub-bass taking over.
+- **Human sounds** from a small formant voice (no recordings): gasp, "ae!", laugh, kid's laugh, crowd cheer and crowd murmur.
+  - People gasp or call out when they dive clear or freeze, and shout when bumped. Pitch follows their gender and age, with a little random spread, so a crowd never sounds like one voice.
+  - Bazaars, the lake, the fort and HITEC City get crowd murmur, and bazaars and the lake get laughter.
+  - A race win gets a cheer.
+- 26 more pedestrian lines (65 in all), in everyday Hyderabadi: "Nakko re baba, my cart!", "Kya bolte, F1 driver?", "Em chestunnav? Look properly!"
+- Tests: at least 7 riddim tunes; chase and teenmaar left alone; a riddim tune made in under 4 s (607 ms here, on the boot worker); every new vocal sound is real and pre-made at boot; 60+ street lines.
 
 ## Phase 4a: painted portraits and character profiles (branch `phase4a/portraits`, 2026-11-22)
 - Every story character (20) now has a role, a short bio and a painted "look" in `data/story/story.json`: skin, hair, facial hair, headwear, clothes, age, plus glasses, shades, bindi, scar, chain and a sepia tint for the late Iqbal.
