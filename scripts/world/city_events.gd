@@ -606,6 +606,7 @@ func _convoy_cars() -> void:
 		b.set_meta("beacons", beacons)
 		_place(b, 0.0, 0.0)
 		b.visible = false
+		b.collision_layer = 0
 		ev.root.add_child(b)
 		ev.cars.append({"body": b, "off": i * 13.0, "spin": 0.0})
 	_attach_music(ev.cars[0].body, "")
@@ -845,6 +846,9 @@ func _drive_convoy(delta: float, pp: Vector3) -> void:
 		var s := float(ev.head) - float(c.off)
 		_place(b, clampf(s, 0.0, float(ev.total)), -0.5)
 		b.visible = s > -2.0 and s < float(ev.total) + 2.0
+		# a convoy car still waiting to set off, or already gone, is parked
+		# out of sight at the route's end: it must not be solid there
+		b.collision_layer = 2 if b.visible else 0
 		if not halted:
 			c.spin = float(c.spin) + float(ev.speed) * delta / 0.36
 			for w in b.get_meta("wheels"):
