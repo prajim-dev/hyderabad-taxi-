@@ -9,6 +9,16 @@ extends Control
 const LIGHT := Vector2(-0.6, -0.8)
 
 var who := ""
+## Expression: "", smile, laugh, sad, angry, worried or surprised.
+var mood := ""
+## While true the mouth moves as if speaking (story scenes).
+var talking := false
+## Blink and talk on their own; off for still portraits such as the People page.
+var animate := false
+var _blink := 0.0       # > 0 while the eyes are shut
+var _next_blink := 2.5
+var _talk_t := 0.0
+var _open := 0.0        # how far the mouth is open, 0..1
 var _rng := RandomNumberGenerator.new()
 var _u := 1.0   # side of the square we paint in, in pixels
 var _o := Vector2.ZERO
@@ -16,12 +26,40 @@ var _o := Vector2.ZERO
 
 func _init() -> void:
 	clip_contents = true
+	# stay square in boxes, so the overflow clip is the painted card's edge
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func show_character(id: String) -> void:
+func show_character(id: String, new_mood := "") -> void:
 	who = id
+	mood = new_mood
 	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if not animate or who == "" or not is_visible_in_tree():
+		return
+	var dirty := false
+	_next_blink -= delta
+	if _next_blink <= 0.0:
+		_blink = 0.13
+		_next_blink = randf_range(2.0, 5.0)
+		dirty = true
+	elif _blink > 0.0:
+		_blink -= delta
+		dirty = dirty or _blink <= 0.0
+	var target := 0.0
+	if talking:
+		_talk_t += delta
+		# syllable-ish flaps: two mixed rates read as speech, not a metronome
+		target = clampf(0.55 + 0.45 * sin(_talk_t * 17.0) * sin(_talk_t * 6.3 + 1.0), 0.0, 1.0)
+	var o := snappedf(target, 0.25)
+	if o != _open:
+		_open = o
+		dirty = true
+	if dirty:
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -63,6 +101,7 @@ func _draw() -> void:
 	var jaw := 0.2 if not female else 0.19
 	_shape(_head(jaw, female), skin, 0.28)
 	_face(look, skin, hair, age, female)
+	_rng.seed = hash(who) + 7   # the face varies by mood and blink; keep the rest steady
 	_facial_hair(String(look.get("face", "")), hair if not String(look.get("face", "")).begins_with("white") else Color("#ece8e0"), skin, age)
 	_hair_front(hair_kind, hair, head_kind)
 	_headwear(head_kind, head_col)
@@ -149,15 +188,30 @@ func _face(look: Dictionary, skin: Color, hair: Color, age: int, female: bool) -
 	if look.get("hair", "") == "bald" and age > 60:
 		brow = Color("#e0dad0")
 	# brows
+	var inner := 0.0   # + lowers the inner ends (a frown), - raises them (worry)
+	var lift := 0.0
+	match mood:
+		"angry": inner = 0.014
+		"sad", "worried": inner = -0.014
+		"surprised": lift = -0.014
+		"laugh": lift = -0.004
 	for s in [-1.0, 1.0]:
-		var a := Vector2(0.5 + s * 0.035, 0.395)
-		var b := Vector2(0.5 + s * 0.105, 0.39 + (0.004 if female else 0.0))
+		var a := Vector2(0.5 + s * 0.035, 0.395 + inner + lift)
+		var b := Vector2(0.5 + s * 0.105, 0.39 + (0.004 if female else 0.0) + lift)
 		_line([a, (a + b) * 0.5 + Vector2(0, -0.012), b], brow, 0.012 if not female else 0.008)
 	# eyes
 	for s in [-1.0, 1.0]:
 		var c := Vector2(0.5 + s * 0.068, 0.425)
-		if not look.get("shades", false):
-			_shape(_ellipse(c, 0.03, 0.013, 0.0, 0.0), Color("#f3ece2"), 0.0)
+		if not look.get("shades", false) and (_blink > 0.0 or mood == "laugh"):
+			# shut (a blink) or creased with laughter
+			var bend := -0.008 if mood == "laugh" else 0.004
+			_line([c + Vector2(-0.03, 0.0), c + Vector2(0, bend), c + Vector2(0.03, 0.0)], skin.darkened(0.55), 0.006)
+		elif not look.get("shades", false):
+			var ry := 0.013
+			match mood:
+				"surprised": ry = 0.017
+				"angry", "smile": ry = 0.010
+			_shape(_ellipse(c, 0.03, ry, 0.0, 0.0), Color("#f3ece2"), 0.0)
 			draw_circle(_p(c + Vector2(s * -0.004, 0.001)), _u * 0.011, Color("#3a2618"))
 			draw_circle(_p(c + Vector2(s * -0.004, 0.001)), _u * 0.005, Color("#120c0a"))
 			draw_circle(_p(c + Vector2(-0.007, -0.004)), _u * 0.003, Color(1, 1, 1, 0.8))
@@ -168,8 +222,25 @@ func _face(look: Dictionary, skin: Color, hair: Color, age: int, female: bool) -
 	draw_circle(_p(Vector2(0.517, 0.503)), _u * 0.006, skin.darkened(0.45))
 	# mouth
 	var lip := skin.darkened(0.3).lerp(Color("#a84a4a"), 0.45 if female else 0.15)
-	_shape(PackedVector2Array([Vector2(0.455, 0.545), Vector2(0.5, 0.538), Vector2(0.545, 0.545), Vector2(0.5, 0.562)]), lip, 0.1)
-	_line([Vector2(0.455, 0.546), Vector2(0.5, 0.551), Vector2(0.545, 0.546)], skin.darkened(0.55), 0.004)
+	var corner := 0.0   # - lifts the corners (smile), + drops them (sad)
+	var open := _open * 0.016
+	match mood:
+		"smile": corner = -0.01
+		"laugh":
+			corner = -0.012
+			open = maxf(open, 0.018)
+		"sad": corner = 0.01
+		"worried": corner = 0.005
+		"surprised": open = maxf(open, 0.014)
+	var l := Vector2(0.455, 0.546 + corner)
+	var r := Vector2(0.545, 0.546 + corner)
+	_shape(PackedVector2Array([l, Vector2(0.5, 0.538), r, Vector2(0.5, 0.562 + open)]), lip, 0.1)
+	if open > 0.002:
+		# the open mouth: dark inside with a hint of teeth
+		_shape(PackedVector2Array([l + Vector2(0.008, 0.0), Vector2(0.5, 0.545), r - Vector2(0.008, 0.0), Vector2(0.5, 0.55 + open)]), Color("#3a1a1a"), 0.0)
+		_line([l + Vector2(0.012, 0.001), Vector2(0.5, 0.548), r - Vector2(0.012, -0.001)], Color("#efe6da"), 0.004)
+	else:
+		_line([l, Vector2(0.5, 0.551 - corner * 0.3), r], skin.darkened(0.55), 0.004)
 	if female:
 		for s in [-1.0, 1.0]:
 			var blush := Color("#e07a7a")

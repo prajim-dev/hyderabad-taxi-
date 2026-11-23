@@ -21,7 +21,7 @@ func _ready() -> void:
 		var s = load(path)
 		check(s != null and s.can_instantiate() if s is GDScript else s != null, path)
 	print("== data")
-	check(DataDB.districts.size() == 19, "19 districts")
+	check(DataDB.districts.size() == 23, "23 districts")
 	check(DataDB.rivals.size() == 30, "30 rivals")
 	check(DataDB.crews.size() == 6, "6 crews")
 	check(DataDB.passengers.get("types", {}).size() >= 19, "19+ passenger types (incl. newcomers)")
@@ -38,7 +38,7 @@ func _ready() -> void:
 	city.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/city/hyderabad.json")), 300.0)
 	print("  city built in %d ms, %d road points" % [Time.get_ticks_msec() - t0, city.net.points.size()])
 	check(city.net.points.size() > 500, "road graph has points")
-	check(city.services.size() == 38, "38 services placed")
+	check(city.services.size() == 47, "47 services placed")
 	var a: Vector3 = city.districts[0].center
 	var b: Vector3 = city.districts[8].center
 	var route := city.net.route(a, b)
@@ -79,6 +79,28 @@ func _ready() -> void:
 	check(fm.hails.size() == 1, "a passenger waves from the kerb")
 	fm._board(fm.hails[0])
 	check(fm.busy() and fm.state.distance > 100.0, "passenger boards with a destination (%.0f m)" % fm.state.get("distance", 0.0))
+	# little true stories about the area: told once, then not again soon
+	var said: Array = []
+	var on_line := func(who: String, text: String): said.append([who, text])
+	fm.passenger_line.connect(on_line)
+	var here_d := city.district_at(car.global_position)
+	var area_lines: Array = DataDB.anecdotes.get(String(here_d.get("id", "")), [])
+	var told := 0
+	for i in area_lines.size() + 2:
+		if fm.tell_anecdote():
+			told += 1
+	check(told == area_lines.size() and area_lines.size() >= 2, "every story about %s is told once, none twice (%d)" % [here_d.get("id", "?"), told])
+	check(not said.is_empty() and said.all(func(l): return String(l[1]).length() > 10 and not String(l[1]).contains("||") and not String(l[1]).begins_with("Sameer:")), "anecdotes are spoken cleanly, with the speaker split off")
+	var seen := {}
+	var repeats := 0
+	for i in 6:
+		var l := fm._fresh(["a", "b", "c", "d", "e", "f", "g", "h"], fm._heard, 12)
+		if seen.has(l):
+			repeats += 1
+		seen[l] = true
+	check(repeats == 0, "ride chat doesn't repeat itself")
+	fm._heard.clear()
+	fm.passenger_line.disconnect(on_line)
 	var cash_before := GameState.cash
 	var fares_before := GameState.fares_completed
 	car.place(fm.state.dest + Vector3(0, 0.6, 0), Vector3.FORWARD)
@@ -86,6 +108,56 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	check(not fm.busy(), "passenger gets out at the destination")
 	check(GameState.cash > cash_before and GameState.fares_completed == fares_before + 1, "fare paid (₹%d)" % (GameState.cash - cash_before))
+	# regulars: someone Sameer gets to know ride by ride
+	var saved_fares := GameState.fares_completed
+	var saved_regs := GameState.regulars.duplicate(true)
+	GameState.fares_completed = 50
+	GameState.regulars = {}
+	var nawab: Dictionary = DataDB.passengers.regulars[0]
+	var home_d := DataDB.district(String(nawab.home))
+	var home_c := Vector3(float(home_d.center[0]) * city.S, 0, float(home_d.center[1]) * city.S)
+	var home_n := city.net.nearest(home_c, 300.0)
+	car.place(city.net.points[home_n] + Vector3(0, 0.6, 0), Vector3.FORWARD)
+	await get_tree().physics_frame
+	check(fm.regular_due(String(nawab.home)).get("id", "") == nawab.id, "a regular is due in their home area")
+	for i in 40:
+		fm._maybe_regular()
+		if fm.hails.any(func(h): return is_instance_valid(h) and h.has_meta("regular")):
+			break
+	var reg_hail: Node3D = null
+	for h in fm.hails:
+		if is_instance_valid(h) and h.has_meta("regular"):
+			reg_hail = h
+	check(reg_hail != null, "the regular waves from the kerb with a violet beam")
+	if reg_hail:
+		said.clear()
+		fm.passenger_line.connect(on_line)
+		fm._board(reg_hail)
+		var arc0: Dictionary = nawab.rides[0]
+		check(fm.state.get("name", "") == nawab.name and fm.state.get("dest_name", "") == DataDB.district(String(arc0.to)).name, "%s boards for the first ride of their story (to %s)" % [nawab.name, arc0.to])
+		fm._say("ride")
+		var first_line := FareManager.split_line(String(arc0.ride[0]))[0]
+		check(said.any(func(l): return l[1] == first_line), "their story is told in order")
+		car.place(fm.state.dest + Vector3(0, 0.6, 0), Vector3.FORWARD)
+		for i in 60:
+			await get_tree().physics_frame
+		fm.passenger_line.disconnect(on_line)
+		check(FareManager.regular_rides(String(nawab.id)) == 1 and fm.regular_due(String(nawab.home)).is_empty(), "the ride is remembered, and they don't wave again the same day")
+		GameState.day += 1
+		check(fm.regular_due(String(nawab.home)).get("id", "") == nawab.id and fm._regular_ride(String(nawab.id)) == nawab.rides[1], "next day the story picks up at ride two")
+		GameState.day -= 1
+	var arcs_ok := true
+	for rg in DataDB.passengers.regulars:
+		var rr: Array = rg.get("rides", [])
+		if rr.size() < 3 or DataDB.district(String(rg.home)).is_empty():
+			arcs_ok = false
+		for rd in rr:
+			if DataDB.district(String(rd.get("to", ""))).is_empty() or Array(rd.get("ride", [])).size() < 2 or String(rd.get("pickup", "")) == "" or String(rd.get("drop", "")) == "":
+				arcs_ok = false
+				print("    %s has a broken ride: %s" % [rg.id, rd])
+	check(arcs_ok, "every regular has three or more rides with real places and lines")
+	GameState.fares_completed = saved_fares
+	GameState.regulars = saved_regs
 	fm.queue_free()
 	car.brake = 0.0
 	print("== ride safety")
@@ -132,6 +204,8 @@ func _ready() -> void:
 	check("breaker" in kinds, "driving over a speed breaker is felt (%s, body rose to %.2f m)" % [str(kinds), max_y])
 	car.throttle = 0.0
 	car.hazards = null
+	var fac := city.get_node_or_null("Facades_old_city") as MultiMeshInstance3D
+	check(city.facade_parts > 500 and fac != null and fac.visibility_range_end > 0.0 and fac.get_child_count() == 0, "street fronts have AC units, balconies, awnings and signs, drawn near the camera only and never solid (%d parts)" % city.facade_parts)
 	print("== solid world")
 	var solids := {"lamp post": city.get_node_or_null("LampPoles"), "building": null, "tree": null, "stall": null}
 	for c in city.get_children():
@@ -512,6 +586,17 @@ func _ready() -> void:
 	var nr := RandomNumberGenerator.new()
 	var nm := FareManager.passenger_name({"name": "Nurse", "names": ["Anjali"], "from": "Kochi"}, nr)
 	check(nm == "Anjali (from Kochi)", "newcomer gets a personal name: " + nm)
+	var anec_ok := true
+	for dd in DataDB.districts:
+		var al: Array = DataDB.anecdotes.get(String(dd.id), [])
+		if al.size() < 2:
+			anec_ok = false
+			print("    %s has %d anecdotes" % [dd.id, al.size()])
+		for an in al:
+			if String(an).length() > 240:
+				anec_ok = false
+				print("    long anecdote: " + String(an))
+	check(anec_ok and DataDB.anecdotes.get("_reactions", []).size() >= 5, "every district has a few short stories to tell, and passengers react")
 	var sp := FareManager.split_line("Is it far?||Ten minutes, madam.")
 	check(sp.size() == 2 and sp[1] == "Ten minutes, madam.", "two-part chat line splits into question and Sameer's answer")
 	check(FareManager.split_line("Just a line").size() == 1, "plain chat line stays whole")
@@ -872,7 +957,10 @@ func _ready() -> void:
 	await _test_no_freezes(city)
 	# sticks: a radial deadzone that still reaches full travel
 	_test_osm_old_city(city)
+	await _test_garage()
+	_test_sound_4d()
 	await _test_portraits()
+	await _test_scenes()
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
 	check(Vehicle.shape_stick(-1.0) < -0.99, "steering deadzone works both ways")
@@ -1318,3 +1406,145 @@ func _test_portraits() -> void:
 	check(menu.extra.get_child_count() == 0, "reopening a menu clears its extra rows")
 	menu.queue_free()
 
+
+## The garage shop: opens from anywhere, previews parts on the stats and the
+## car, locks items behind Rafiq's trust (cash spent here) and race wins, and
+## buying builds that trust.
+func _test_garage() -> void:
+	print("== garage shop and trust unlocks")
+	var saved := GameState.to_dict()
+	GameState.cash = 500000
+	GameState.garage_spent = 0
+	GameState.rivals_beaten = []
+	GameState.installed_parts = {}
+	GameState.cosmetics = {}
+	GameState.condition = 60.0
+	var rebuilt := [0]
+	var g := GarageScreen.new()
+	add_child(g)
+	g.rebuild = func(): rebuilt[0] += 1
+	g.open(false)
+	check(g.visible and get_tree().paused, "the garage opens from the menu and pauses the game")
+	for t in GarageScreen.TABS:
+		g.show_tab(t[0])
+		check(not g.rows(t[0]).is_empty(), "the %s tab has rows" % t[0])
+	# repairs need a real garage
+	g.show_tab("service")
+	var rep: Dictionary = g.rows("service")[0]
+	check(rep.state == "locked" and not g.buy(rep) and GameState.condition == 60.0, "no repairs away from a garage")
+	# a level-0 part: preview shows a gain, buying it costs price + call-out and builds trust
+	g.show_tab("performance")
+	var intake := {}
+	var turbo := {}
+	for r in g.rows("performance"):
+		if r.item.id == "engine_intake":
+			intake = r
+		if r.item.id == "engine_turbo":
+			turbo = r
+	check(intake.state == "buy" and turbo.state == "locked", "starter parts are open, the turbo is locked")
+	var before := float(g._stats_with({}).engine_force)
+	check(float(g._stats_with(intake).engine_force) > before, "the stat preview shows the part's gain")
+	var cash0 := GameState.cash
+	check(g.buy(intake), "buying a part works")
+	check(cash0 - GameState.cash == 18000 + GarageScreen.CALL_OUT and GameState.garage_spent == 18000 + GarageScreen.CALL_OUT, "the part costs its price plus the call-out, and it counts as trust")
+	check(GameState.parts_for(GameState.current_vehicle).get("engine") == "engine_intake" and rebuilt[0] == 1, "the part is fitted and the car rebuilt")
+	check(GameState.garage_level() == 1, "spending ₹18,500 makes Sameer a regular (level 1)")
+	# trust and wins unlock the top tier
+	GameState.garage_spent = 70000
+	check(GameState.lock_reason(turbo.item).begins_with("Win"), "the turbo also needs race wins")
+	GameState.rivals_beaten = ["r01", "r02", "r03", "r04", "r05", "r06"]
+	check(GameState.lock_reason(turbo.item) == "", "trust plus six wins unlock the turbo")
+	# paint and add-on previews change the model; buying a paint changes the car
+	g.show_tab("paint")
+	var pnt: Dictionary = g.rows("paint")[1]
+	g._select(pnt)
+	check(g._model != null, "the car stands on the turntable")
+	check(g.buy(pnt) and GameState.paint_for(GameState.current_vehicle) == pnt.item.id, "a new paint is applied")
+	# at a garage: no call-out, repairs allowed
+	g.close_screen()
+	g.open(true, "Test Motors")
+	check(g.tab == "service", "a battered car opens on the repairs tab at a garage")
+	var rc := g.repair_cost()
+	cash0 = GameState.cash
+	check(g.buy(g.rows("service")[0]) and GameState.condition == 100.0 and cash0 - GameState.cash == rc, "repairs work at a garage, with no call-out")
+	g.close_screen()
+	check(not get_tree().paused, "closing the garage unpauses")
+	g.queue_free()
+	GameState.from_dict(saved)
+
+
+## Scenes carry faces: [mood] tags parse, every mood is one the painter
+## knows, portraits blink and talk, and the listener shows the last speaker.
+func _test_scenes() -> void:
+	print("== story scenes: moods, talking portraits, two-person staging")
+	const MOODS := ["", "smile", "laugh", "sad", "angry", "worried", "surprised"]
+	var bad := []
+	var tagged := 0
+	var long := []
+	for sid in Story.scenes:
+		for line in Story.scenes[sid].lines:
+			if line.who == "":
+				continue
+			var m: String = line.get("mood", "")
+			if m != "":
+				tagged += 1
+			if not MOODS.has(m):
+				bad.append("%s/%s %s" % [sid, line.who, m])
+			if String(line.text).split(" ").size() > 32:
+				long.append("%s/%s" % [sid, line.who])
+	check(bad.is_empty(), "every mood in the script is one the portraits can show %s" % [bad])
+	check(tagged >= 60, "most lines carry a face (%d tagged)" % tagged)
+	check(long.is_empty(), "spoken lines stay short and simple %s" % [long])
+	check(Story.scenes.size() >= 34, "the new character scenes are in (%d scenes)" % Story.scenes.size())
+	var sc: Dictionary = Story.scenes.get("naidu_bend", {})
+	check(not sc.is_empty() and sc.lines.size() >= 8, "Naidu's scene at the bend is there")
+	check(Story.guess_mood("(laughing through tears) Faster") == "laugh", "a stage direction sets the face")
+	# parse a tagged line
+	var path := "user://_mood_test.md"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("## scene t\nbg: day\nSAMEER [smile]: Hello.\nRAFIQ: (quietly) Hm.\n")
+	f.close()
+	var parsed := Story.parse_script(path)
+	check(parsed.t.lines[0].who == "SAMEER" and parsed.t.lines[0].mood == "smile" and parsed.t.lines[1].mood == "sad", "NAME [mood]: lines parse")
+	DirAccess.remove_absolute(path)
+	# the dialogue screen: speaker talks while typing, the last speaker listens
+	var dlg := DialogueUI.new()
+	add_child(dlg)
+	dlg.play({"bg": "night", "place": "test", "music": "", "lines": [
+		{"who": "SAMEER", "text": "One two three four five six seven.", "sub": "", "mood": "smile"},
+		{"who": "AYESHA", "text": "Hi.", "sub": "", "mood": "sad"}]})
+	check(dlg._portrait.talking and dlg._portrait.mood == "smile", "the speaker talks while the line types out")
+	dlg._advance()
+	dlg._advance()
+	check(dlg._portrait.who == "AYESHA" and dlg._listener.visible and dlg._listener.who == "SAMEER", "the last speaker listens on the right")
+	for i in 30:
+		await get_tree().process_frame
+	check(not dlg._portrait.talking, "the mouth stops when the line is done")
+	dlg._end()
+	dlg.queue_free()
+	await get_tree().process_frame
+
+
+## Phase 4d: the reggae groove under the street tunes, and people who gasp,
+## call out, laugh and murmur instead of staying silent.
+func _test_sound_4d() -> void:
+	print("== reggae riddim and human sounds")
+	var riddim := 0
+	for k in Synth.STREET:
+		if Synth.STREET[k].get("riddim", false):
+			riddim += 1
+	check(riddim >= 7, "most places' tunes carry the reggae riddim (%d)" % riddim)
+	check(not Synth.STREET.chase.get("riddim", false) and not Synth.STREET.teenmaar.get("riddim", false), "chases and processions keep their own drive")
+	var t0 := Time.get_ticks_msec()
+	var lake := Synth.street_loop("lake")
+	var ms := Time.get_ticks_msec() - t0
+	check(lake.data.size() > 22050 * 2 * 8 and lake.loop_mode == AudioStreamWAV.LOOP_FORWARD, "the lake tune is a long seamless loop")
+	check(ms < 4000, "a riddim tune is made in %d ms (worker thread at boot)" % ms)
+	for n in ["gasp", "hey", "laugh", "kid_laugh", "cheer", "chatter"]:
+		var w: AudioStreamWAV = Synth.make(n)
+		check(w != null and _peak(w) > 0.1 and w.data.size() > 22050 * 2 * 0.2, "%s is a real sound" % n)
+		check(Audio.EFFECTS.has(n), "%s is pre-made at boot" % n)
+	var lines := 0
+	for t in DataDB.people.get("types", {}).values():
+		lines += t.get("shout", []).size()
+	check(lines >= 60, "people have plenty of different things to shout (%d)" % lines)

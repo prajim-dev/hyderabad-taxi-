@@ -36,7 +36,9 @@
    "shout": [
     "Arre! I'm late enough already!",
     "Watch it, I have a client call!",
-    "Bro, that's a zebra crossing! Hello?"
+    "Bro, that's a zebra crossing! Hello?",
+    "Boss, signal is green for people also!",
+    "Arre yaar, my shirt is ironed!"
    ]
   },
   "student": {
@@ -70,7 +72,9 @@
    "shout": [
     "Bro, chill!",
     "Exams are scary, you're scarier!",
-    "Arey, even app cabs don't drive this crazy!"
+    "Arey, even app cabs don't drive this crazy!",
+    "Bhai, slow! Attendance is short already!",
+    "Kya bolte, F1 driver?"
    ]
   },
   "vendor": {
@@ -101,7 +105,9 @@
    "shout": [
     "My mangoes! Arre, my mangoes!",
     "What, you can't see? Open your eyes, boss!",
-    "Slowly! Tomatoes are forty rupees a kilo!"
+    "Slowly! Tomatoes are forty rupees a kilo!",
+    "Nakko re baba, my cart!",
+    "Kya miyan, road tumhara hai kya?"
    ]
   },
   "burqa_shopper": {
@@ -129,7 +135,9 @@
    "shout": [
     "Ya Allah! Watch where you're going!",
     "Laad Bazaar is that way, not under your wheels!",
-    "Tauba tauba, these taxi drivers!"
+    "Tauba tauba, these taxi drivers!",
+    "Arre, aahista! Kids are with me!",
+    "Hau, very nice, hit everyone only!"
    ]
   },
   "labourer": {
@@ -161,7 +169,9 @@
    "shout": [
     "Oye! Arre baap re!",
     "Careful, bhai! Not a racetrack!",
-    "I carry cement all day, don't flatten me now!"
+    "I carry cement all day, don't flatten me now!",
+    "Bhai, kaam pe jaana hai, hospital nahi!",
+    "Arre, dekh ke!"
    ]
   },
   "elderly": {
@@ -191,7 +201,9 @@
    "shout": [
     "In my day, Ambassadors stopped for people!",
     "Beta, slowly!",
-    "Haaye, my knees!"
+    "Haaye, my knees!",
+    "Beta, I'm too old to run!",
+    "Allah reham kare, these drivers!"
    ]
   },
   "kid": {
@@ -224,7 +236,9 @@
    "shout": [
     "Taxi uncle is crazy!",
     "Ammi! Ammi!",
-    "Hehe, missed me!"
+    "Hehe, missed me!",
+    "Again! Do it again!",
+    "Ammi, the taxi is chasing me!"
    ]
   },
   "sari_woman": {
@@ -263,7 +277,9 @@
    "shout": [
     "Aiyo! What are you doing, anna?",
     "I'm calling your owner!",
-    "Look where you drive!"
+    "Look where you drive!",
+    "Ayyo, slowly anna!",
+    "Em chestunnav? Look properly!"
    ]
   },
   "tourist": {
@@ -296,7 +312,9 @@
    "shout": [
     "Whoa! Is this normal here?!",
     "Incredible India, incredible driving!",
-    "I just wanted a photo of the Charminar!"
+    "I just wanted a photo of the Charminar!",
+    "Is that a taxi or a rollercoaster?",
+    "Wow. Just wow."
    ]
   },
   "salwar_woman": {
@@ -340,7 +358,9 @@
    "shout": [
     "Arre, careful! There are people here!",
     "Bhaiya, slowly please!",
-    "My dupatta nearly went under your wheel!"
+    "My dupatta nearly went under your wheel!",
+    "Bhaiya, have some patience!",
+    "Uff, these taxi wale!"
    ]
   },
   "sherwani_elder": {
@@ -372,7 +392,9 @@
    "shout": [
     "Miyan, aahista! Slowly!",
     "Drive with some manners, young man!",
-    "In my day taxis honked first!"
+    "In my day taxis honked first!",
+    "Tehzeeb bhi koi cheez hai, miyan!",
+    "Slowly, slowly. Hyderabad is not running away."
    ]
   },
   "chai_boy": {
@@ -404,7 +426,9 @@
    "shout": [
     "Bhai, my whole tray of chai almost went flying!",
     "Careful! Ten cutting chais here!",
-    "Anna, I'll charge you for the glass!"
+    "Anna, I'll charge you for the glass!",
+    "Anna, one chai less today because of you!",
+    "Bhai, careful! Hot chai!"
    ]
   },
   "techie": {
@@ -445,7 +469,9 @@
    "shout": [
     "Dude, I'm on a stand-up call!",
     "Bro, raise a ticket for that driving!",
-    "Not cool, man. Not cool."
+    "Not cool, man. Not cool.",
+    "Bro, that was a P1 incident!",
+    "Dude, I almost became a bug report!"
    ]
   }
  }
