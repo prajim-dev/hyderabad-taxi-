@@ -168,13 +168,20 @@ func _physics_process(delta: float) -> void:
 	# in its lane, so crashes stay forgiving and the streets never jam
 	if global_transform.basis.y.y < 0.5:
 		_tipped += delta
-		if _tipped > 2.0 and _to >= 0:
+		if _tipped > 2.0:
 			_tipped = 0.0
-			var a := net.points[_from]
-			var seg := net.points[_to] - a
-			var f := clampf((global_position - a).dot(seg) / maxf(seg.length_squared(), 0.01), 0.0, 1.0)
-			var dd := _dir()
-			_upright_to = a + seg * f + Vector3(dd.z, 0, -dd.x) * lane_offset + Vector3(0, 0.6, 0)
+			if _to >= 0:
+				var a := net.points[_from]
+				var seg := net.points[_to] - a
+				var f := clampf((global_position - a).dot(seg) / maxf(seg.length_squared(), 0.01), 0.0, 1.0)
+				var dd := _dir()
+				_upright_to = a + seg * f + Vector3(dd.z, 0, -dd.x) * lane_offset + Vector3(0, 0.6, 0)
+			else:
+				# at a dead end there is no lane to put it back in: right it where it lies
+				var p := global_position
+				_upright_to = Vector3(p.x, maxf(p.y, 0.0) + 0.6, p.z)
+			# a resting body skips _integrate_forces, so wake it for the reset
+			sleeping = false
 	else:
 		_tipped = 0.0
 	if _stun > 0.0:

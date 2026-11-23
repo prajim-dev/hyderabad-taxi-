@@ -31,6 +31,7 @@ const LANDMARK_OFFSET := {
 	"ameerpet_metro": [40, 30], "kphb_metro": [-40, 30], "begumpet_airport": [0, -70], "abids_gpo": [-50, -40],
 	"koti_residency": [60, 50], "dsnr_bus_station": [50, -50], "rgia_terminal": [0, 90],
 	"uppal_stadium": [-60, 70], "lbnagar_metro": [60, -20], "rythu_bazaar": [-60, -50],
+	"falaknuma_palace": [0, 70], "osmania_arts": [40, -70], "botanical_garden": [20, 100], "mir_alam_tank": [-70, 70],
 }
 ## Footpaths and kerbs per district style: [paving, kerb paint, striped kerb, footpath width].
 ## Old City kerbs wear the black-and-yellow bands, cantonment ones black-and-white.
@@ -63,6 +64,7 @@ var prop_spots := []      # [kind, Basis, Vector3] knockable roadside clutter (S
 
 var _blockers := {}       # spatial hash for "can a building go here?"
 const BCELL := 64.0
+const STEP_MS := 40      # a stepped build yields a frame after about this much work
 var _road_mat: ShaderMaterial
 var _street_mat: ShaderMaterial
 var _building_mat: ShaderMaterial
@@ -117,9 +119,17 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	if stepped:
 		await get_tree().process_frame
 	var lattices := {}
+	var ts := Time.get_ticks_msec()
 	for d in districts:
 		lattices[d.id] = _build_streets(d)
+		if stepped and Time.get_ticks_msec() - ts > STEP_MS:
+			await get_tree().process_frame
+			ts = Time.get_ticks_msec()
+	if stepped:
+		await get_tree().process_frame
 	net.weld(14.0)
+	if stepped:
+		await get_tree().process_frame
 	_connect_arterials_to_streets()
 	progress.emit("Opening the shops and services", 0.45)
 	if stepped:
@@ -128,7 +138,7 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	progress.emit("Paving the footpaths", 0.5)
 	if stepped:
 		await get_tree().process_frame
-	_build_footpaths()
+	await _build_footpaths(stepped)
 	progress.emit("Raising the buildings", 0.55)
 	if stepped:
 		await get_tree().process_frame
@@ -145,7 +155,9 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	_build_landmarks()
 	_build_lakes()
 	_build_lamps()
-	_build_outskirts()
+	if stepped:
+		await get_tree().process_frame
+	await _build_outskirts(stepped)
 	progress.emit("Digging the potholes", 0.95)
 	if stepped:
 		await get_tree().process_frame
@@ -153,6 +165,8 @@ func build(city_data: Dictionary, quality_draw_distance := 300.0, stepped := fal
 	hazards.name = "RoadHazards"
 	add_child(hazards)
 	hazards.build(self)
+	if stepped:
+		await get_tree().process_frame
 	_tidy_prop_spots()
 	progress.emit("Ready", 1.0)
 
@@ -691,15 +705,18 @@ func _kerb_gap(q: Vector3, owner: int, margin: float) -> bool:
 ## ground-level arterial, opening wherever another road or a driveway joins.
 ## They make the drivable road stand out from the land around it. Visual only:
 ## a taxi can still hop the kerb, as taxis do.
-func _build_footpaths() -> void:
-	var groups := {}   # district id -> SurfaceTool
+func _build_footpaths(stepped := false) -> void:
+	var groups := {}   # district id -> MeshBuf
+	var t0 := Time.get_ticks_msec()
 	for path in _paths:
 		var did: String = path.d
 		if not groups.has(did):
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			groups[did] = st
+			groups[did] = MeshBuf.new()
 		_footpath(groups[did], path)
+		# spread the work so the loading screen never freezes
+		if stepped and Time.get_ticks_msec() - t0 > STEP_MS:
+			await get_tree().process_frame
+			t0 = Time.get_ticks_msec()
 	for did in groups:
 		var mi := MeshInstance3D.new()
 		mi.name = "Footpaths_" + (did if did != "" else "arterials")
@@ -712,7 +729,29 @@ func _build_footpaths() -> void:
 		add_child(mi)
 
 
-func _footpath(st: SurfaceTool, path: Dictionary) -> void:
+## Triangles gathered straight into packed arrays: several times faster than
+## a SurfaceTool for the hundreds of thousands of footpath vertices.
+class MeshBuf:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var u := PackedVector2Array()
+
+	func commit() -> ArrayMesh:
+		var am := ArrayMesh.new()
+		if v.is_empty():
+			return am
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = n
+		arr[Mesh.ARRAY_COLOR] = c
+		arr[Mesh.ARRAY_TEX_UV] = u
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		return am
+
+
+func _footpath(st: MeshBuf, path: Dictionary) -> void:
 	var fp: Array = FOOTPATH.get(path.style, FOOTPATH.colonial)
 	var pts := RoadNet.resample(path.pts, 3.0)
 	var n := pts.size()
@@ -754,24 +793,25 @@ func _footpath(st: SurfaceTool, path: Dictionary) -> void:
 
 ## One strip along a run of samples, from lateral offset o0 at height y0 to
 ## o1 at y1. face = 0 for a flat top, otherwise the side the face looks to.
-static func _strip(st: SurfaceTool, pts: PackedVector3Array, lefts: Array, along: Array, run: Array, side: float, o0: float, o1: float, y0: float, y1: float, col: Color, face: float) -> void:
+static func _strip(st: MeshBuf, pts: PackedVector3Array, lefts: Array, along: Array, run: Array, side: float, o0: float, o1: float, y0: float, y1: float, col: Color, face: float) -> void:
+	var dy0 := Vector3(0, y0, 0)
+	var dy1 := Vector3(0, y1, 0)
 	for k in run.size() - 1:
 		var i0: int = run[k]
 		var i1: int = run[k + 1]
 		var l0: Vector3 = lefts[i0] * side
 		var l1: Vector3 = lefts[i1] * side
-		var a0 := pts[i0] + l0 * o0 + Vector3(0, y0, 0)
-		var b0 := pts[i0] + l0 * o1 + Vector3(0, y1, 0)
-		var a1 := pts[i1] + l1 * o0 + Vector3(0, y0, 0)
-		var b1 := pts[i1] + l1 * o1 + Vector3(0, y1, 0)
+		var a0 := pts[i0] + l0 * o0 + dy0
+		var b0 := pts[i0] + l0 * o1 + dy1
+		var a1 := pts[i1] + l1 * o0 + dy0
+		var b1 := pts[i1] + l1 * o1 + dy1
 		var nrm := Vector3.UP if face == 0.0 else (l0 * face / side).normalized()
-		st.set_normal(nrm)
-		st.set_color(col)
 		var v0: float = along[i0]
 		var v1: float = along[i1]
-		for v in [[a0, v0], [b0, v0], [b1, v1], [a0, v0], [b1, v1], [a1, v1]]:
-			st.set_uv(Vector2(0, v[1]))
-			st.add_vertex(v[0])
+		st.v.append_array(PackedVector3Array([a0, b0, b1, a0, b1, a1]))
+		st.n.append_array(PackedVector3Array([nrm, nrm, nrm, nrm, nrm, nrm]))
+		st.c.append_array(PackedColorArray([col, col, col, col, col, col]))
+		st.u.append_array(PackedVector2Array([Vector2(0, v0), Vector2(0, v0), Vector2(0, v1), Vector2(0, v0), Vector2(0, v1), Vector2(0, v1)]))
 
 
 # ------------------------------------------------------------------ services
@@ -1275,7 +1315,7 @@ static func _make_unit_sphere() -> PackedVector3Array:
 	return out
 
 
-func _build_outskirts() -> void:
+func _build_outskirts(stepped := false) -> void:
 	var rocks := []    # [Transform3D, Color]
 	var walls := []    # Transform3D of each drawn stretch of the edge wall
 	var body := StaticBody3D.new()
@@ -1291,8 +1331,12 @@ func _build_outskirts() -> void:
 	var hi := Vector2(1800, 1900)
 	var placed := 0
 	var tries := 0
+	var t0 := Time.get_ticks_msec()
 	while placed < 1400 and tries < 12000:
 		tries += 1
+		if stepped and Time.get_ticks_msec() - t0 > STEP_MS:
+			await get_tree().process_frame
+			t0 = Time.get_ticks_msec()
 		var p := Vector3(rng.randf_range(lo.x, hi.x), 0, rng.randf_range(lo.y, hi.y))
 		var inside_district := false
 		for d in districts:

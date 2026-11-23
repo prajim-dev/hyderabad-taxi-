@@ -9,6 +9,7 @@ extends Node
 const AVG_BUDGET_MS := 8.0       # game logic; leaves half of a 16.6 ms (60 fps) frame for rendering
 const HITCH_MS := 50.0           # a frame this long is a visible stutter
 const SECONDS := 20.0
+const LOAD_FRAME_MS := 700.0     # the loading bar keeps moving: no single loading step freezes it longer
 
 
 func _ready() -> void:
@@ -23,9 +24,15 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	var world: Node = load("res://scenes/city/world.tscn").instantiate()
 	add_child(world)
+	var load_worst := 0.0
+	var lt := Time.get_ticks_usec()
 	while not world.get("ready_to_play"):
 		await get_tree().process_frame
+		var lnow := Time.get_ticks_usec()
+		load_worst = maxf(load_worst, (lnow - lt) / 1000.0)
+		lt = lnow
 	var load_ms := Time.get_ticks_msec() - t0
+	print("  loading: %d ms, longest frame on the loading screen %.0f ms (budget %.0f ms)" % [load_ms, load_worst, LOAD_FRAME_MS])
 	while Story.is_busy():
 		world.dialogue._end()
 		await get_tree().process_frame
@@ -78,6 +85,6 @@ func _ready() -> void:
 	print("  frame time: p99 %.2f ms, worst %.2f ms" % [p99, samples[-1]])
 	print("  hitches over %.0f ms: %d" % [HITCH_MS, hitches])
 	print("  nodes %d, memory %.0f MB" % [int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
-	var ok := cpu_avg < AVG_BUDGET_MS and hitches == 0 and load_ms < 15000
+	var ok := cpu_avg < AVG_BUDGET_MS and hitches == 0 and load_ms < 15000 and load_worst < LOAD_FRAME_MS
 	print("\n%s" % ("PASS: within budget" if ok else "FAIL: over budget"))
 	get_tree().quit(0 if ok else 1)

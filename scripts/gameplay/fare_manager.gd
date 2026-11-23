@@ -28,6 +28,9 @@ var _road := {}
 var _road_t := 0.0
 var _complain_t := 0.0
 var _dish_cache := {}
+var _told: Array[String] = []    # anecdotes told lately, so a story isn't retold soon
+var _heard: Array[String] = []   # ride lines said lately, so chat doesn't repeat
+const ANECDOTE_CHANCE := 0.35
 
 
 func setup(c: CityBuilder, player: Vehicle) -> void:
@@ -119,9 +122,10 @@ func _refresh_hails() -> void:
 		var id := city.net.nearest(c + Vector3(30, 0, 30), 300.0)
 		if id >= 0:
 			_make_hail(id, {"mission": m.id, "type": "elderly", "name": _escort_name(m.id), "to": m.to, "time": float(m.get("time", 240))})
+	_maybe_regular()
 	var normal := 0
 	for h in hails:
-		if h.get_meta("mission", "") == "":
+		if h.get_meta("mission", "") == "" and not h.has_meta("regular"):
 			normal += 1
 	# hotspots (rush hour at HITEC City, dinner in Banjara Hills) have more people waving
 	var here := city.district_at(car.global_position)
@@ -135,6 +139,49 @@ func _refresh_hails() -> void:
 		return
 	var district := city.district_at(city.net.points[nid])
 	_make_hail(nid, {"type": _pick_type(district.get("id", ""))})
+
+
+## The regular due next here, or {}: someone Sameer is getting to know ride
+## by ride, who waves from their home area once a day at most.
+func regular_due(district_id: String) -> Dictionary:
+	for r in DataDB.passengers.get("regulars", []):
+		if String(r.get("home", "")) != district_id:
+			continue
+		var done := regular_rides(String(r.id))
+		if done >= Array(r.get("rides", [])).size():
+			continue
+		if GameState.fares_completed < int(r.get("after_fares", 0)):
+			continue
+		var met = GameState.regulars.get(String(r.id), {})
+		if met is Dictionary and int(met.get("day", -1)) == GameState.day:
+			continue
+		return r
+	return {}
+
+
+## How many of a regular's rides are done.
+static func regular_rides(id: String) -> int:
+	var met = GameState.regulars.get(id, {})
+	return int(met.get("rides", 0)) if met is Dictionary else 0
+
+
+func _maybe_regular() -> void:
+	for h in hails:
+		if is_instance_valid(h) and h.has_meta("regular"):
+			return
+	var here := city.district_at(car.global_position)
+	var r := regular_due(String(here.get("id", "")))
+	if r.is_empty() or rng.randf() > 0.3:
+		return
+	for h in hails:
+		if is_instance_valid(h) and h.get_meta("name", "") == r.name:
+			return   # already here for a story mission
+	var ang := rng.randf() * TAU
+	var nid := city.net.nearest(car.global_position + Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(60.0, 160.0), 120.0)
+	if nid < 0 or city.net.points[nid].y > 1.0:
+		return
+	_make_hail(nid, {"regular": String(r.id), "type": String(r.type), "name": String(r.name)})
+	GameState.message.emit("%s is waving from the kerb up ahead." % r.name, "info")
 
 
 func _escort_name(mission_id: String) -> String:
@@ -195,7 +242,7 @@ func _make_hail(node_id: int, meta: Dictionary) -> void:
 	var n := Node3D.new()
 	n.position = pos
 	var gold := meta.has("mission")
-	var col := Color("#f2c230") if gold else Color("#7fd0c8")
+	var col := Color("#f2c230") if gold else (Color("#b07cf0") if meta.has("regular") else Color("#7fd0c8"))
 	# a gouache-painted figure with a raised, waving arm
 	var cloth := Paint.gouache(Color.from_hsv(rng.randf(), 0.5, 0.75))
 	var skin := Paint.gouache(Color("#a87452"))
@@ -205,7 +252,7 @@ func _make_hail(node_id: int, meta: Dictionary) -> void:
 	var arm := Paint.part(n, Paint.cyl(0.06, 0.06, 0.6, 6), cloth, Vector3(0.3, 1.6, 0), Vector3(0, 0, -0.5))
 	arm.name = "Arm"
 	arm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var beam := _beam(col, 8.0 if not gold else 22.0)
+	var beam := _beam(col, 22.0 if gold else (14.0 if meta.has("regular") else 8.0))
 	n.add_child(beam)
 	for k in meta:
 		n.set_meta(k, meta[k])
@@ -228,7 +275,12 @@ func _board(h: Node3D) -> void:
 	var dest := Vector3.ZERO
 	var dest_name := ""
 	var mission: String = h.get_meta("mission", "")
-	if mission != "":
+	var arc := _regular_ride(String(h.get_meta("regular", "")))
+	if not arc.is_empty():
+		var d := DataDB.district(String(arc.to))
+		dest = Vector3(float(d.center[0]) * city.S, 0, float(d.center[1]) * city.S)
+		dest_name = d.name
+	elif mission != "":
 		var d := DataDB.district(h.get_meta("to"))
 		dest = Vector3(float(d.center[0]) * city.S, 0, float(d.center[1]) * city.S)
 		dest_name = d.name
@@ -248,6 +300,10 @@ func _board(h: Node3D) -> void:
 	var pname: String = persona.name
 	state = {"type": type, "name": pname, "persona": persona, "dest": dest, "dest_name": dest_name, "distance": dist,
 		"time_left": limit, "time_total": limit, "comfort": 1.0, "mission": mission, "meter": float(DataDB.passengers.get("base_flag_fare", 40))}
+	if not arc.is_empty():
+		state["regular"] = String(h.get_meta("regular"))
+		state["arc"] = arc
+		state["arc_lines"] = Array(arc.get("ride", [])).duplicate()
 	safety = RideSafety.new()
 	safety.setup(String(info.get("wants", "")), float(info.get("comfort", 0.5)))
 	safety.event.connect(_on_safety_event)
@@ -278,6 +334,18 @@ func _board(h: Node3D) -> void:
 	_say("pickup")
 	_chat_timer = rng.randf_range(15.0, 25.0) * float(persona.chat)
 	fare_changed.emit(state)
+
+
+## The next ride in a regular's story, or {}.
+func _regular_ride(id: String) -> Dictionary:
+	if id == "":
+		return {}
+	for r in DataDB.passengers.get("regulars", []):
+		if String(r.id) == id:
+			var rides: Array = r.get("rides", [])
+			var n := regular_rides(id)
+			return rides[n] if n < rides.size() else {}
+	return {}
 
 
 func _dishes() -> Dictionary:
@@ -450,6 +518,16 @@ func _arrive() -> void:
 		"tip": int(round(tip)), "total": total, "stars": stars, "safety": int(safety.score if safety else 100.0),
 		"on_time": on_time, "worst": safety.worst() if safety else "", "hotspot": float(state.get("hotspot", 1.0)), "rain": float(state.get("rain", 1.0)), "iftar": iftar}
 	_say("drop")
+	if state.has("regular"):
+		var rid := String(state.regular)
+		var n := regular_rides(rid) + 1
+		GameState.regulars[rid] = {"rides": n, "day": GameState.day}
+		GameState.add_reputation(2)
+		var total_rides := 0
+		for r in DataDB.passengers.get("regulars", []):
+			if String(r.id) == rid:
+				total_rides = Array(r.get("rides", [])).size()
+		GameState.message.emit("%s: ride %d of %d together" % [state.name, n, total_rides] if n < total_rides else "%s's story is complete. They'll remember you." % state.name, "rep")
 	Audio.play("cash")
 	GameState.add_cash(total, "Fare from %s%s" % [state.name, " + tip" if tip > 1.0 else ""])
 	GameState.fares_completed += 1
@@ -490,6 +568,77 @@ static func passenger_name(info: Dictionary, r: RandomNumberGenerator) -> String
 
 
 ## Splits a "question||Sameer's answer" chat line into its two halves.
+## A regular's own lines, in order. Returns false once they have said all
+## they came to say on this ride (then they chat like anyone else).
+func _say_arc(kind: String) -> bool:
+	var text := ""
+	if kind == "pickup" or kind == "drop":
+		text = String(state.arc.get(kind, ""))
+	elif kind == "ride" and not Array(state.arc_lines).is_empty():
+		text = String(state.arc_lines.pop_front())
+	if text == "":
+		return kind == "ride" and rng.randf() < 0.5   # quieter once the story is told
+	var who: String = state.get("name", "Passenger")
+	var parts := split_line(text)
+	_line(who, parts[0])
+	if parts.size() > 1:
+		var answer := parts[1]
+		get_tree().create_timer(3.2).timeout.connect(func():
+			if not state.is_empty() and state.get("name", "") == who:
+				_line("Sameer", answer))
+	return true
+
+
+## A line from the list that hasn't been said lately (remembering the last
+## `keep`), so a long ride doesn't hear the same thing twice.
+func _fresh(lines: Array, recent: Array[String], keep: int) -> String:
+	var pool := lines.filter(func(l): return not recent.has(String(l)))
+	if pool.is_empty():
+		pool = lines
+	var pick := String(pool[rng.randi() % pool.size()])
+	recent.append(pick)
+	while recent.size() > keep:
+		recent.pop_front()
+	return pick
+
+
+## Tell a little true story about the part of town the taxi is in: either
+## the passenger asks and Sameer answers, or Sameer tells it and the passenger
+## reacts. Returns false when there is nothing new to tell here.
+func tell_anecdote() -> bool:
+	if state.is_empty() or city == null or car == null:
+		return false
+	var here := city.district_at(car.global_position)
+	if here.is_empty():
+		return false
+	var lines: Array = DataDB.anecdotes.get(String(here.id), [])
+	var fresh := lines.filter(func(l): return not _told.has(String(l)))
+	if fresh.is_empty():
+		return false
+	var pick := String(fresh[rng.randi() % fresh.size()])
+	_told.append(pick)
+	while _told.size() > 40:
+		_told.pop_front()
+	var who: String = state.get("name", "Passenger")
+	if pick.begins_with("Sameer: "):
+		_line("Sameer", pick.substr(8))
+		var re: Array = DataDB.anecdotes.get("_reactions", [])
+		if not re.is_empty() and rng.randf() < 0.7:
+			var r := String(re[rng.randi() % re.size()])
+			get_tree().create_timer(3.4).timeout.connect(func():
+				if not state.is_empty() and state.get("name", "") == who:
+					_line(who, r))
+		return true
+	var parts := split_line(pick)
+	_line(who, parts[0])
+	if parts.size() > 1:
+		var answer := parts[1]
+		get_tree().create_timer(3.2).timeout.connect(func():
+			if not state.is_empty() and state.get("name", "") == who:
+				_line("Sameer", answer))
+	return true
+
+
 static func split_line(line: String) -> PackedStringArray:
 	var parts := line.split("||", false, 1)
 	if parts.size() < 2:
@@ -541,6 +690,8 @@ static func intro(p: Dictionary, info: Dictionary) -> String:
 
 
 func _say(kind: String) -> void:
+	if state.has("arc") and _say_arc(kind):
+		return
 	var info: Dictionary = DataDB.passengers.types.get(state.get("type", ""), {})
 	var lines: Array = info.get("lines", {}).get(kind, [])
 	if kind == "ride" and raining and rng.randf() < 0.3:
@@ -552,10 +703,12 @@ func _say(kind: String) -> void:
 		var ml: Array = DataDB.personas.get("moods", {}).get(String(state.persona.mood), {}).get("lines", [])
 		if not ml.is_empty():
 			lines = ml
+	if kind == "ride" and rng.randf() < ANECDOTE_CHANCE and tell_anecdote():
+		return
 	if lines.is_empty():
 		return
 	var who: String = state.get("name", "Passenger")
-	var parts := split_line(String(lines[rng.randi() % lines.size()]))
+	var parts := split_line(_fresh(lines, _heard, 12))
 	_line(who, parts[0])
 	if parts.size() > 1:
 		# Sameer answers newcomers' questions about the city a moment later

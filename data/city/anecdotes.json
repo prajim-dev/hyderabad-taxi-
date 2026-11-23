@@ -1,0 +1,116 @@
+{
+	"_note": "Little stories about each part of the city, told on rides while the taxi is in that area. Each entry is either a passenger's line (with an optional '||' answer from Sameer) or, when it starts with 'Sameer: ', something Sameer tells the passenger. Keep them true, short and friendly: real history, food and local habits, said the way people talk.",
+	"_reactions": [
+		"Wah, I didn't know that!",
+		"Arre, seriously? Okay, that's going in my story.",
+		"Nice. You should be a tour guide, anna.",
+		"Hmm, my dad told me something like that once.",
+		"Okay, now I want to stop and see it.",
+		"Bhai, you know everything about this city.",
+		"That's actually so cool.",
+		"Haha, that sounds about right for Hyderabad."
+	],
+	"old_city": [
+		"Sameer: Charminar went up in 1591, they say to mark the end of a plague. Four hundred years later it's still running the traffic here.",
+		"Is it true there's a tunnel from Charminar all the way to Golconda?||Every uncle here swears by it. Nobody has found it yet. Good story, no?",
+		"Sameer: Irani chai with an Osmania biscuit, that's the real Old City breakfast. Dip it twice, not three times, or it breaks.",
+		"My nani bought her wedding bangles in Laad Bazaar. Lac ones, with little stones.||Still the place for it. Every bride in the city ends up there once.",
+		"Sameer: In Ramzan this whole stretch smells of haleem by evening. The queues go right round the corner."
+	],
+	"tank_bund": [
+		"Sameer: Hussain Sagar was dug in 1562. Older than Charminar, actually.",
+		"That Buddha in the lake, is it one piece?||One block of granite, eighteen metres. It sank once while they were putting it up in 1990. They pulled it back out two years later.",
+		"Sameer: There are more than thirty statues of Telugu greats on Tank Bund. Pick one at the signal and read up.",
+		"Sameer: At Ganesh immersion the big idols all come here. The Khairatabad one is taller than most buildings."
+	],
+	"secunderabad": [
+		"Sameer: Secunderabad is named after Sikandar Jah, the third Nizam. Twin city, but it's got its own cantonment vibe.",
+		"Why does it feel so different from Hyderabad here?||Army and railways, boss. Wide roads, old bungalows, and everyone is always catching a train.",
+		"Sameer: That clock tower has been keeping time since the 1800s. Better than my phone."
+	],
+	"banjara_hills": [
+		"Sameer: Banjara Hills is named after the Banjara traders who used to camp on these rocks. Now it's film people and cafes.",
+		"Sameer: KBR Park was the Nizam's palace grounds. Peacocks at six in the morning, joggers at five past.",
+		"Everything here is a cafe now, na?||Every second building. My cousin opened one. Now he's opened a second one to pay for the first."
+	],
+	"jubilee_hills": [
+		"Sameer: Jubilee Hills got its name from the Nizam's silver jubilee in 1937.",
+		"Do film stars really live up here?||Half of Tollywood. If the windows are tinted, it's either a star or someone who wants you to think so.",
+		"Sameer: Friday is a nervous day in Film Nagar. Releases. Producers go to the temple, then check the reviews."
+	],
+	"madhapur": [
+		"Sameer: Durgam Cheruvu means 'secret lake'. It's hidden so well between the rocks, they say it once supplied water to Golconda.",
+		"The cable bridge lights up every night?||Different colour every night. Couples, selfies, then traffic jam, in that order."
+	],
+	"hitec_city": [
+		"Sameer: Cyber Towers opened in 1998. People said, who'll go so far for an office? Now look at it.",
+		"Was all this always offices?||My father used to drive past rocks and goats here. Nothing else. Then the glass came.",
+		"Sameer: Lunch hour here, every food truck has a queue of people in lanyards. Best people-watching in the city."
+	],
+	"gachibowli": [
+		"Sameer: These rocks are about two and a half billion years old. Older than dinosaurs, older than traffic.",
+		"So many campuses around here.||Universities, IIIT, all of it. Weekend nights the biryani places are full of students 'studying'."
+	],
+	"financial_district": [
+		"Sameer: Ten years back this was all scrub land. Now it has its own skyline and its own traffic jam.",
+		"Does anyone actually live out here?||More every month. People move here for the office, then complain there's no Irani cafe."
+	],
+	"golconda": [
+		"Sameer: Clap at the Golconda gate and they can hear it right at the top. Old-school intercom.",
+		"Are the Golconda diamonds real history?||Very real. The Koh-i-Noor was traded through here. The whole world wanted Golconda stones.",
+		"Sameer: The Qutb Shahi tombs are just down the road. Seven kings, all resting in a garden. Lovely at sunset."
+	],
+	"ameerpet": [
+		"Sameer: Ameerpet is where all of India comes to learn coding. One lane, a hundred institutes, every banner says hundred percent placement.",
+		"Why is this metro station so huge?||It's the interchange, two lines cross here. Rush hour it's like a cricket match crowd."
+	],
+	"kukatpally": [
+		"Sameer: KPHB started as a housing board colony. Now it's practically a city of its own.",
+		"Where do people eat late here?||The dosa carts come out after ten. Ghee karam dosa, trust me."
+	],
+	"begumpet": [
+		"Sameer: Begumpet was given to a Nizam's daughter as her dowry. That's where the name comes from.",
+		"Wasn't the airport here once?||Till 2008. Planes used to come in so low you could read the tail number from the signal."
+	],
+	"abids_koti": [
+		"Sameer: Abids is named after a merchant called Albert Abid. He had a shop here in the Nizam's time.",
+		"Is the Sunday book market still on?||Every Sunday morning. Old textbooks, comics, and a first edition if you're lucky.",
+		"Sameer: The women's college in Koti was the British Residency. Kirkpatrick built it, and he married a Hyderabadi noblewoman, Khair-un-Nissa. Real love story."
+	],
+	"dilsukhnagar": [
+		"Sameer: Dilsukhnagar means 'happy heart town'. Shopping, coaching centres, movie halls. Happy heart, empty wallet.",
+		"So many hostels here.||Every student from the districts lands here first. Mess food and big dreams."
+	],
+	"airport_road": [
+		"Sameer: The airport is out in Shamshabad. The expressway is fast, but getting to the expressway is not. Leave early.",
+		"How long is this flyover?||Almost twelve kilometres. One of the longest in the country. Feels like flying, na?"
+	],
+	"uppal": [
+		"Sameer: On match nights you hear the stadium before you see the lights. The whole of Uppal is blue.",
+		"Why is this junction always so busy?||Metro, highway and half the buses in the city all meet here. Patience, boss."
+	],
+	"lb_nagar": [
+		"Sameer: LB Nagar is named after Lal Bahadur Shastri. Gateway to the Vijayawada highway.",
+		"Isn't the big film studio somewhere this side?||Down this highway, yes. The biggest film studio complex in the world, says Guinness."
+	],
+	"mehdipatnam": [
+		"Sameer: Mehdipatnam is named after Mehdi Nawaz Jung, a big man in the Nizam's government.",
+		"Is the Rythu Bazaar any good?||Farmers sell straight to you. Go early though, by nine the best tomatoes are gone."
+	],
+	"falaknuma": [
+		"Sameer: Falaknuma means 'mirror of the sky'. Up on that hill, the palace looks like it's floating.",
+		"How big is the palace dining table?||A hundred and one seats. Imagine asking someone to pass the salt."
+	],
+	"osmania": [
+		"Sameer: Osmania University started in 1918. One of the first in the country to teach in Urdu.",
+		"That arts college building looks familiar.||Every Telugu film with a college scene shoots there at least once."
+	],
+	"kondapur": [
+		"Sameer: Not long back Kondapur was a village with a few lakes and palm trees. Now there's a mall at every signal.",
+		"Where do I get proper Andhra meals?||Right here. Banana leaf, ghee, gongura, and then a long nap."
+	],
+	"attapur": [
+		"Sameer: Mir Alam Tank is more than two hundred years old. Twenty-one stone arches hold the water back. One of the first dams like that anywhere.",
+		"Does the Musi ever flood?||In 1908 it flooded the whole city. After that they built Osman Sagar and Himayat Sagar to tame it."
+	]
+}

@@ -47,19 +47,40 @@ static func parse_script(path: String) -> Dictionary:
 			cur.lines.append({"who": "", "text": line.substr(1).strip_edges(), "sub": ""})
 		else:
 			var colon := line.find(":")
-			if colon > 0 and line.substr(0, colon) == line.substr(0, colon).to_upper():
+			var head := line.substr(0, colon).strip_edges() if colon > 0 else ""
+			# "NAME:" or "NAME [mood]:"
+			var mood := ""
+			var br := head.find("[")
+			if br > 0 and head.ends_with("]"):
+				mood = head.substr(br + 1, head.length() - br - 2).strip_edges().to_lower()
+				head = head.substr(0, br).strip_edges()
+			if head != "" and head == head.to_upper() and not head.contains(" "):
 				var body := line.substr(colon + 1).strip_edges()
 				var sub := ""
 				var split := body.find(" // ")
 				if split >= 0:
 					sub = body.substr(split + 4).strip_edges()
 					body = body.substr(0, split).strip_edges()
-				cur.lines.append({"who": line.substr(0, colon), "text": body, "sub": sub})
+				if mood == "":
+					mood = guess_mood(body)
+				cur.lines.append({"who": head, "text": body, "sub": sub, "mood": mood})
 	return out
 
 
 func character(who: String) -> Dictionary:
 	return DataDB.story.get("characters", {}).get(who, {"name": who.capitalize(), "color": "#dedad0"})
+
+
+## A face for a line with no [mood] tag, read from its stage direction.
+static func guess_mood(text: String) -> String:
+	var t := text.to_lower()
+	if not t.begins_with("("):
+		return ""
+	for pair in [["laugh", "laugh"], ["smil", "smile"], ["grin", "smile"], ["tears", "sad"], ["quiet", "sad"],
+			["shak", "worried"], ["angr", "angry"], ["shout", "angry"], ["surpris", "surprised"]]:
+		if t.contains(pair[0]):
+			return pair[1]
+	return ""
 
 
 ## True once the player has seen this character speak in a scene. Saves made
