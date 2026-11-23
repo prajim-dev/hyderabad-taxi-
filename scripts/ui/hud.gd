@@ -24,6 +24,8 @@ var _objective: Label
 var _prompt: Label
 var _chat: Label
 var _toasts: VBoxContainer
+var _last_toast := ""
+var _last_toast_ms := 0
 var _race: Label
 var _fare: Label
 var _count: Label
@@ -264,11 +266,20 @@ func toast(text: String, kind := "info") -> void:
 		"mission", "level": col = Color("#ffd98a")
 		"race": col = Color("#7fd0ff")
 		"ramzan": col = Color("#7ee0a1")
-	var l := UIKit.label(text, 18, col)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 400
-	l.size.x = 400
+	# the same news twice in a row (a repeated warning) just refreshes the last chip
+	if text == _last_toast and Time.get_ticks_msec() - _last_toast_ms < 4000:
+		return
+	_last_toast = text
+	_last_toast_ms = Time.get_ticks_msec()
+	# each message on its own dark chip with a coloured edge, so it reads
+	# over any street and its kind shows at a glance
+	var l := PanelContainer.new()
+	l.add_theme_stylebox_override("panel", _chip(col))
+	l.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var lb := UIKit.label(text, 17, col, false)
+	lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lb.custom_minimum_size.x = 340
+	l.add_child(lb)
 	_toasts.add_child(l)
 	# at most three lines at once, newest last: older ones make way
 	while _toasts.get_child_count() > 3:
