@@ -2,7 +2,7 @@ class_name StreetProps
 extends Node3D
 ## Knockable roadside clutter: fruit crates by the bazaar stalls, clay water
 ## pots (matkas), plastic drums, dustbins, traffic cones and yellow police
-## barricades. Each kind is one MultiMesh, so hundreds cost a few draw calls.
+## barricades. Each kind is drawn in batches by area, so hundreds cost a few draw calls.
 ## Clip one and it flies off as a short-lived physics body, then quietly
 ## comes back once you've driven away.
 
@@ -31,8 +31,7 @@ const MAX_DEBRIS := 10
 
 var car: Vehicle
 var props := []                 # [{kind, xf: Transform3D, color, down: float}]
-var _mm := {}                   # kind -> MultiMesh
-var _index := {}                # kind -> running instance index
+var _mm := {}                   # kind -> ChunkedMM
 var _grid := {}                 # Vector2i -> [prop index]
 var _debris: Array[RigidBody3D] = []
 var _respawn_t := 0.0
@@ -46,34 +45,22 @@ func setup(c: Vehicle, spots: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	for k in counts:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = mesh_for(k)
-		mm.instance_count = counts[k]
-		_mm[k] = mm
-		_index[k] = 0
-		var mi := MultiMeshInstance3D.new()
-		mi.name = "Props_" + k
-		mi.multimesh = mm
-		mi.material_override = Paint.vertex_colored(0.8)
-		mi.visibility_range_end = 220.0
-		add_child(mi)
+		# in small cells, so each batch hides by its own distance (see ChunkedMM)
+		_mm[k] = ChunkedMM.new(mesh_for(k), Paint.vertex_colored(0.8), 220.0)
 	for s in spots:
 		var k: String = s[0]
 		var def: Dictionary = KINDS[k]
 		var cols: Array = def.colors
 		var col := Color(cols[rng.randi() % cols.size()]).darkened(rng.randf_range(0.0, 0.15))
 		var xf := Transform3D(s[1], s[2] + Vector3(0, half_height(k), 0))
-		var slot: int = _index[k]
-		_index[k] = slot + 1
-		_mm[k].set_instance_transform(slot, xf)
-		_mm[k].set_instance_color(slot, col)
+		var slot: int = _mm[k].add(xf, col)
 		props.append({"kind": k, "xf": xf, "color": col, "slot": slot, "down": -1.0})
 		var key := _cell(xf.origin)
 		if not _grid.has(key):
 			_grid[key] = []
 		_grid[key].append(props.size() - 1)
+	for k in _mm:
+		_mm[k].commit(self, "Props_" + k)
 
 
 static func mesh_for(k: String) -> Mesh:
@@ -126,7 +113,7 @@ func _physics_process(delta: float) -> void:
 func knock(i: int) -> void:
 	var pr: Dictionary = props[i]
 	pr.down = Time.get_ticks_msec() / 1000.0
-	_mm[pr.kind].set_instance_transform(pr.slot, Transform3D(Basis().scaled(Vector3.ZERO), pr.xf.origin))
+	_mm[pr.kind].set_xf(pr.slot, Transform3D(Basis().scaled(Vector3.ZERO), pr.xf.origin))
 	var kmh := car.speed_kmh if car else 0.0
 	var body := RigidBody3D.new()
 	body.mass = float(KINDS[pr.kind].mass)
@@ -179,7 +166,7 @@ func _respawn() -> void:
 	for pr in props:
 		if pr.down >= 0.0 and now - pr.down > RESPAWN and (car == null or car.global_position.distance_to(pr.xf.origin) > 90.0):
 			pr.down = -1.0
-			_mm[pr.kind].set_instance_transform(pr.slot, pr.xf)
+			_mm[pr.kind].set_xf(pr.slot, pr.xf)
 
 
 func knocked_count() -> int:

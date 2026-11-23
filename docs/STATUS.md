@@ -10,6 +10,14 @@ Newest first. Each entry says what was done and what comes next, so work can res
 - Main menu: a two-tone stacked title with a saffron rule, a line of places, and a dark wash for legibility. The camera glides down the middle of the street, so Charminar stays in view.
 - Intro: cinema bars for the flight, and a rule under the tagline. `tests/screenshot.gd` now captures the studio card and the main menu (`03b_main_menu`).
 - Next: Phase 6c rendering and detail.
+## Phase 6a: no invisible blockers (branch `phase6a/invisible-blockers`, 2026-11-23)
+- Prajim's report: invisible collisions still happen.
+- Cause: speed breakers, bollards, junction boxes, bus shelters, lamp posts, potholes, puddles and kerb clutter were each drawn as one multimesh for the whole city. Godot hides a batch by the camera's distance to the centre of its bounds, so with the Low preset's 160 m draw distance they vanished almost everywhere while their colliders stayed. A before/after render in Uppal showed kerb furniture and a puddle missing next to the taxi.
+- Fix: `scripts/world/chunked_mm.gd` (`ChunkedMM`) draws copies in square cells (at least 96 m, or half the draw distance), one batch each, with the range padded by the cell size. Used for street furniture, lamp poles and heads, potholes, puddles, speed breakers and street props. Footpath kerbs pad their range by the mesh's own half-width.
+- VIP convoy cars waiting at the start of their route, or parked after it, were hidden but still solid. They are now solid only while drawn.
+- `tests/collider_audit.gd` now runs at the Low draw distance and checks every batch with a draw range shows its copies within 60 m of the camera (4884 batches pass).
+- `tests/perf_check.gd` adds a tour: arriving in all 23 areas and starting each city event, with no frame over 50 ms (worst 30 ms here).
+- Next: Phase 6b smooth play, 6c story screens, menu and intro imagery, 6d rendering and detail.
 
 ## Fix: knocked-over traffic always gets back up (2026-11-23)
 - The map audit sometimes found one traffic car on its side (Osmania, Financial District). A car tipped by a knock is set back on its wheels after 2 s, but two cases skipped that: a car at a dead end (no lane to return to), and a car that had come to rest, because a resting body skips the physics step that applies the reset.

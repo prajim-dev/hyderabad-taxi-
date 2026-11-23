@@ -117,6 +117,12 @@ Get the build from the `phase6b/story-screens` pull request's Actions run.
 - [ ] The pause menu, stop menus, settings and garage use the same frame and buttons.
 - [ ] Intro: cinema bars slide in for the flight over the Old City, then open for the title, which now has the saffron rule under the tagline.
 
+### Phase 6a: no invisible blockers
+Get the build from the `phase6a/invisible-blockers` pull request's Actions run.
+- [ ] Set Settings > Quality to Low. Drive through Uppal, HITEC City and the Old City: speed breakers (yellow and black humps), bollards, junction boxes, bus shelters, lamp posts and kerb clutter are drawn wherever you are, not only near the middle of the map.
+- [ ] Nothing you can't see stops or jolts the taxi. If something does, note the area and the quality preset.
+- [ ] Wait at the end of a VIP convoy's route after it has passed: the taxi drives through the spot freely.
+- [ ] Frame rate on Low is the same as before on the laptop.
 ### Fix: clear ways out of every stop
 Get the build from the `fix/clear-stop-exits` pull request's Actions run.
 - [ ] Pull into a fuel station, then drive back out onto the road, straight and at an angle in both directions. Nothing stops the taxi: no yellow and black bollards, poles, trees, stalls or cones stand in the way.
