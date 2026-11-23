@@ -1,13 +1,22 @@
 name: Build and test
 
-# Every push and pull request: run the automated tests, then export a
-# Windows .exe and an Android .apk you can download from the run's
+# Each pull request and each change to main: run the automated tests, then
+# export a Windows .exe and an Android .apk you can download from the run's
 # "Artifacts" section. Nothing needs to be installed locally.
+#
+# To save GitHub Actions minutes on this private repository:
+# - a branch push runs only once, through its pull request (not twice);
+# - changes that only touch docs or Markdown files don't run at all;
+# - a newer push cancels the older run of the same branch or PR;
+# - "[skip ci]" in a commit message skips the run;
+# - "Run workflow" on the Actions tab builds any branch by hand.
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
   pull_request:
+    paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
 
 concurrency:
@@ -73,7 +82,7 @@ jobs:
             smoke.log
             perf.log
             shots/
-          retention-days: 14
+          retention-days: 7
 
   export:
     name: Export Windows and Android
@@ -162,10 +171,10 @@ jobs:
         with:
           name: HyderabadTaxi-windows
           path: build/windows/
-          retention-days: 30
+          retention-days: 14
 
       - uses: actions/upload-artifact@v4
         with:
           name: HyderabadTaxi-android
           path: build/android/HyderabadTaxi.apk
-          retention-days: 30
+          retention-days: 14
