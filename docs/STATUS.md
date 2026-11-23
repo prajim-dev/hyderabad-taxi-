@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 6c: clearer daylight and city lights (branch `phase6c/render-quality`, 2026-11-23)
+- Prajim asked for better graphics and rendering quality. Renders with the Vulkan Mobile renderer (the one the game uses) showed washed-out, greyish daylight and noisy checkerboard windows at dusk.
+- Daylight: a stronger sun (1.5 at noon), slightly lower fill light so lit walls and shade read apart, a bluer sky and a pale blue horizon instead of grey-beige, thinner fog by day (0.0009, back to 0.0016 at dusk and night), a little more saturation and contrast.
+- The post-process distance haze is lighter (12 % instead of 20 %), starts further out and is tinted sky blue, so the skyline stays crisp.
+- City lights: lit windows now come on floor by floor (an office floor working late, a family home with every room on), and far away they blend into an even glow instead of flickering pixel noise.
+- Visual only: no gameplay, collider or performance change (same draw calls, a few more ALU ops in the building shader).
+- Next: Prajim's review of Phase 6, then the next phase in PLAN.md.
 ## Phase 6b: story screens, menus and intro (branch `phase6b/story-screens`, 2026-11-23)
 - Prajim asked for menus, the intro and the on-screen story to have more imagery and graphic style.
 - `shaders/backdrop.gdshader` is rewritten as an illustrated scene in layers: sky with stars, birds, sun or moon and cloud; a hazy far skyline; the landmark; a near street (lamp posts, wires, an auto). Landmarks: Charminar (floodlit at night), the Buddha on Hussain Sagar with Tank Bund's lamps and reflections, glass towers with the cable bridge, Golconda on its rock with walls and Bala Hissar, the garage interior, the ORR flyover with moving light streaks, and Falaknuma. The layers drift apart slowly, and the picture has letterbox bars, a vignette and soft brush grain. Everything stands on a ground line above the dialogue box.

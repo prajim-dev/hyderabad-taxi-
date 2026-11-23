@@ -108,6 +108,13 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
+### Phase 6c: clearer daylight and city lights
+Get the build from the `phase6c/render-quality` pull request's Actions run.
+- [ ] At midday the sky is blue, the far skyline is crisp, and sunlit walls stand out clearly from shade. Nothing looks washed out or grey.
+- [ ] At dusk and night, lit windows come on in whole floors in the towers and homes. From far away they glow evenly, with no flickering speckles as the camera moves.
+- [ ] Rain still greys the light and thickens the fog.
+- [ ] The fps at each place is the same as before.
+
 ### Phase 6b: story screens, menus and intro
 Get the build from the `phase6b/story-screens` pull request's Actions run.
 - [ ] Start a new game. Each story scene opens with the place's name big in the middle, with a saffron rule and diamond. It fades after about two seconds and stays small in the top-left corner.

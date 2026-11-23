@@ -309,7 +309,8 @@ func _build_environment() -> void:
 	env.fog_density = 0.0016
 	env.fog_aerial_perspective = 0.4
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
+	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.05
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
@@ -340,12 +341,13 @@ func _apply_time() -> void:
 	var dayf := clampf(day * 1.6 + 0.2, 0.0, 1.0)
 	var golden := clampf(1.0 - absf(day) * 3.0, 0.0, 1.0) * (1.0 if t > 4.0 and t < 20.0 else 0.0)
 	sun.rotation = Vector3(-maxf(0.08, absf(day)) * PI * 0.45 - 0.05, deg_to_rad(-35.0 + (t - 12.0) * 12.0), 0)
-	sun.light_energy = lerpf(0.25, 1.25, dayf)
+	# a strong Deccan sun by day, so lit walls and shade read apart
+	sun.light_energy = lerpf(0.25, 1.5, dayf)
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden)
 	if day < 0.0:
 		sun.light_color = Color(0.55, 0.62, 0.9)
-	var top := Color("#1e2350").lerp(Color("#4a86c6"), dayf).lerp(Color("#4a3a6a"), golden * 0.5)
-	var horizon := Color("#4a4068").lerp(Color("#e9dcc6"), dayf).lerp(Color("#f08a4a"), golden * 0.7)
+	var top := Color("#1e2350").lerp(Color("#3d7cc9"), dayf).lerp(Color("#4a3a6a"), golden * 0.5)
+	var horizon := Color("#4a4068").lerp(Color("#c3d2de"), dayf).lerp(Color("#f08a4a"), golden * 0.7)
 	var night := clampf(1.0 - dayf * 1.4, 0.0, 1.0)
 	_cloud_drift += get_process_delta_time() * 0.004
 	sky_mat.set_shader_parameter("top_color", top)
@@ -353,8 +355,10 @@ func _apply_time() -> void:
 	sky_mat.set_shader_parameter("ground_color", Color("#1d1a24").lerp(Color("#8a7d68"), dayf))
 	sky_mat.set_shader_parameter("night", night)
 	sky_mat.set_shader_parameter("drift", _cloud_drift)
-	env.ambient_light_energy = lerpf(0.6, 1.0, dayf)
+	env.ambient_light_energy = lerpf(0.6, 0.85, dayf)
 	env.fog_light_color = horizon
+	# clear air by day so the skyline reads; a softer haze at dusk and night
+	env.fog_density = lerpf(0.0016, 0.0009, dayf * (1.0 - golden * 0.5))
 	RenderingServer.global_shader_parameter_set("night", night)
 	if look:
 		look.night = night

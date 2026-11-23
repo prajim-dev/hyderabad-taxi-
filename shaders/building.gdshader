@@ -57,6 +57,11 @@ void fragment() {
 		float detail = 1.0 - smoothstep(0.18, 0.45, px);
 		float e = clamp(px * 0.75, 0.004, 0.08);
 		float rnd = hash(id + custom.g * 13.0);
+		// lit windows cluster by floor (an office floor working late, a family
+		// home with every room on), and far away they blend to an even glow
+		float floor_on = hash(vec2(id.y * 1.7, custom.g * 29.0));
+		float lit = step(0.35, floor_on) * step(0.25, rnd) + step(floor_on, 0.35) * step(0.85, rnd);
+		lit = mix(0.42, lit, detail);
 		bool ground = v < fh;
 		if (style == 2) {
 			// glass curtain wall with mullions
@@ -64,7 +69,7 @@ void fragment() {
 			base = mix(base * 0.6, vec3(0.32, 0.45, 0.55) + rnd * 0.08, mull);
 			rough = mix(0.5, 0.12, mull);
 			metal = 0.35 * mull;
-			emit = vec3(1.0, 0.88, 0.62) * mull * step(0.45, rnd) * night * 0.9;
+			emit = vec3(1.0, 0.88, 0.62) * mull * lit * night * 0.9;
 		} else if (style == 4) {
 			// stone courses
 			float course = step(0.94, fract(v / 0.7)) + step(0.96, fract(u / 1.3 + floor(v / 0.7) * 0.5));
@@ -81,7 +86,7 @@ void fragment() {
 				// shop fronts with shutters
 				win = band(f.x, 0.08, 0.92, e) * (1.0 - smoothstep(0.75 - e, 0.75 + e, f.y));
 			}
-			vec3 glass_col = mix(vec3(0.16, 0.15, 0.18), vec3(0.95, 0.75, 0.45), step(0.55, rnd) * night);
+			vec3 glass_col = mix(vec3(0.16, 0.15, 0.18), vec3(0.95, 0.75, 0.45), lit * night);
 			// recessed windows: the reveal casts a shadow along the top and one
 			// side, and a pale stone sill catches the light underneath
 			float sill = band(f.y, 0.19, 0.25, e) * band(f.x, 0.27, 0.75, e) * detail;
@@ -107,9 +112,9 @@ void fragment() {
 			}
 			base *= 1.0 - reveal * 0.45 * (1.0 - night);
 			base = mix(base, base * 1.25 + vec3(0.05), sill * (ground ? 0.0 : 1.0));
-			rough = mix(rough, 0.18, win * (1.0 - step(0.55, rnd) * night));
+			rough = mix(rough, 0.18, win * (1.0 - lit * night));
 			metal = mix(metal, 0.3, win);
-			emit += vec3(1.0, 0.72, 0.38) * win * step(0.55, rnd) * night * (ground ? 1.4 : 0.8);
+			emit += vec3(1.0, 0.72, 0.38) * win * lit * night * (ground ? 1.4 : 0.8);
 		}
 		// floor ledges, with a pale lit lip on top
 		base *= 1.0 - step(0.95, fract(v / fh)) * 0.15;
