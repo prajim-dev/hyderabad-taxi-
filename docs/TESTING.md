@@ -128,6 +128,24 @@ Functionality
 Performance
 - [ ] Driving at night through traffic, and in flow, holds 30–45 fps on the laptop and 60 on the phone.
 
+### Phase 4b: richer story scenes (current build)
+Get the build from the `phase4b/scenes` pull request's Actions run. Start a new game.
+
+- [ ] In the opening scenes the speaker's face moves: the mouth moves while the line types out, and the eyes blink now and then.
+- [ ] Faces change with the line: Iqbal laughs at "Haarne ka sawaal nakko", Rafiq looks worried, Ayesha smiles at "dheere chalana".
+- [ ] When two people talk, the one who spoke last shows dimmed on the right.
+- [ ] Lines read short and natural: everyday English with Hyderabadi words, never stiff.
+- [ ] New scenes play after: beating Pappu (chai), the third Old City race (Imran's rooftop), Deepa's shuttle mission, and Naidu's ride to the bend.
+- [ ] Skipping (Esc) still works and the game unpauses afterwards.
+### Phase 4c: the garage shop (current build)
+Get the build from the `phase4c/garage` pull request's Actions run.
+
+- [ ] Pause > Garage opens a full screen with the taxi turning on a stand. Drag the car (mouse or finger) to spin it.
+- [ ] Highlight parts: the stat bars show the gain in green. Highlight paints, liveries and add-ons: the car on the stand changes before you buy.
+- [ ] Prices from the pause menu include the ₹500 call-out. At a garage pad there is no call-out, and the Repairs tab works. From the menu, repairs say to drive to a garage.
+- [ ] Locked rows say what they need ("spend ₹X more at the garage" or "win N more races"). After spending ₹10,000 a message says Rafiq trusts you more, and new rows unlock.
+- [ ] Buying applies straight away in the world (paint, extras, handling). Esc or Drive on closes it and the game resumes.
+- [ ] On the phone the lists scroll and every button is easy to tap.
 ### Phase 4d: reggae groove and human sounds (current build)
 Get the build from the `phase4d/sound` pull request's Actions run. Use headphones once, and the phone speaker once.
 

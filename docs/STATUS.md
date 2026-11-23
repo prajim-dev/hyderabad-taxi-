@@ -27,6 +27,34 @@ Newest first. Each entry says what was done and what comes next, so work can res
 - Settings: "Light trails, speed streaks and flow" (on by default) turns all three off.
 - Tests: tail trails at night and gone by day, nitro and drift ribbons, switching off; the flow fills, breaks on a crash, fades when slow, near misses top it up, does nothing when off; the post-process has the new uniforms. Screenshots `32_night_trails` and `33_flow`. Functional tests and perf pass (7.8 ms median).
 - Next: Prajim's review of Phase 4, then the remaining PLAN items.
+## Phase 4b: richer story scenes (branch `phase4b/scenes`, 2026-11-22)
+Prajim asked (2:46 PM IST) for deep characterisation, more of the world, surreal effects and trails. Then (2:48 PM) for reggae-flavoured music, natural sounds and simpler language, and (2:50 PM) for a garage in the menu. Phase 4 is split into 4b (scenes), 4c (garage), 4d (sound), 4e (districts) and 4f (effects).
+- Living portraits: speakers blink, their mouths move while a line types out, and their faces show a mood (smile, laugh, sad, angry, worried, surprised).
+- Moods come from `NAME [mood]:` in `data/story/script.md`, or from a stage direction like `(laughing)`.
+- Two-person staging: the last other speaker listens, dimmed, on the right. Speakers fade in when they change.
+- Nine new character scenes, each tied to a race or mission:
+  - Pappu's chai (r01)
+  - Imran's rooftop (r03)
+  - Deepa after the shuttle ride
+  - Ayesha's night shift (r08)
+  - Nawab at the lake (r12)
+  - Rafiq's burnt photos (r19)
+  - Rani on the ORR (r22)
+  - Naidu at the bend, after his ride. He reveals he wrote the true 2007 report and was made to change it.
+  - Vikram's phone call (r26)
+- The ending now has the rescued family visit the garage.
+- Every line is shorter and simpler: everyday English with real Hyderabadi words. A timeline slip is fixed ("twenty-six years" is now nineteen).
+- Tests: valid moods, at least 60 tagged lines, no spoken line over 32 words, tag parsing, talking while typing, listener staging. Screenshot `04b_story_two_people`.
+## Phase 4c: the garage as an interactive shop (branch `phase4c/garage`, 2026-11-22)
+Prajim asked (2:50 PM IST): make the garage reachable from the menu, with car improvements that unlock only after spending cash, and make it interactive.
+- `scripts/ui/garage_screen.gd` replaces the garage's text menus. The car turns on a lit stand; drag to spin it.
+- Six tabs: Parts, Add-ons, Paint, Livery, Cars and Repairs.
+- Highlighting a row previews it: paint, livery and add-ons appear on the car, and six stat bars show the gain in green or the loss in red (power, top speed, grip, brakes, toughness, fuel economy).
+- **Rafiq's trust:** every rupee spent at the garage counts (`GameState.garage_spent`, saved). Levels unlock at ₹10k, ₹30k, ₹70k and ₹150k: New face, Regular, Trusted, Family, Legend of the lane.
+- Each part, add-on, paint and livery has a `level` in `data/upgrades/*.json`. The best performance tiers also still need race wins (3, or 6 for the turbo), so racing still matters.
+- Reachable from anywhere: Pause > Garage. Imran brings the toolbox for a ₹500 call-out added to each item. Repairs still need a real garage, as the rules say. Garage pads open the same screen, with no call-out.
+- New add-ons: LED taxi sign (night tips), neon underglow (+10% race winnings, with a real glow under the car), Nizam chrome kit (tips).
+- Tests (`_test_garage`): opens and pauses; every tab has rows; no repairs away from a garage; locks; stat preview; price plus call-out; trust gain and level up; the wins gate; paint purchase; repairs at a garage without a call-out; unpause. Screenshots `26_garage` and `27_garage_paint`.
 ## Phase 4d: reggae groove and natural human sounds (branch `phase4d/sound`, 2026-11-22)
 Prajim asked (2:48 PM IST) for a reggae vibe in the background music, more natural and varied sounds for characters and pedestrians, and simpler, more authentic language.
 - **Reggae riddim** (`Synth._riddim`) under seven street tunes: Old City qawwali, lake, Secunderabad band, hills ghazal, HITEC electro, campus and night.

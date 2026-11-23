@@ -169,6 +169,24 @@ static func add_extras(root: Node3D, extras: Array, body: String, wheel_radius: 
 			"air_horn":
 				for s in [-1, 1]:
 					Paint.part(root, Paint.cyl(0.07, 0.025, 0.42, 8), chrome, Vector3(s * 0.16, roof0 + 0.05, -L * 0.12), Vector3(PI / 2, 0, 0))
+			"taxi_led":
+				# a glowing roof sign, brighter than the stock one
+				Paint.part(root, Paint.box(Vector3(0.62, 0.2, 0.16)), Paint.glow(Color(1.0, 0.85, 0.35), 3.0), Vector3(0, roof0 + 0.14, 0.05))
+			"underglow":
+				for s in [-1, 1]:
+					Paint.part(root, Paint.box(Vector3(0.04, 0.03, L * 0.7)), Paint.glow(Color(1.0, 0.55, 0.15), 4.0), Vector3(s * W * 0.42, ride - 0.12, 0))
+				var glow := OmniLight3D.new()
+				glow.light_color = Color(1.0, 0.55, 0.2)
+				glow.light_energy = 1.6
+				glow.omni_range = 2.6
+				glow.position = Vector3(0, 0.15, 0)
+				root.add_child(glow)
+			"chrome_kit":
+				Paint.part(root, Paint.box(Vector3(W * 0.98, 0.1, 0.1)), chrome, Vector3(0, ride + 0.16, -L * 0.5 - 0.04))
+				Paint.part(root, Paint.box(Vector3(W * 0.98, 0.1, 0.1)), chrome, Vector3(0, ride + 0.16, L * 0.5 + 0.04))
+				for s in [-1, 1]:
+					Paint.part(root, Paint.box(Vector3(0.03, 0.04, L * 0.8)), chrome, Vector3(s * (W * 0.5 + 0.01), ride + 0.42, 0))
+					Paint.part(root, Paint.box(Vector3(0.14, 0.09, 0.05)), chrome, Vector3(s * (W * 0.5 + 0.07), roof0 - 0.3, -L * 0.16))
 			"dash_charm":
 				Paint.part(root, Paint.sphere(0.05, -1.0, 6), Paint.gouache(Color("#f4f1ea"), 0.4), Vector3(0, roof0 - 0.42, -L * 0.12))
 				Paint.part(root, Paint.sphere(0.04, -1.0, 6), Paint.gouache(Color("#e8513a"), 0.4), Vector3(0.06, roof0 - 0.48, -L * 0.12))

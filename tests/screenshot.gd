@@ -24,6 +24,11 @@ func _ready() -> void:
 		await get_tree().process_frame
 	await _wait(0.8)
 	await _shot("04_story_scene")
+	# two people talking: Rafiq answers, Iqbal listens on the right
+	for i in 6:
+		world.dialogue._advance()
+	await _wait(0.4)
+	await _shot("04b_story_two_people")
 	while Story.is_busy():
 		world.dialogue._end()
 		await get_tree().process_frame
@@ -162,6 +167,18 @@ func _ready() -> void:
 	await _wait(0.3)
 	await _shot("25_people_more")
 	world.menu.close()
+	# the garage shop from the pause menu, previewing a part
+	GameState.cash = 60000
+	world._open_garage(false)
+	await _wait(0.5)
+	world.garage._select(world.garage.rows("performance")[0])
+	await _wait(0.6)
+	await _shot("26_garage")
+	world.garage.show_tab("paint")
+	world.garage._select(world.garage.rows("paint")[3])
+	await _wait(0.6)
+	await _shot("27_garage_paint")
+	world.garage.close_screen()
 	print("shots saved to ", ProjectSettings.globalize_path("user://shots"))
 	get_tree().quit()
 
