@@ -29,9 +29,10 @@ var story_flags: Array = []
 var chapter := 0
 var fares_completed := 0
 var total_earned := 0
-var regulars := {}               # recurring passenger id -> trust
+var regulars := {}               # regular passenger id -> {rides, day}
 var ride_ratings: Array = []     # star ratings of the last 20 rides
 var cosmetics := {}             # vehicle_id -> {paint, extras: []}
+var garage_spent := 0           # cash spent at the garage: builds Rafiq's trust, which unlocks parts
 var police_heat := {}            # district -> heat 0..100
 var treat := ""                  # a dish bought for the next passenger
 var alert_until := -1.0          # game hour until which chai keeps Sameer sharp
@@ -65,6 +66,7 @@ func reset_new_game(diff: String) -> void:
 	regulars = {}
 	ride_ratings = []
 	cosmetics = {}
+	garage_spent = 0
 	treat = ""
 	alert_until = -1.0
 	police_heat = {}
@@ -158,6 +160,7 @@ func to_dict() -> Dictionary:
 		"rivals_beaten": rivals_beaten, "story_flags": story_flags, "chapter": chapter,
 		"fares_completed": fares_completed, "total_earned": total_earned, "regulars": regulars,
 		"police_heat": police_heat, "stats": stats, "ride_ratings": ride_ratings, "cosmetics": cosmetics,
+		"garage_spent": garage_spent,
 		"treat": treat, "alert_until": alert_until,
 	}
 
@@ -171,6 +174,48 @@ func from_dict(d: Dictionary) -> void:
 			set(key, d[key])
 	stats_changed.emit()
 	money_changed.emit(cash)
+
+
+## Garage trust: every rupee spent at the garage counts, and each level
+## unlocks better parts, add-ons, paints and liveries.
+const GARAGE_LEVELS := [0, 10000, 30000, 70000, 150000]
+const GARAGE_TITLES := ["New face", "Regular", "Trusted", "Family", "Legend of the lane"]
+
+
+func garage_level() -> int:
+	var lv := 0
+	for i in GARAGE_LEVELS.size():
+		if garage_spent >= GARAGE_LEVELS[i]:
+			lv = i
+	return lv
+
+
+## Cash still to spend for the next trust level, or 0 at the top.
+func garage_to_next() -> int:
+	var lv := garage_level()
+	return 0 if lv + 1 >= GARAGE_LEVELS.size() else GARAGE_LEVELS[lv + 1] - garage_spent
+
+
+## Pay at the garage: like spend(), and it builds trust.
+func spend_at_garage(amount: int, reason: String) -> bool:
+	var before := garage_level()
+	if not spend(amount, reason):
+		return false
+	garage_spent += amount
+	if garage_level() > before:
+		message.emit("Rafiq's trust: %s. New parts unlocked!" % GARAGE_TITLES[garage_level()], "rep")
+	return true
+
+
+## Why an item is still locked ("" when it can be bought).
+func lock_reason(item: Dictionary) -> String:
+	var need := int(item.get("level", 0))
+	if garage_level() < need:
+		return "Spend %s more at the garage" % UIKit.rupees(GARAGE_LEVELS[need] - garage_spent)
+	var wins := int(item.get("wins", 0))
+	if rivals_beaten.size() < wins:
+		return "Win %d more race%s" % [wins - rivals_beaten.size(), "" if wins - rivals_beaten.size() == 1 else "s"]
+	return ""
 
 
 ## Add-ons fitted to a car (garage extras), by id.

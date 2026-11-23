@@ -25,13 +25,14 @@ var listener_pos := Vector3.ZERO
 
 ## Random one-shots per ambience: [sound, min gap s, max gap s, volume dB]
 const ONESHOTS := {
-	"bazaar": [["horn_auto", 2.0, 6.0, -8.0], ["horn_far", 3.0, 8.0, -12.0], ["vendor", 4.0, 10.0, -10.0], ["pigeons", 8.0, 20.0, -10.0], ["bell", 25.0, 50.0, -18.0], ["moo", 30.0, 70.0, -20.0]],
-	"lake": [["bird", 3.0, 9.0, -14.0], ["horn_far", 6.0, 14.0, -16.0], ["vendor", 10.0, 25.0, -16.0]],
+	"bazaar": [["horn_auto", 2.0, 6.0, -8.0], ["horn_far", 3.0, 8.0, -12.0], ["vendor", 4.0, 10.0, -10.0], ["pigeons", 8.0, 20.0, -10.0], ["bell", 25.0, 50.0, -18.0], ["moo", 30.0, 70.0, -20.0],
+		["chatter", 5.0, 12.0, -14.0], ["laugh", 14.0, 30.0, -18.0], ["kid_laugh", 20.0, 45.0, -19.0]],
+	"lake": [["bird", 3.0, 9.0, -14.0], ["horn_far", 6.0, 14.0, -16.0], ["vendor", 10.0, 25.0, -16.0], ["chatter", 8.0, 18.0, -18.0], ["kid_laugh", 18.0, 40.0, -20.0]],
 	"railway": [["train_horn", 18.0, 40.0, -10.0], ["rail_clack", 2.0, 5.0, -16.0], ["horn_bus", 8.0, 16.0, -12.0], ["horn_far", 3.0, 7.0, -12.0]],
 	"upscale": [["bird", 2.0, 6.0, -12.0], ["horn_far", 10.0, 20.0, -18.0]],
-	"tech": [["horn_far", 3.0, 8.0, -12.0], ["horn_bus", 10.0, 20.0, -14.0], ["whoosh", 4.0, 9.0, -16.0]],
+	"tech": [["horn_far", 3.0, 8.0, -12.0], ["horn_bus", 10.0, 20.0, -14.0], ["whoosh", 4.0, 9.0, -16.0], ["chatter", 12.0, 25.0, -19.0]],
 	"open_roads": [["whoosh", 3.0, 8.0, -12.0], ["bird", 6.0, 14.0, -16.0]],
-	"fort": [["drum", 6.0, 16.0, -12.0], ["bird", 3.0, 8.0, -12.0], ["bell", 20.0, 40.0, -20.0], ["moo", 35.0, 80.0, -22.0]],
+	"fort": [["drum", 6.0, 16.0, -12.0], ["bird", 3.0, 8.0, -12.0], ["bell", 20.0, 40.0, -20.0], ["moo", 35.0, 80.0, -22.0], ["chatter", 10.0, 22.0, -18.0]],
 	"night": [["horn_far", 8.0, 18.0, -18.0]],
 }
 
@@ -39,7 +40,8 @@ const ONESHOTS := {
 const EFFECTS := ["click", "chime", "beep", "go", "cash", "win", "lose", "horn", "horn_auto", "horn_bus",
 	"horn_far", "crash", "bump", "scrape", "bell", "pigeons", "bird", "train_horn", "rail_clack", "vendor",
 	"drum", "whoosh", "siren", "pickup", "dropoff", "fuel", "door_slam", "knock", "pothole", "breaker",
-	"splash", "splat", "skid", "whistle", "air_horn", "order", "glass", "thunder", "moo", "bark", "bleat", "yelp"]
+	"splash", "splat", "skid", "whistle", "air_horn", "order", "glass", "thunder", "moo", "bark", "bleat", "yelp",
+	"gasp", "hey", "laugh", "kid_laugh", "cheer", "chatter"]
 
 const MUSIC := {
 	"theme": ["drone", 130.81], "theme_soft": ["drone", 130.81], "memory": ["drone", 110.0],

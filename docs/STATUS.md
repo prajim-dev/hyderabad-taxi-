@@ -2,6 +2,10 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Fix: knocked-over traffic always gets back up (2026-11-23)
+- The map audit sometimes found one traffic car on its side (Osmania, Financial District). A car tipped by a knock is set back on its wheels after 2 s, but two cases skipped that: a car at a dead end (no lane to return to), and a car that had come to rest, because a resting body skips the physics step that applies the reset.
+- `traffic_car.gd` now rights a dead-end car where it lies and wakes the body for the reset. The audit gives a just-knocked car the same 2 s grace before counting it as flipped.
+
 ## Fix: clear ways out of every stop (branch `fix/clear-stop-exits`, 2026-11-22)
 - Prajim's report: coming back onto the road from a fuel station, the yellow and black bollards stopped the taxi dead.
 - Cause: kerbside furniture (bollards, junction boxes, lamp posts, stalls, cones, street trees) was placed without knowing where the stops' driveways run.
@@ -9,6 +13,26 @@ Newest first. Each entry says what was done and what comes next, so work can res
 - Stops no longer land against a landmark: `_pad_spot` tries the next nearest road points (left kerb first, then the other kerb) when a pad or driveway would run into a landmark's footprint. This moved Uppal's stadium tiffin stop off the stadium wall.
 - New test: from every stop's pad, a taxi-sized box sweeps to the lane and 12 m up and down the road. Any solid in the way fails the run. Main had 3 blocked exits (Uppal Stadium Tiffins, Uppal Fuels, Highway Fuels LB Nagar); now 0.
 - Next: Phase 5 (deeper characters, natural speech, city anecdotes, finer details, load-time and freeze checks).
+## Phase 5a: city stories and regulars (branch `phase5a/anecdotes`, 2026-11-22)
+- Prajim asked for more natural speech, fun cultural anecdotes and more depth in the characters.
+- `data/city/anecdotes.json`: two to five short, true stories for every area, 23 areas in all, including the four from the districts PR. Some are told by Sameer, with the passenger reacting ("Wah, I didn't know that!"). Others are a passenger's question with Sameer's answer. Examples: the Golconda clap, the Buddha that sank in Hussain Sagar, the Residency love story in Koti, Falaknuma's 101-seat table.
+  - On a ride, about a third of the chat is a story about where the taxi is. A story isn't retold until about 40 others have been told.
+- Ride chat no longer repeats: the last 12 lines said are skipped when picking the next one.
+- Regulars: Nawab Saab (Old City), Deepa (HITEC City), Chef Yusuf (Secunderabad) and Inspector Naidu (Banjara Hills).
+  - The four regulars were in the data but never appeared. Each one now waves with a violet beam in their home area, once a day at most. They unlock after 2, 4, 6 and 10 fares.
+  - Each has three rides in order, each with its own pickup, a few lines said one after another, and a drop line. Their stories run as follows:
+    - Nawab Saab remembers Sameer's father.
+    - Deepa quits her job to build a fair-fare app.
+    - Chef Yusuf opens his grandfather's biryani stall.
+    - Naidu talks about the case he never closed.
+  - Each ride gives +2 street cred, and a toast shows "ride 2 of 3". Progress is saved in `GameState.regulars`.
+- Tests:
+  - Every area has stories.
+  - Each story is told once, never twice, and spoken cleanly.
+  - Chat doesn't repeat.
+  - A regular is due at home, waves, boards for ride one, says their lines in order, is remembered, doesn't come back the same day, and picks up at ride two the next day.
+  - Every regular's rides use real places.
+- Next: finer details in the surroundings, then load-time and freeze checks.
 ## Phase 5b: smooth loading (branch `phase5b/smooth-loading`, 2026-11-22)
 - Prajim asked that the place renders fast and the screen never freezes.
 - Measured the loading screen frame by frame. Laying the footpaths blocked a single frame for about 2 s, so the bar froze. The outskirts, the street lattices and the world setup after the city added 300 to 450 ms each.
@@ -34,6 +58,59 @@ Newest first. Each entry says what was done and what comes next, so work can res
 - Settings: "Light trails, speed streaks and flow" (on by default) turns all three off.
 - Tests: tail trails at night and gone by day, nitro and drift ribbons, switching off; the flow fills, breaks on a crash, fades when slow, near misses top it up, does nothing when off; the post-process has the new uniforms. Screenshots `32_night_trails` and `33_flow`. Functional tests and perf pass (7.8 ms median).
 - Next: Prajim's review of Phase 4, then the remaining PLAN items.
+## Phase 4b: richer story scenes (branch `phase4b/scenes`, 2026-11-22)
+Prajim asked (2:46 PM IST) for deep characterisation, more of the world, surreal effects and trails. Then (2:48 PM) for reggae-flavoured music, natural sounds and simpler language, and (2:50 PM) for a garage in the menu. Phase 4 is split into 4b (scenes), 4c (garage), 4d (sound), 4e (districts) and 4f (effects).
+- Living portraits: speakers blink, their mouths move while a line types out, and their faces show a mood (smile, laugh, sad, angry, worried, surprised).
+- Moods come from `NAME [mood]:` in `data/story/script.md`, or from a stage direction like `(laughing)`.
+- Two-person staging: the last other speaker listens, dimmed, on the right. Speakers fade in when they change.
+- Nine new character scenes, each tied to a race or mission:
+  - Pappu's chai (r01)
+  - Imran's rooftop (r03)
+  - Deepa after the shuttle ride
+  - Ayesha's night shift (r08)
+  - Nawab at the lake (r12)
+  - Rafiq's burnt photos (r19)
+  - Rani on the ORR (r22)
+  - Naidu at the bend, after his ride. He reveals he wrote the true 2007 report and was made to change it.
+  - Vikram's phone call (r26)
+- The ending now has the rescued family visit the garage.
+- Every line is shorter and simpler: everyday English with real Hyderabadi words. A timeline slip is fixed ("twenty-six years" is now nineteen).
+- Tests: valid moods, at least 60 tagged lines, no spoken line over 32 words, tag parsing, talking while typing, listener staging. Screenshot `04b_story_two_people`.
+## Phase 4c: the garage as an interactive shop (branch `phase4c/garage`, 2026-11-22)
+Prajim asked (2:50 PM IST): make the garage reachable from the menu, with car improvements that unlock only after spending cash, and make it interactive.
+- `scripts/ui/garage_screen.gd` replaces the garage's text menus. The car turns on a lit stand; drag to spin it.
+- Six tabs: Parts, Add-ons, Paint, Livery, Cars and Repairs.
+- Highlighting a row previews it: paint, livery and add-ons appear on the car, and six stat bars show the gain in green or the loss in red (power, top speed, grip, brakes, toughness, fuel economy).
+- **Rafiq's trust:** every rupee spent at the garage counts (`GameState.garage_spent`, saved). Levels unlock at ₹10k, ₹30k, ₹70k and ₹150k: New face, Regular, Trusted, Family, Legend of the lane.
+- Each part, add-on, paint and livery has a `level` in `data/upgrades/*.json`. The best performance tiers also still need race wins (3, or 6 for the turbo), so racing still matters.
+- Reachable from anywhere: Pause > Garage. Imran brings the toolbox for a ₹500 call-out added to each item. Repairs still need a real garage, as the rules say. Garage pads open the same screen, with no call-out.
+- New add-ons: LED taxi sign (night tips), neon underglow (+10% race winnings, with a real glow under the car), Nizam chrome kit (tips).
+- Tests (`_test_garage`): opens and pauses; every tab has rows; no repairs away from a garage; locks; stat preview; price plus call-out; trust gain and level up; the wins gate; paint purchase; repairs at a garage without a call-out; unpause. Screenshots `26_garage` and `27_garage_paint`.
+## Phase 4d: reggae groove and natural human sounds (branch `phase4d/sound`, 2026-11-22)
+Prajim asked (2:48 PM IST) for a reggae vibe in the background music, more natural and varied sounds for characters and pedestrians, and simpler, more authentic language.
+- **Reggae riddim** (`Synth._riddim`) under seven street tunes: Old City qawwali, lake, Secunderabad band, hills ghazal, HITEC electro, campus and night.
+  - A one-drop beat (kick and rim together on beat 3), a swung hi-hat, short muted skank chords on every offbeat, built from the area's raga, and a round dub bass that leaves the downbeat empty.
+  - The tabla stays, lighter, playing fills between the drops.
+  - Tempos are eased to 68–92 bpm.
+  - Chases, rush mode, highways, processions and the fort's shehnai keep their own drive.
+  - The mix is balanced so the bass carries on phone and laptop speakers. The spectrum is close to the old tunes, without the sub-bass taking over.
+- **Human sounds** from a small formant voice (no recordings): gasp, "ae!", laugh, kid's laugh, crowd cheer and crowd murmur.
+  - People gasp or call out when they dive clear or freeze, and shout when bumped. Pitch follows their gender and age, with a little random spread, so a crowd never sounds like one voice.
+  - Bazaars, the lake, the fort and HITEC City get crowd murmur, and bazaars and the lake get laughter.
+  - A race win gets a cheer.
+- 26 more pedestrian lines (65 in all), in everyday Hyderabadi: "Nakko re baba, my cart!", "Kya bolte, F1 driver?", "Em chestunnav? Look properly!"
+- Tests: at least 7 riddim tunes; chase and teenmaar left alone; a riddim tune made in under 4 s (607 ms here, on the boot worker); every new vocal sound is real and pre-made at boot; 60+ street lines.
+## Phase 4e: Falaknuma, Osmania University, Kondapur and Attapur (branch `phase4e/districts`, 2026-11-22)
+- Four more districts in `data/city/hyderabad.json` (23 in all), placed in the open ground left inside the ORR:
+  - Falaknuma [380, 700], heritage, south-east of the Old City: Falaknuma Palace (white Palladian front, two curved wings with domed ends, marble fountain, lawn and trees).
+  - Osmania University [480, 0], campus, between Tank Bund and Uppal: the granite Arts College (great pointed arch, twin minarets, arcaded wings, tree-lined path).
+  - Kondapur [-1440, -200], tech, west of HITEC City and Gachibowli: the Botanical Garden (lawns, about 70 trees, a domed glasshouse, flower beds, a ring path).
+  - Attapur [-420, 700], market, south of Mehdipatnam: Mir Alam Tank, a new city lake with its curved bund of round arches.
+- Roads: Falaknuma · Chandrayangutta Road (Abids–Charminar road to LB Nagar), Amberpet · OU Road (Tank Bund Road to the Nagole road), Vidyanagar Road (OU down to Dilsukhnagar), Kondapur Main Road (HITEC–Gachibowli road to the ORR), Lingampally Road (Kondapur to the ORR) and Attapur · Rajendranagar Road (PVNR end through Attapur to the Old City).
+- Nine stops (Irani chai, tiffins, café, mandi biryani, four fuel pumps, a Kondapur garage) and four hotspots (palace dinner guests, OU exam mornings, Kondapur evening commute, Attapur wedding season).
+- Passengers now ask for the new places: tourists for Falaknuma, students for OU, office workers and engineers for Kondapur, families and food vloggers for Attapur, with a few new lines.
+- Tests: counts updated (23 districts, 47 stops). Functional tests, map audit (all 23 districts drive clean), collider audit and perf pass. Screenshots `28_falaknuma`–`31_attapur` now face each area's landmark from the nearest road.
+- Next: Phase 4f, light trails and the dreamlike flow state.
 
 ## Phase 4a: painted portraits and character profiles (branch `phase4a/portraits`, 2026-11-22)
 - Every story character (20) now has a role, a short bio and a painted "look" in `data/story/story.json`: skin, hair, facial hair, headwear, clothes, age, plus glasses, shades, bindi, scar, chain and a sepia tint for the late Iqbal.

@@ -12,6 +12,7 @@ var _i := 0
 var _bg: ColorRect
 var _place: Label
 var _portrait: Portrait
+var _listener: Portrait   # the last other speaker, dimmed, so a scene reads as two people talking
 var _name: Label
 var _text: Label
 var _sub: Label
@@ -55,19 +56,27 @@ func _ready() -> void:
 	box.add_child(row)
 	_portrait = Portrait.new()
 	_portrait.custom_minimum_size = Vector2(170, 170)
+	_portrait.animate = true
 	row.add_child(_portrait)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(col)
+	_listener = Portrait.new()
+	_listener.custom_minimum_size = Vector2(120, 120)
+	_listener.size_flags_vertical = Control.SIZE_SHRINK_END
+	_listener.animate = true
+	_listener.modulate = Color(0.62, 0.62, 0.68, 0.9)
+	_listener.visible = false
 	_name = UIKit.label("", 26, UIKit.SAFFRON)
 	_text = UIKit.label("", 24, UIKit.PAPER)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size = Vector2(860, 100)
+	_text.custom_minimum_size = Vector2(720, 100)
 	_sub = UIKit.label("", 19, Color("#bfe3dd"))
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_name)
 	col.add_child(_text)
 	col.add_child(_sub)
+	row.add_child(_listener)
 	_hint = UIKit.label("Tap / Enter to continue  ·  Esc to skip", 15, Color(1, 1, 1, 0.6))
 	UIKit.place(_hint, Control.PRESET_BOTTOM_RIGHT, Vector2(-420, -26), Vector2(400, 20))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -86,6 +95,8 @@ func _pick_voice() -> void:
 func play(scene: Dictionary) -> void:
 	_scene = scene
 	_i = 0
+	_listener.visible = false
+	_listener.who = ""
 	visible = true
 	get_tree().paused = true
 	_set_backdrop(scene.get("bg", ""))
@@ -128,12 +139,24 @@ func _show_line() -> void:
 	if who == "":
 		_name.text = ""
 		_portrait.visible = false
+		_portrait.who = ""
 		_text.label_settings.font_color = Color("#f6e7c3")
 	else:
 		var ch := Story.character(who)
 		_name.text = ch.get("name", who)
+		var mood: String = line.get("mood", "")
+		if who != _portrait.who:
+			# the one who spoke before now listens on the right
+			if _portrait.visible and _portrait.who != "":
+				_listener.show_character(_portrait.who, _portrait.mood if _portrait.mood != "laugh" else "smile")
+				_listener.visible = true
+			if _listener.who == who:
+				_listener.visible = false
+			_portrait.modulate.a = 0.0
+			create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_property(_portrait, "modulate:a", 1.0, 0.18)
 		_portrait.visible = true
-		_portrait.show_character(who)
+		_portrait.show_character(who, mood)
+		_portrait.talking = true
 		GameState.set_flag("met:" + who)
 		_text.label_settings.font_color = UIKit.PAPER
 	_full = line.text
@@ -152,6 +175,7 @@ func _process(delta: float) -> void:
 	if _text.text.length() < _full.length():
 		_typing += delta * 55.0
 		_text.text = _full.substr(0, int(_typing))
+	_portrait.talking = _text.text.length() < _full.length()
 	if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("handbrake"):
 		_advance()
 	elif Input.is_action_just_pressed("pause"):

@@ -16,6 +16,7 @@ var people := {}                # pedestrian types (data/city/people.json)
 var addons := {}                # garage add-ons and paints
 var hotspots := []              # busy places by time of day
 var events := {}                # festivals, baraats and VIP convoys (data/city/events.json)
+var anecdotes := {}             # little true stories about each area (data/city/anecdotes.json)
 var ramzan := {}                # Ramzan days and nights (data/city/ramzan.json)
 
 
@@ -37,6 +38,7 @@ func _ready() -> void:
 	addons = _load("res://data/upgrades/addons.json", {})
 	events = _load("res://data/city/events.json", {})
 	ramzan = _load("res://data/city/ramzan.json", {})
+	anecdotes = _load("res://data/city/anecdotes.json", {})
 
 
 func _load(path: String, fallback):

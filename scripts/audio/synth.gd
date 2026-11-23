@@ -198,6 +198,18 @@ static func make(name: String) -> AudioStreamWAV:
 			return _bleat()
 		"yelp":
 			return _yelp()
+		"gasp":
+			return _gasp(rng)
+		"hey":
+			return _hey(rng)
+		"laugh":
+			return _laugh(rng, 230.0)
+		"kid_laugh":
+			return _laugh(rng, 390.0)
+		"cheer":
+			return _crowd(rng, 1.6, true)
+		"chatter":
+			return _crowd(rng, 2.6, false)
 	return _tone([440.0], 0.2, 0.01, 0.1, 0.5)
 
 
@@ -736,6 +748,88 @@ static func _glass(rng: RandomNumberGenerator) -> AudioStreamWAV:
 	return _wav(_normalise(a, 0.6))
 
 
+# ------------------------------------------------------------------ human sounds
+
+## Vowel formants (Hz) for a small formant voice: no recordings, but a gasp,
+## a shout or a laugh sounds like a person rather than a beep.
+const VOWELS := {"a": [800.0, 1200.0, 2500.0], "e": [450.0, 1900.0, 2600.0], "o": [500.0, 850.0, 2400.0],
+	"u": [350.0, 700.0, 2400.0], "i": [300.0, 2200.0, 2900.0]}
+
+
+## One voiced syllable added into `a`: a glottal buzz with jitter and breath,
+## shaped by three vowel formants, sliding in pitch from f0a to f0b.
+static func _syllable(a: PackedFloat32Array, at: int, dur: float, f0a: float, f0b: float, vowel: String, breath: float, amp: float, rng: RandomNumberGenerator) -> void:
+	var n := mini(int(dur * RATE), a.size() - at)
+	if n <= 0:
+		return
+	var src := PackedFloat32Array()
+	src.resize(n)
+	var ph := 0.0
+	for i in n:
+		var k := float(i) / n
+		var f0 := lerpf(f0a, f0b, k) * (1.0 + rng.randf_range(-0.012, 0.012))
+		ph = fmod(ph + f0 / RATE, 1.0)
+		var buzz := (1.0 - 2.0 * ph) * 0.7 + sin(TAU * ph) * 0.3
+		src[i] = buzz * (1.0 - breath) + rng.randf_range(-1.0, 1.0) * breath
+	var fm: Array = VOWELS.get(vowel, VOWELS.a)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var weights := [1.0, 0.55, 0.22]
+	for j in 3:
+		var band := _bandpass(src.duplicate(), float(fm[j]), 6.0)
+		for i in n:
+			out[i] += band[i] * float(weights[j])
+	for i in n:
+		var t := float(i) / RATE
+		var env := minf(t / 0.025, 1.0) * minf((dur - t) / 0.06, 1.0)
+		a[at + i] += out[i] * env * amp
+
+
+## A sharp intake of breath, for near misses.
+static func _gasp(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var a := _buf(0.45)
+	_syllable(a, 0, 0.4, 260.0, 300.0, "a", 0.92, 1.0, rng)
+	return _wav(_normalise(a, 0.5))
+
+
+## "Ae!": a short call to get the driver's attention.
+static func _hey(rng: RandomNumberGenerator) -> AudioStreamWAV:
+	var a := _buf(0.42)
+	_syllable(a, 0, 0.36, 240.0, 190.0, "e", 0.18, 1.0, rng)
+	return _wav(_normalise(a, 0.55))
+
+
+## A short laugh: four or five "ha"s falling in pitch.
+static func _laugh(rng: RandomNumberGenerator, f0: float) -> AudioStreamWAV:
+	var count := rng.randi_range(4, 5)
+	var a := _buf(count * 0.17 + 0.2)
+	for k in count:
+		var p := f0 * (1.0 - k * 0.04)
+		_syllable(a, int(k * 0.17 * RATE), 0.12, p * 1.05, p * 0.95, "a", 0.38, 1.0 - k * 0.12, rng)
+	return _wav(_normalise(a, 0.5))
+
+
+## A crowd: many voices at once. cheer = a rising "aaay" with claps;
+## otherwise a soft murmur of talk for bazaars and stalls.
+static func _crowd(rng: RandomNumberGenerator, dur: float, cheer: bool) -> AudioStreamWAV:
+	var a := _buf(dur)
+	var vowels := VOWELS.keys()
+	if cheer:
+		for v in 12:
+			var f0 := rng.randf_range(130.0, 320.0)
+			var st := rng.randf_range(0.0, 0.25)
+			_syllable(a, int(st * RATE), dur - st - 0.1, f0, f0 * rng.randf_range(1.05, 1.25), ["a", "e", "o"][v % 3], 0.3, rng.randf_range(0.4, 0.8), rng)
+		for c in 18:
+			_noise_hit(a, int(rng.randf_range(0.1, dur - 0.1) * RATE), rng, 0.04, 0.3)
+	else:
+		for v in 46:
+			var f0 := rng.randf_range(110.0, 290.0)
+			var st := rng.randf_range(0.0, dur - 0.2)
+			_syllable(a, int(st * RATE), rng.randf_range(0.08, 0.18), f0, f0 * rng.randf_range(0.9, 1.1), String(vowels[rng.randi() % vowels.size()]), 0.25, rng.randf_range(0.3, 0.7), rng)
+		a = _lowpass(a, 1800.0)
+	return _wav(_normalise(a, 0.4 if cheer else 0.3))
+
+
 # ------------------------------------------------------------------ area music
 
 ## Raga scales as semitones above Sa.
@@ -751,15 +845,17 @@ const THEKAS := {
 }
 ## Each place in Hyderabad gets its own street tune.
 const STREET := {
-	"qawwali": {"raga": "bhairav", "root": 146.83, "bpm": 100.0, "taal": "keherwa", "lead": "harmonium", "claps": true},
-	"lake": {"raga": "yaman", "root": 130.81, "bpm": 84.0, "taal": "keherwa", "lead": "sitar"},
-	"band": {"raga": "bilawal", "root": 174.61, "bpm": 112.0, "taal": "keherwa", "lead": "brass", "snare": true},
-	"ghazal": {"raga": "kafi", "root": 138.59, "bpm": 76.0, "taal": "dadra", "lead": "santoor"},
-	"electro": {"raga": "bhupali", "root": 110.0, "bpm": 118.0, "taal": "keherwa", "lead": "sitar", "pulse": true},
-	"campus": {"raga": "bhupali", "root": 123.47, "bpm": 104.0, "taal": "keherwa", "lead": "santoor", "pulse": true},
+	# "riddim": a laid-back reggae groove under the local instruments (one-drop
+	# kick, offbeat skank chords, a round dub bass), so every place sways
+	"qawwali": {"raga": "bhairav", "root": 146.83, "bpm": 84.0, "taal": "keherwa", "lead": "harmonium", "claps": true, "riddim": true},
+	"lake": {"raga": "yaman", "root": 130.81, "bpm": 76.0, "taal": "keherwa", "lead": "sitar", "riddim": true},
+	"band": {"raga": "bilawal", "root": 174.61, "bpm": 92.0, "taal": "keherwa", "lead": "brass", "snare": true, "riddim": true},
+	"ghazal": {"raga": "kafi", "root": 138.59, "bpm": 72.0, "taal": "keherwa", "lead": "santoor", "riddim": true},
+	"electro": {"raga": "bhupali", "root": 110.0, "bpm": 90.0, "taal": "keherwa", "lead": "sitar", "pulse": true, "riddim": true},
+	"campus": {"raga": "bhupali", "root": 123.47, "bpm": 88.0, "taal": "keherwa", "lead": "santoor", "riddim": true},
 	"shehnai": {"raga": "marwa", "root": 130.81, "bpm": 70.0, "taal": "dadra", "lead": "shehnai", "nagara": true},
 	# events and moods, played over the place's tune when they matter more
-	"night": {"raga": "malkauns", "root": 123.47, "bpm": 66.0, "taal": "dadra", "lead": "santoor"},
+	"night": {"raga": "malkauns", "root": 123.47, "bpm": 68.0, "taal": "keherwa", "lead": "santoor", "riddim": true},
 	"highway": {"raga": "bhupali", "root": 116.54, "bpm": 126.0, "taal": "keherwa", "lead": "sitar", "pulse": true, "snare": true},
 	"chase": {"raga": "todi", "root": 138.59, "bpm": 152.0, "taal": "keherwa", "lead": "shehnai", "pulse": true, "snare": true, "nagara": true},
 	"rush": {"raga": "bhupali", "root": 146.83, "bpm": 138.0, "taal": "keherwa", "lead": "brass", "pulse": true, "claps": true},
@@ -786,15 +882,16 @@ static func street_loop(kind: String) -> AudioStreamWAV:
 	for i in a.size():
 		var t := float(i) / RATE
 		a[i] += (sin(TAU * root * 0.5 * t) + 0.6 * sin(TAU * root * 0.75 * t) + 0.3 * sin(TAU * root * t)) * 0.05 * (0.8 + 0.2 * sin(TAU * t / (beat * 4.0)))
-	# tabla
+	# tabla (lighter under a riddim, where it plays the fills between the drops)
+	var tk := 0.5 if cfg.get("riddim", false) else 1.0
 	for b in beats:
 		var stroke: String = theka[b % theka.size()]
 		var at := int(b * beat * RATE)
-		if stroke in ["dha", "ge", "dhi"]:
-			_hit(a, at, 0.35, func(t): return sin(TAU * (70.0 + 40.0 * exp(-t * 18.0)) * t) * exp(-t * 7.0) * 0.55)
+		if stroke in ["dha", "ge", "dhi"] and not (cfg.get("riddim", false) and b % 4 == 0):
+			_hit(a, at, 0.35, func(t): return sin(TAU * (70.0 + 40.0 * exp(-t * 18.0)) * t) * exp(-t * 7.0) * 0.55 * tk)
 		if stroke in ["dha", "na", "tin", "dhi", "ka"]:
 			var f := root * 2.0 if stroke != "ka" else root * 3.0
-			var amp := 0.32 if stroke != "ka" else 0.18
+			var amp := (0.32 if stroke != "ka" else 0.18) * tk
 			_hit(a, at, 0.3, func(t): return (sin(TAU * f * t) + 0.4 * sin(TAU * f * 2.01 * t)) * exp(-t * 14.0) * amp)
 		if cfg.get("claps", false) and b % 4 == 2:
 			_noise_hit(a, at, rng, 0.08, 0.35)
@@ -815,6 +912,8 @@ static func street_loop(kind: String) -> AudioStreamWAV:
 			for half in 2:
 				var at2 := at + int(half * beat * 0.5 * RATE)
 				_hit(a, at2, beat * 0.45, func(t): return sin(TAU * root * 0.5 * t) * exp(-t * 9.0) * 0.28)
+	if cfg.get("riddim", false):
+		_riddim(a, beats, beat, root, scale, rng)
 	# melody: a wandering phrase in the raga, ending back on Sa
 	var deg := 0
 	var t_beat := 0.0
@@ -831,6 +930,51 @@ static func street_loop(kind: String) -> AudioStreamWAV:
 			_note(a, int(t_beat * beat * RATE), dur * beat, f, lead)
 		t_beat += dur
 	return _wav(_normalise(_seam(a, 0.3), 0.5), true)
+
+
+## The reggae layer, in 4/4 bars: a one-drop (kick and rimshot together on
+## beat 3, nothing on 1), a hi-hat that swings, skank chords on every offbeat
+## (short and muted, organ and guitar together), and a round dub bass that
+## leaves the downbeat empty and walks the raga's notes.
+static func _riddim(a: PackedFloat32Array, beats: int, beat: float, root: float, scale: Array, rng: RandomNumberGenerator) -> void:
+	var swing := beat * 0.56   # the "and" lands a little late: the lazy feel
+	var bars := beats / 4
+	for bar in bars:
+		# two chords per four bars, alternating home and the raga's fourth or fifth
+		var home := bar % 2 == 0
+		var deg := 0 if home else (3 if scale.size() > 5 else 2)
+		var chord := [deg, deg + 2, deg + 4]
+		for q in 4:
+			var b := bar * 4 + q
+			var at := int(b * beat * RATE)
+			# one drop
+			if q == 2:
+				_hit(a, at, 0.4, func(t): return sin(TAU * (62.0 + 50.0 * exp(-t * 30.0)) * t) * exp(-t * 11.0) * 0.32)
+				_noise_hit(a, at, rng, 0.05, 0.22)
+				_hit(a, at, 0.06, func(t): return sin(TAU * 1650.0 * t) * exp(-t * 70.0) * 0.12)
+			# hats: straight on the beat, swung on the and
+			_noise_hit(a, at, rng, 0.02, 0.06)
+			_noise_hit(a, at + int(swing * RATE), rng, 0.02, 0.05)
+			# skank on the and of every beat
+			var sk := at + int(swing * RATE)
+			for c in chord:
+				var oct := floori(float(c) / scale.size())
+				var semis: int = int(scale[posmod(c, scale.size())]) + 12 * oct
+				var f := root * 2.0 * pow(2.0, semis / 12.0)
+				_hit(a, sk, 0.14, func(t): return (sin(TAU * f * t) + 0.5 * sin(TAU * f * 2.0 * t) + 0.25 * sin(TAU * f * 3.0 * t)) * minf(t / 0.004, 1.0) * exp(-t * 24.0) * 0.12)
+		# dub bass: rest on 1, then root on the and of 1, fifth on 3, a passing note
+		var steps := [[0.6, 0, 1.2], [2.0, 4, 0.9], [3.1, 1, 0.45], [3.6, 0, 0.35]]
+		if not home:
+			steps = [[0.6, deg, 1.2], [2.0, deg + 2, 0.9], [3.3, deg - 1, 0.6]]
+		for st in steps:
+			var at2 := int((bar * 4 + float(st[0])) * beat * RATE)
+			var d: int = st[1]
+			var oct2 := floori(float(d) / scale.size())
+			var semis2: int = int(scale[posmod(d, scale.size())]) + 12 * oct2
+			var fb := root * 0.5 * pow(2.0, semis2 / 12.0)
+			var len2: float = float(st[2]) * beat
+			# warm harmonics so the bass still reads on phone and laptop speakers
+			_hit(a, at2, len2, func(t): return (sin(TAU * fb * t) * 0.6 + 0.5 * sin(TAU * fb * 2.0 * t) + 0.25 * sin(TAU * fb * 3.0 * t)) * minf(t / 0.01, 1.0) * minf((len2 - t) / 0.05, 1.0) * 0.2)
 
 
 static func _hit(a: PackedFloat32Array, at: int, dur: float, f: Callable) -> void:
