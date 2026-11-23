@@ -873,6 +873,7 @@ func _ready() -> void:
 	# sticks: a radial deadzone that still reaches full travel
 	_test_osm_old_city(city)
 	await _test_portraits()
+	await _test_scenes()
 	check(Vehicle.shape_stick(0.1) == 0.0 and absf(Vehicle.shape_stick(1.0) - 1.0) < 0.001, "steering deadzone ignores drift and reaches full lock")
 	check(Vehicle.shape_stick(0.5) > 0.0 and Vehicle.shape_stick(0.5) < 0.5, "steering is gentle around the centre")
 	check(Vehicle.shape_stick(-1.0) < -0.99, "steering deadzone works both ways")
@@ -1318,3 +1319,55 @@ func _test_portraits() -> void:
 	check(menu.extra.get_child_count() == 0, "reopening a menu clears its extra rows")
 	menu.queue_free()
 
+
+
+## Scenes carry faces: [mood] tags parse, every mood is one the painter
+## knows, portraits blink and talk, and the listener shows the last speaker.
+func _test_scenes() -> void:
+	print("== story scenes: moods, talking portraits, two-person staging")
+	const MOODS := ["", "smile", "laugh", "sad", "angry", "worried", "surprised"]
+	var bad := []
+	var tagged := 0
+	var long := []
+	for sid in Story.scenes:
+		for line in Story.scenes[sid].lines:
+			if line.who == "":
+				continue
+			var m: String = line.get("mood", "")
+			if m != "":
+				tagged += 1
+			if not MOODS.has(m):
+				bad.append("%s/%s %s" % [sid, line.who, m])
+			if String(line.text).split(" ").size() > 32:
+				long.append("%s/%s" % [sid, line.who])
+	check(bad.is_empty(), "every mood in the script is one the portraits can show %s" % [bad])
+	check(tagged >= 60, "most lines carry a face (%d tagged)" % tagged)
+	check(long.is_empty(), "spoken lines stay short and simple %s" % [long])
+	check(Story.scenes.size() >= 34, "the new character scenes are in (%d scenes)" % Story.scenes.size())
+	var sc: Dictionary = Story.scenes.get("naidu_bend", {})
+	check(not sc.is_empty() and sc.lines.size() >= 8, "Naidu's scene at the bend is there")
+	check(Story.guess_mood("(laughing through tears) Faster") == "laugh", "a stage direction sets the face")
+	# parse a tagged line
+	var path := "user://_mood_test.md"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("## scene t\nbg: day\nSAMEER [smile]: Hello.\nRAFIQ: (quietly) Hm.\n")
+	f.close()
+	var parsed := Story.parse_script(path)
+	check(parsed.t.lines[0].who == "SAMEER" and parsed.t.lines[0].mood == "smile" and parsed.t.lines[1].mood == "sad", "NAME [mood]: lines parse")
+	DirAccess.remove_absolute(path)
+	# the dialogue screen: speaker talks while typing, the last speaker listens
+	var dlg := DialogueUI.new()
+	add_child(dlg)
+	dlg.play({"bg": "night", "place": "test", "music": "", "lines": [
+		{"who": "SAMEER", "text": "One two three four five six seven.", "sub": "", "mood": "smile"},
+		{"who": "AYESHA", "text": "Hi.", "sub": "", "mood": "sad"}]})
+	check(dlg._portrait.talking and dlg._portrait.mood == "smile", "the speaker talks while the line types out")
+	dlg._advance()
+	dlg._advance()
+	check(dlg._portrait.who == "AYESHA" and dlg._listener.visible and dlg._listener.who == "SAMEER", "the last speaker listens on the right")
+	for i in 30:
+		await get_tree().process_frame
+	check(not dlg._portrait.talking, "the mouth stops when the line is done")
+	dlg._end()
+	dlg.queue_free()
+	await get_tree().process_frame
