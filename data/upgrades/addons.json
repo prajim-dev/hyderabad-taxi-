@@ -1,8 +1,9 @@
 {
- "_note": "Garage add-ons and paint for the player's car, per vehicle. mul multiplies car stats; tip, night_tip and comfort are fare bonuses; calm speeds up ride-safety recovery; horn changes the horn. liveries are decal sets painted over the body (see CarBuilder.add_livery); plate is the number plate pattern.",
+ "_note": "Garage add-ons and paint for the player's car, per vehicle. mul multiplies car stats; tip, night_tip and comfort are fare bonuses; calm speeds up ride-safety recovery; horn changes the horn. liveries are decal sets painted over the body (see CarBuilder.add_livery); plate is the number plate pattern. level is the garage trust level (from cash spent at the garage) an item needs; race_bonus adds to race winnings.",
  "addons": [
   {
    "id": "bull_bar",
+   "level": 1,
    "name": "Bull bar",
    "price": 8000,
    "desc": "Steel guard on the nose. Crashes do 15% less damage.",
@@ -12,6 +13,7 @@
   },
   {
    "id": "roof_carrier",
+   "level": 0,
    "name": "Roof carrier",
    "price": 6000,
    "desc": "A luggage rack with a tied-down suitcase. Passengers tip 10% more for the room.",
@@ -19,6 +21,7 @@
   },
   {
    "id": "fog_lamps",
+   "level": 1,
    "name": "Amber fog lamps",
    "price": 5000,
    "desc": "For monsoon nights. Night fares tip 15% more.",
@@ -26,6 +29,7 @@
   },
   {
    "id": "air_horn",
+   "level": 0,
    "name": "Musical air horn",
    "price": 4000,
    "desc": "La-la-la-la! Honk and traffic ahead squeezes aside.",
@@ -33,6 +37,7 @@
   },
   {
    "id": "seat_covers",
+   "level": 1,
    "name": "Velvet seat covers",
    "price": 7000,
    "desc": "Passengers forgive bumps: comfort drops 20% slower.",
@@ -40,6 +45,7 @@
   },
   {
    "id": "music_system",
+   "level": 2,
    "name": "Ghazal music system",
    "price": 9000,
    "desc": "Old Hindi film songs for the ride. +10% tips.",
@@ -47,6 +53,7 @@
   },
   {
    "id": "cng_kit",
+   "level": 2,
    "name": "CNG kit",
    "price": 20000,
    "desc": "Runs on gas: fuel lasts 35% longer.",
@@ -56,93 +63,132 @@
   },
   {
    "id": "dash_charm",
+   "level": 0,
    "name": "Dashboard charm",
    "price": 1500,
    "desc": "A jasmine garland and a tasbih on the dash. Ride safety recovers twice as fast.",
    "calm": 1.0
+  },
+  {
+   "id": "taxi_led",
+   "level": 1,
+   "name": "LED taxi sign",
+   "price": 6500,
+   "desc": "A bright roof sign that glows at night. Night fares tip 8% more.",
+   "night_tip": 0.08
+  },
+  {
+   "id": "underglow",
+   "level": 3,
+   "name": "Neon underglow",
+   "price": 25000,
+   "desc": "Saffron light under the car. Street racers respect it: race winnings +10%.",
+   "race_bonus": 0.1
+  },
+  {
+   "id": "chrome_kit",
+   "level": 4,
+   "name": "Nizam chrome kit",
+   "price": 60000,
+   "desc": "Chrome bumpers, mirrors and trim. Passengers tip 15% more.",
+   "tip": 0.15
   }
  ],
  "paints": [
   {
    "id": "classic",
+   "level": 0,
    "name": "Hyderabad black and yellow",
    "body": "#26232e",
    "top": "#f2c230"
   },
   {
    "id": "all_yellow",
+   "level": 0,
    "name": "All yellow",
    "body": "#f2c230",
    "top": "#f2c230"
   },
   {
    "id": "fleet_white",
+   "level": 0,
    "name": "Fleet white",
    "body": "#f4f1ea",
    "top": "#f2c230"
   },
   {
    "id": "nizam_maroon",
+   "level": 0,
    "name": "Nizam maroon",
    "body": "#6e1f2a",
    "top": "#e9d8a6"
   },
   {
    "id": "cafe_teal",
+   "level": 0,
    "name": "Irani café teal",
    "body": "#2f8f8a",
    "top": "#f4f1ea"
   },
   {
    "id": "midnight",
+   "level": 1,
    "name": "Midnight racer blue",
    "body": "#1f2f5a",
    "top": "#f2c230"
   },
   {
    "id": "charminar_sand",
+   "level": 1,
    "name": "Charminar sandstone",
    "body": "#d8b98a",
    "top": "#6e4a2f"
   },
   {
    "id": "saffron",
+   "level": 1,
    "name": "Biryani saffron",
    "body": "#e8812a",
    "top": "#26232e"
   },
   {
    "id": "golconda_grey",
+   "level": 1,
    "name": "Golconda granite",
    "body": "#7d7a78",
    "top": "#f2c230"
   },
   {
    "id": "sagar_blue",
+   "level": 1,
    "name": "Hussain Sagar blue",
    "body": "#3e6fc4",
    "top": "#f4f1ea"
   },
   {
    "id": "pista",
+   "level": 2,
    "name": "Pista green",
    "body": "#a8c686",
    "top": "#4a5a3a"
   },
   {
    "id": "gulab",
+   "level": 2,
    "name": "Gulab pink",
    "body": "#e48aa8",
    "top": "#f4f1ea"
   },
   {
    "id": "silver",
+   "level": 2,
    "name": "Cyber Towers silver",
    "body": "#c3c6cb",
    "top": "#26232e"
   },
   {
    "id": "night_bazaar",
+   "level": 2,
    "name": "Night bazaar purple",
    "body": "#4b2a6a",
    "top": "#f2c230"
@@ -153,36 +199,43 @@
  "liveries": [
   {
    "id": "none",
+   "level": 0,
    "name": "Plain paint",
    "desc": "Just the colour, clean and simple."
   },
   {
    "id": "checker",
+   "level": 0,
    "name": "Chequered taxi band",
    "desc": "Black and white checks along the doors, like the old city cabs."
   },
   {
    "id": "stripes",
+   "level": 0,
    "name": "Twin racing stripes",
    "desc": "Two bold stripes over the bonnet, roof and boot. Rivals notice."
   },
   {
    "id": "flames",
+   "level": 1,
    "name": "Bazaar flames",
    "desc": "Hand-painted orange and yellow flames licking back from the nose."
   },
   {
    "id": "kites",
+   "level": 1,
    "name": "Sankranti kites",
    "desc": "Bright paper kites dancing across the doors."
   },
   {
    "id": "nizami",
+   "level": 2,
    "name": "Nizami gold trim",
    "desc": "Gold pinstripes and a row of arches, fit for a palace driveway."
   },
   {
    "id": "rush",
+   "level": 2,
    "name": "Rush hour stripes",
    "desc": "Hazard-yellow diagonal bands. Everyone sees you coming."
   }
