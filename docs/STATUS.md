@@ -9,6 +9,22 @@ Newest first. Each entry says what was done and what comes next, so work can res
 - City lights: lit windows now come on floor by floor (an office floor working late, a family home with every room on), and far away they blend into an even glow instead of flickering pixel noise.
 - Visual only: no gameplay, collider or performance change (same draw calls, a few more ALU ops in the building shader).
 - Next: Prajim's review of Phase 6, then the next phase in PLAN.md.
+## Phase 6b: story screens, menus and intro (branch `phase6b/story-screens`, 2026-11-23)
+- Prajim asked for menus, the intro and the on-screen story to have more imagery and graphic style.
+- `shaders/backdrop.gdshader` is rewritten as an illustrated scene in layers: sky with stars, birds, sun or moon and cloud; a hazy far skyline; the landmark; a near street (lamp posts, wires, an auto). Landmarks: Charminar (floodlit at night), the Buddha on Hussain Sagar with Tank Bund's lamps and reflections, glass towers with the cable bridge, Golconda on its rock with walls and Bala Hissar, the garage interior, the ORR flyover with moving light streaks, and Falaknuma. The layers drift apart slowly, and the picture has letterbox bars, a vignette and soft brush grain. Everything stands on a ground line above the dialogue box.
+- `dialogue_ui.gd`: the place opens as an animated title card, then stays in the corner. The box sits on a `DeccanFrame` (new, `scripts/ui/deccan_frame.gd`: a pointed arch, jali rosettes, a saffron hairline, drawn in code). Speaker names are on saffron tags. New backdrop keys: `orr`, `flyover`, `airport`, `highway` (flyover), and `falaknuma`, `palace`. `tankbund` now picks the lake too.
+- `MenuPanel` uses the same frame. `dock_right()` puts the main menu in a column on the right. `UIKit.button` is now dark lacquer with a saffron edge that lights up saffron on hover or focus, everywhere.
+- Main menu: a two-tone stacked title with a saffron rule, a line of places, and a dark wash for legibility. The camera glides down the middle of the street, so Charminar stays in view.
+- Intro: cinema bars for the flight, and a rule under the tagline. `tests/screenshot.gd` now captures the studio card and the main menu (`03b_main_menu`).
+- Next: Phase 6c rendering and detail.
+## Phase 6a: no invisible blockers (branch `phase6a/invisible-blockers`, 2026-11-23)
+- Prajim's report: invisible collisions still happen.
+- Cause: speed breakers, bollards, junction boxes, bus shelters, lamp posts, potholes, puddles and kerb clutter were each drawn as one multimesh for the whole city. Godot hides a batch by the camera's distance to the centre of its bounds, so with the Low preset's 160 m draw distance they vanished almost everywhere while their colliders stayed. A before/after render in Uppal showed kerb furniture and a puddle missing next to the taxi.
+- Fix: `scripts/world/chunked_mm.gd` (`ChunkedMM`) draws copies in square cells (at least 96 m, or half the draw distance), one batch each, with the range padded by the cell size. Used for street furniture, lamp poles and heads, potholes, puddles, speed breakers and street props. Footpath kerbs pad their range by the mesh's own half-width.
+- VIP convoy cars waiting at the start of their route, or parked after it, were hidden but still solid. They are now solid only while drawn.
+- `tests/collider_audit.gd` now runs at the Low draw distance and checks every batch with a draw range shows its copies within 60 m of the camera (4884 batches pass).
+- `tests/perf_check.gd` adds a tour: arriving in all 23 areas and starting each city event, with no frame over 50 ms (worst 30 ms here).
+- Next: Phase 6b smooth play, 6c story screens, menu and intro imagery, 6d rendering and detail.
 
 ## Fix: knocked-over traffic always gets back up (2026-11-23)
 - The map audit sometimes found one traffic car on its side (Osmania, Financial District). A car tipped by a knock is set back on its wheels after 2 s, but two cases skipped that: a car at a dead end (no lane to return to), and a car that had come to rest, because a resting body skips the physics step that applies the reset.

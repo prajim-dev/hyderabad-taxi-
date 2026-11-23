@@ -724,8 +724,10 @@ func _build_footpaths(stepped := false) -> void:
 		mi.material_override = _kerb_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if did != "":
-			var d := _district_by_id(did)
-			mi.visibility_range_end = draw_distance * 0.8 + float(d.radius)
+			# the range is measured to the mesh's centre: pad it by the mesh's
+			# own half-width, so kerbs at a district's far edge still draw
+			var ab: AABB = mi.mesh.get_aabb()
+			mi.visibility_range_end = draw_distance * 0.8 + Vector2(ab.size.x, ab.size.z).length() * 0.5
 		add_child(mi)
 
 
@@ -1541,11 +1543,7 @@ func _build_furniture(items: Array) -> void:
 	items = items.filter(func(it): return not _box_on_road(it[2], it[1], it[0], 0.05))
 	if items.is_empty():
 		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = Paint.box(Vector3.ONE)
-	mm.instance_count = items.size()
+	var mm := ChunkedMM.new(Paint.box(Vector3.ONE), Paint.vertex_colored(0.7), draw_distance)
 	var body := StaticBody3D.new()
 	body.name = "StreetFurniture"
 	add_child(body)
@@ -1553,16 +1551,11 @@ func _build_furniture(items: Array) -> void:
 		var it: Array = items[i]
 		var size: Vector3 = it[0]
 		var basis: Basis = it[1]
-		mm.set_instance_transform(i, Transform3D(basis.scaled_local(size), it[2]))
-		mm.set_instance_color(i, it[3])
+		mm.add(Transform3D(basis.scaled_local(size), it[2]), it[3])
 		if it[2].y - size.y * 0.5 < 1.2:   # roofs are out of reach
 			_solid_box(body, size, Transform3D(basis, it[2]))
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "StreetFurnitureMesh"
-	mmi.multimesh = mm
-	mmi.material_override = Paint.vertex_colored(0.7)
-	mmi.visibility_range_end = draw_distance
-	add_child(mmi)
+	# in small cells, so each batch hides by its own distance (see ChunkedMM)
+	mm.commit(self, "StreetFurnitureMesh")
 
 
 ## Remove a landmark's ground-standing parts that would sit on a road, and
@@ -1686,32 +1679,17 @@ func _build_lamps() -> void:
 					for j in 3:
 						prop_spots.append(["cone", Basis(), kb + t * (j * 1.6)])
 	_build_furniture(furniture)
-	var pole_mm := MultiMesh.new()
-	pole_mm.transform_format = MultiMesh.TRANSFORM_3D
-	pole_mm.mesh = Paint.box(Vector3(0.18, 8.0, 0.18))
-	pole_mm.instance_count = poles.size()
-	var head_mm := MultiMesh.new()
-	head_mm.transform_format = MultiMesh.TRANSFORM_3D
-	head_mm.mesh = Paint.box(Vector3(0.5, 0.18, 1.2))
-	head_mm.instance_count = poles.size()
+	var pole_mm := ChunkedMM.new(Paint.box(Vector3(0.18, 8.0, 0.18)), Paint.world(Color("#5d5a58"), 0.6, 0.5), draw_distance)
+	var head_mm := ChunkedMM.new(Paint.box(Vector3(0.5, 0.18, 1.2)), Paint.glow(Color(1.0, 0.82, 0.5), 2.5), draw_distance * 1.5)
 	var pole_body := StaticBody3D.new()
 	pole_body.name = "LampPoles"
 	add_child(pole_body)
 	for i in poles.size():
 		var p: Vector3 = poles[i][0]
 		var out: Vector3 = poles[i][1]
-		pole_mm.set_instance_transform(i, Transform3D(Basis(), p + Vector3(0, 4.0, 0)))
+		pole_mm.add(Transform3D(Basis(), p + Vector3(0, 4.0, 0)))
 		if p.y < 1.0:   # poles on flyovers stand on the deck, which has its own railings
 			_solid_cyl(pole_body, 0.16, 8.0, p + Vector3(0, 4.0, 0))
-		head_mm.set_instance_transform(i, Transform3D(Basis.looking_at(out, Vector3.UP), p + Vector3(0, 8.0, 0) + out * 0.6))
-	var pmi := MultiMeshInstance3D.new()
-	pmi.multimesh = pole_mm
-	pmi.material_override = Paint.world(Color("#5d5a58"), 0.6, 0.5)
-	pmi.visibility_range_end = draw_distance
-	add_child(pmi)
-	var hmi := MultiMeshInstance3D.new()
-	hmi.name = "LampHeads"
-	hmi.multimesh = head_mm
-	hmi.material_override = Paint.glow(Color(1.0, 0.82, 0.5), 2.5)
-	hmi.visibility_range_end = draw_distance * 1.5
-	add_child(hmi)
+		head_mm.add(Transform3D(Basis.looking_at(out, Vector3.UP), p + Vector3(0, 8.0, 0) + out * 0.6))
+	pole_mm.commit(self, "LampPoleMesh")
+	head_mm.commit(self, "LampHeads")

@@ -85,6 +85,47 @@ func _ready() -> void:
 	print("  frame time: p99 %.2f ms, worst %.2f ms" % [p99, samples[-1]])
 	print("  hitches over %.0f ms: %d" % [HITCH_MS, hitches])
 	print("  nodes %d, memory %.0f MB" % [int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
-	var ok := cpu_avg < AVG_BUDGET_MS and hitches == 0 and load_ms < 15000 and load_worst < LOAD_FRAME_MS
+	var tour_hitches := await _tour(world)
+	var ok := cpu_avg < AVG_BUDGET_MS and hitches == 0 and tour_hitches == 0 and load_ms < 15000 and load_worst < LOAD_FRAME_MS
 	print("\n%s" % ("PASS: within budget" if ok else "FAIL: over budget"))
 	get_tree().quit(0 if ok else 1)
+
+
+## The things that happen in play besides driving: arriving in every area
+## (a taxi reset or a restart drops you anywhere), city events starting, the
+## map opening. None of them may stall a frame past HITCH_MS.
+func _tour(world: Node) -> int:
+	var car: Vehicle = world.car
+	var city: CityBuilder = world.city
+	for c in car.get_children():
+		if c is AIDriver:
+			c.queue_free()
+	var bad := 0
+	var worst := 0.0
+	var steps := []
+	for d in city.districts:
+		steps.append(["arrive in " + String(d.id), func():
+			var id: int = city.net.nearest(d.center, float(d.radius))
+			var nb: Array = city.net.neighbours(id)
+			var dir := Vector3.FORWARD if nb.is_empty() else (city.net.points[nb[0]] - city.net.points[id]).normalized()
+			car.place(city.net.points[id] + Vector3(0, 0.8, 0), dir)])
+	for kind in ["ganesh", "bonalu", "baraat", "vip"]:
+		steps.append(["start a " + kind + " event", func():
+			world.events.stop()
+			world.events.start(kind, city.net.nearest(car.global_position + Vector3(80, 0, 0), 300.0))])
+	steps.append(["stop the event", func(): world.events.stop()])
+	for st in steps:
+		var a := Time.get_ticks_usec()
+		st[1].call()
+		var step_worst := (Time.get_ticks_usec() - a) / 1000.0
+		# and the frames that follow, while the area wakes up around you
+		for i in 90:
+			var b := Time.get_ticks_usec()
+			await get_tree().process_frame
+			step_worst = maxf(step_worst, (Time.get_ticks_usec() - b) / 1000.0)
+		worst = maxf(worst, step_worst)
+		if step_worst > HITCH_MS:
+			bad += 1
+			print("  hitch: %.0f ms when we %s" % [step_worst, st[0]])
+	print("  tour: %d steps, worst frame %.0f ms, hitches over %.0f ms: %d" % [steps.size(), worst, HITCH_MS, bad])
+	return bad

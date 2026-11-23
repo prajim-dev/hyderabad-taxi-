@@ -13,19 +13,31 @@ var _list: VBoxContainer
 var _scroll: ScrollContainer
 var extra: VBoxContainer   # optional rows (such as portraits) between the text and the choices
 var pauses := true
+var _dim: ColorRect
+var _frame: DeccanFrame
 
 
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	_card = UIKit.panel(0.92)
-	UIKit.place(_card, Control.PRESET_CENTER, Vector2(-330, -300), Vector2(660, 600))
+	_dim = ColorRect.new()
+	_dim.color = Color(0, 0, 0, 0.45)
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_dim)
+	# a painted Deccani frame behind the card, its arch over the title
+	_frame = DeccanFrame.new()
+	_frame.fill = Color(UIKit.INK, 0.93)
+	_frame.arch_width = 190.0
+	_frame.glow = 0.5
+	add_child(_frame)
+	_card = PanelContainer.new()
+	var clear := StyleBoxEmpty.new()
+	clear.set_content_margin_all(22)
+	clear.content_margin_top = 14
+	_card.add_theme_stylebox_override("panel", clear)
 	add_child(_card)
+	_dock(Control.PRESET_CENTER, Vector2(-330, -300), Vector2(660, 600))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	_card.add_child(v)
@@ -52,6 +64,32 @@ func _ready() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
 	inner.add_child(_list)
+
+
+func _dock(preset: int, off: Vector2, sz: Vector2) -> void:
+	UIKit.place(_frame, preset, off, sz)
+	UIKit.place(_card, preset, off, sz)
+
+
+## A slim column on the right, leaving the scene and the title on the left
+## in view (the main menu).
+func dock_right() -> void:
+	_dock(Control.PRESET_CENTER_RIGHT, Vector2(-470, -250), Vector2(410, 520))
+	_body.custom_minimum_size.x = 340
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.0))
+	g.set_color(1, Color(0, 0, 0, 0.55))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0.35, 0)
+	gt.fill_to = Vector2(1, 0)
+	var tr := TextureRect.new()
+	tr.texture = gt
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tr)
+	move_child(tr, 0)
+	_dim.visible = false
 
 
 func open(title: String, body: String, options: Array) -> void:

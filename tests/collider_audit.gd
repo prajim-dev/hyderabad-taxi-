@@ -18,6 +18,9 @@ var _vis := {}              # Vector2i cell -> Array[AABB]
 
 
 func _ready() -> void:
+	# audit the shortest draw distance (the Low preset): that is where a
+	# batch's draw range is most likely to hide something solid
+	Settings.preset.draw_distance = float(Settings.PRESETS.low.draw_distance)
 	var world: Node = load("res://scenes/city/world.tscn").instantiate()
 	add_child(world)
 	while not world.get("ready_to_play"):
@@ -34,6 +37,7 @@ func _ready() -> void:
 	else:
 		_index_visuals(world)
 		_audit_shapes(world)
+		_audit_ranges(world)
 	if not "--no-drive" in OS.get_cmdline_user_args():
 		await _drive_audit(world)
 	print("== collider audit: %d problem(s)" % fails)
@@ -171,6 +175,61 @@ func _audit_shapes(root: Node) -> void:
 			var nm: String = String(b).get_slice("/", 0)
 			tally[nm] = int(tally.get(nm, 0)) + 1
 		print("       by body: ", tally)
+		for i in mini(bad.size(), 25):
+			print("       " + bad[i])
+
+
+# ------------------------------------------------------------------ draw ranges
+
+## Godot hides a geometry instance by the camera's distance to the centre
+## of its bounds. A batch spread over a big area (one multimesh for the
+## whole city) can hide copies right next to the camera, while their
+## colliders stay: solid things you can't see. Every batch with a draw range
+## must show each of its copies to at least REACH metres from the camera.
+const REACH := 60.0
+
+func _audit_ranges(root: Node) -> void:
+	var checked := 0
+	var bad := []
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for c in node.get_children():
+			stack.append(c)
+		if not (node is GeometryInstance3D) or node.visibility_range_end <= 0.0:
+			continue
+		var origins := PackedVector3Array()
+		var box := AABB()
+		var first := true
+		if node is MultiMeshInstance3D and node.multimesh and node.multimesh.mesh:
+			var mm: MultiMesh = node.multimesh
+			var base: AABB = mm.mesh.get_aabb()
+			for i in mm.instance_count:
+				var xf: Transform3D = node.global_transform * mm.get_instance_transform(i)
+				var ab: AABB = xf * base
+				if ab.size.length() < 0.001:
+					continue     # a hidden (knocked) copy
+				origins.append(ab.get_center())
+				box = ab if first else box.merge(ab)
+				first = false
+		elif node is MeshInstance3D and node.mesh:
+			box = node.global_transform * node.mesh.get_aabb()
+			origins.append(box.position)
+			origins.append(box.end)
+			first = false
+		if first:
+			continue
+		checked += 1
+		var centre := box.get_center()
+		var far := 0.0
+		for o in origins:
+			far = maxf(far, Vector2(o.x - centre.x, o.z - centre.z).length())
+		if far + REACH > node.visibility_range_end:
+			bad.append("%s (copies up to %.0f m from the batch centre, range %.0f m)" % [node.get_path(), far, node.visibility_range_end])
+	if bad.is_empty():
+		_ok("%d drawn batches with a draw range all show their copies within %.0f m" % [checked, REACH])
+	else:
+		_bad("%d of %d batches can hide copies near the camera:" % [bad.size(), checked])
 		for i in mini(bad.size(), 25):
 			print("       " + bad[i])
 

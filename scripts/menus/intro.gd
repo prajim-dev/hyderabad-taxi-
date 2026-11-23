@@ -13,6 +13,8 @@ var _title: Label
 var _tagline: Label
 var _press: Label
 var _black: ColorRect
+var _bars: Array[ColorRect] = []
+var _orn: Control
 var _t := 0.0
 var _done := false
 var _frames := 0   # rendered frames; the clock waits until the card is really on screen
@@ -45,9 +47,27 @@ func _ready() -> void:
 	_presents = _centred("presents", 22, Color("#4a5a66"), 50, false)
 	_url = _centred("www.qdynamics.in", 20, Color("#0a8f8f"), 96, false)
 	_title = _centred("HYDERABAD TAXI", 92, UIKit.SAFFRON, -60)
-	_tagline = _centred("From Driver to Legend", 34, Color("#f4ecdc"), 40)
+	_tagline = _centred("From Driver to Legend", 34, Color("#f4ecdc"), 52)
 	_press = _centred("Press any key", 20, Color(1, 1, 1, 0.8), 230)
-	for n in [_logo, _studio, _presents, _url, _title, _tagline, _press]:
+	# cinema bars for the flight over the Old City
+	for top in [true, false]:
+		var bar := ColorRect.new()
+		bar.color = Color(0.02, 0.02, 0.03)
+		bar.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		bar.custom_minimum_size = Vector2(0, 0)
+		_layer.add_child(bar)
+		_bars.append(bar)
+	# the saffron rule with a diamond under the title, as on the menu and story cards
+	_orn = Control.new()
+	UIKit.place(_orn, Control.PRESET_CENTER, Vector2(-300, 108), Vector2(600, 20))
+	_orn.draw.connect(func():
+		var col := Color(UIKit.SAFFRON, 0.95)
+		var c := Vector2(300, 10)
+		_orn.draw_line(c - Vector2(220, 0), c - Vector2(16, 0), col, 2.0, true)
+		_orn.draw_line(c + Vector2(16, 0), c + Vector2(220, 0), col, 2.0, true)
+		_orn.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -8), c + Vector2(10, 0), c + Vector2(0, 8), c + Vector2(-10, 0)]), col))
+	_layer.add_child(_orn)
+	for n in [_logo, _studio, _presents, _url, _title, _tagline, _press, _orn]:
 		n.modulate.a = 0.0
 	# keep the 3D set out of the first frames so its shaders don't stall the card
 	_set.visible = false
@@ -97,8 +117,14 @@ func _process(delta: float) -> void:
 	cam.global_position = pos
 	var look := Vector3(0, lerpf(40.0, 14.0, e), 0).lerp(_set.taxi.global_position + Vector3(0, 1.0, -6.0), smoothstep(0.62, 1.0, e))
 	cam.look_at(look, Vector3.UP)
+	# bars slide in as the flight starts and open up again for the title
+	var bar_k := smoothstep(REVEAL_START - 0.8, REVEAL_START + 0.6, _t) * (1.0 - smoothstep(REVEAL_START + REVEAL_LEN - 2.2, REVEAL_START + REVEAL_LEN - 0.8, _t))
+	var bh := 0.11 * _layer.get_viewport().get_visible_rect().size.y * bar_k
+	_bars[0].offset_bottom = bh
+	_bars[1].offset_top = -bh
 	if _t > REVEAL_START + REVEAL_LEN - 2.0:
 		_fade(_title, REVEAL_START + REVEAL_LEN - 2.0, 999.0)
+		_fade(_orn, REVEAL_START + REVEAL_LEN - 1.4, 999.0)
 		_fade(_tagline, REVEAL_START + REVEAL_LEN - 1.2, 999.0)
 		_title.label_settings.font_size = int(lerpf(110.0, 92.0, clampf((_t - (REVEAL_START + REVEAL_LEN - 2.0)) / 1.5, 0.0, 1.0)))
 	if _t > REVEAL_START + REVEAL_LEN:
