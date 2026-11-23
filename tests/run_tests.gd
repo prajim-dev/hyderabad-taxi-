@@ -236,6 +236,32 @@ func _ready() -> void:
 				blocked_pts += 1
 				print("    blocked: %s by %s (%s)" % [rp.round(), h.collider.name, city.district_at(rp).get("id", "-")])
 	check(blocked_pts == 0, "nothing solid stands on any road (%d blocked points)" % blocked_pts)
+	# every stop: a taxi-sized box swept from the pad back onto the road,
+	# straight out and at an angle both ways, meets nothing solid
+	var exit_bad := 0
+	var exit_box := BoxShape3D.new()
+	exit_box.size = Vector3(2.0, 1.0, 4.4)
+	var eq := PhysicsShapeQueryParameters3D.new()
+	eq.shape = exit_box
+	eq.collision_mask = 1
+	for sv in city.services:
+		var pad: Vector3 = sv.pos
+		var lane: Vector3 = sv.road
+		var fwd: Vector3 = sv.facing
+		for target in [lane, lane + fwd * 12.0, lane - fwd * 12.0]:
+			var dir: Vector3 = target - pad
+			dir.y = 0
+			var steps := int(dir.length() / 1.5) + 1
+			for k in range(1, steps + 1):
+				var at: Vector3 = pad + dir * (float(k) / steps)
+				eq.transform = Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), Vector3(at.x, 0.9, at.z))
+				var ehits := sp_space.intersect_shape(eq, 4)
+				var solid := ehits.filter(func(h): return String(h.collider.name) != "Ground")
+				if not solid.is_empty():
+					exit_bad += 1
+					print("    stop exit blocked: %s (%s) at %s by %s" % [sv.name, sv.type, at.round(), solid[0].collider.name])
+					break
+	check(exit_bad == 0, "the way out of every stop onto the road is clear (%d blocked)" % exit_bad)
 	var pad_clear := true
 	var solid_count := 0
 	var space := get_viewport().world_3d.direct_space_state
