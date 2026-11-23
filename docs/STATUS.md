@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## CI: fewer GitHub Actions minutes (branch `ci/save-actions-minutes`, 2026-11-23)
+- Prajim is close to the free GitHub Actions allowance for a private repository. Each push used to run the full checks twice (once for the branch push, once for its pull request), about 15 minutes each.
+- The workflow now runs once per pull request and once per change to main. Docs-only changes don't run, a newer push cancels the older run, and "[skip ci]" in a commit message skips it. Test reports are kept 7 days and builds 14 days, to save storage.
+- Working rule: run the checks in the cloud container before pushing, push each pull request once when it is ready, and use "[skip ci]" for doc fixes and conflict merges whose tests pass locally.
+
 ## Phase 6c: clearer daylight and city lights (branch `phase6c/render-quality`, 2026-11-23)
 - Prajim asked for better graphics and rendering quality. Renders with the Vulkan Mobile renderer (the one the game uses) showed washed-out, greyish daylight and noisy checkerboard windows at dusk.
 - Daylight: a stronger sun (1.5 at noon), slightly lower fill light so lit walls and shade read apart, a bluer sky and a pale blue horizon instead of grey-beige, thinner fog by day (0.0009, back to 0.0016 at dusk and night), a little more saturation and contrast.
