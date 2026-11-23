@@ -44,6 +44,9 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [ ] Prajim, 2026-11-22: continue building the rest of the world, with finer detail that makes the game stand out. Test everything. Deep characterisation. Better in-game elements, effects and visual trails for a surreal feel.
 - [ ] Prajim, 2026-11-22: background music with a reggae vibe. More natural, varied sounds for characters, pedestrians and others. Simpler, more authentic language.
 - [ ] Prajim, 2026-11-22: the garage reachable from the menu, as an interactive shop whose upgrades unlock only after spending cash.
+- [ ] Richer scenes with more characterisation.
+- [x] Prajim, 2026-11-22: more natural speech, fun cultural anecdotes, more depth in the characters. Done in Phase 5a: true stories about every area told on rides, chat that doesn't repeat, and four regulars (Nawab Saab, Deepa, Chef Yusuf, Inspector Naidu) whose stories unfold over three rides each.
+- [ ] Prajim, 2026-11-22: finer detail in the surroundings, fast rendering with no freezes, no surprise blockers anywhere.
 
 ## Guidance and UX
 - [x] A GPS line on the road, waypoints, and markers for hotspots, passengers and challenges, with a legend on the map.

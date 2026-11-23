@@ -685,28 +685,160 @@
    "name": "Nawab Saab",
    "type": "elderly",
    "home": "old_city",
-   "story": "A retired poet who knew Sameer's father. Each ride he shares a verse and a memory of 2007."
+   "story": "A retired poet who knew Sameer's father. Each ride he shares a verse and a memory of 2007.",
+   "after_fares": 2,
+   "rides": [
+    {
+     "to": "tank_bund",
+     "pickup": "Assalamualaikum, beta. You hold the wheel just like your father did.",
+     "ride": [
+      "Your father drove me to every mushaira in this city. Not once did he take money for it.||He never told me that, Nawab Saab.",
+      "A verse for the road: 'Even the city's night has light, if there's a lamp in the heart.' I wrote that in his taxi, you know.",
+      "Slowly by the lake, beta. Not for me. For him."
+     ],
+     "drop": "Khuda hafiz, Sameer miyan. Come for chai on Friday. I'll make it too sweet, like always."
+    },
+    {
+     "to": "abids_koti",
+     "pickup": "Abids, beta. Sunday books. A poet has to keep buying books he will never finish.",
+     "ride": [
+      "Once your father raced a bus to get me to a reading on time. We reached before the chief guest.||That sounds exactly like him.",
+      "The night before the accident in 2007 he came to my house. He said, 'Nawab Saab, after this one, no more racing.' I believed him.",
+      "Some promises get kept by the people left behind, beta. Remember that."
+     ],
+     "drop": "Here, my old ghazals, for Ayesha. Tell her the margins are full of your father's jokes."
+    },
+    {
+     "to": "golconda",
+     "pickup": "Golconda, beta. I want to see the sunset from the top once more, while my knees still agree.",
+     "ride": [
+      "When we were young we'd clap at the gate and argue about who heard it at the top. Nobody did. We just liked arguing.",
+      "Your father would be proud. Not of the races. Of how you stop at every signal, even with nobody watching.||Most signals, Nawab Saab. Most.",
+      "One last verse, then I'll be quiet: 'The roads stay the same. Only the travellers change.'"
+     ],
+     "drop": "Shukriya, beta. From today you're not my driver, you're family. No arguments."
+    }
+   ]
   },
   {
    "id": "deepa",
    "name": "Deepa",
    "type": "office_worker",
    "home": "hitec_city",
-   "story": "A programmer who keeps missing the shuttle. Later she helps Sameer find Vikram Rao's records."
+   "story": "A programmer who keeps missing the shuttle. Later she helps Sameer find Vikram Rao's records.",
+   "after_fares": 4,
+   "rides": [
+    {
+     "to": "madhapur",
+     "pickup": "Please tell me you're free. The shuttle left while I was still in the lift.",
+     "ride": [
+      "Every single day the shuttle and I miss each other by thirty seconds. It's basically a love story.",
+      "I'm Deepa, by the way. Backend developer. When something breaks at 2am, it's my phone that rings.||Mine rings at 2am too. Usually someone stuck after a wedding.",
+      "Okay, that's worse. You win."
+     ],
+     "drop": "Near the lake is perfect. My flatmate's making pesarattu, I can smell it from here."
+    },
+    {
+     "to": "gachibowli",
+     "pickup": "Sameer! Same shuttle, same tragedy. Gachibowli, please.",
+     "ride": [
+      "My mom called. She's found me 'a nice boy' again. Dentist, Vijayawada. I've been very busy since she called.",
+      "Can I tell you something? I want to quit and build my own app. For auto and cab drivers. Fair fares, no commission.||Build it. I'll be your first user.",
+      "You're saying that for the five stars.||Obviously. But I also mean it."
+     ],
+     "drop": "Five stars. Obviously. And you're on my beta testers list now."
+    },
+    {
+     "to": "financial_district",
+     "pickup": "I did it. I handed in my notice. Financial District, I'm meeting an investor and my hands are shaking.",
+     "ride": [
+      "Talk to me about anything. Biryani. Cricket. Just not term sheets.",
+      "Okay, practice: 'We help ten thousand drivers earn fairly.' Does that sound real?||Sounds like something my father would have wanted.",
+      "If this works, your name goes on the office wall. Founding driver."
+     ],
+     "drop": "Wish me luck. No, don't, I'll get nervous. Okay, wish me a little luck."
+    }
+   ]
   },
   {
    "id": "chef_yusuf",
    "name": "Chef Yusuf",
    "type": "food_vlogger",
    "home": "secunderabad",
-   "story": "Runs a biryani channel. Pays in fame: his videos boost Sameer's street cred."
+   "story": "Runs a biryani channel. Pays in fame: his videos boost Sameer's street cred.",
+   "after_fares": 6,
+   "rides": [
+    {
+     "to": "old_city",
+     "pickup": "Camera's rolling, bhai, say hi to forty thousand people! Old City, we're hunting the best haleem.",
+     "ride": [
+      "Rule one of food vlogging: never eat the first thing you see. Rule two: always eat the first thing you see.",
+      "Which is better, Old City biryani or Secunderabad biryani? Careful, half my viewers are from each side.||Whichever one is in front of me.",
+      "Most diplomatic answer ever. You're going in the video."
+     ],
+     "drop": "Tag yourself when it's up! Badshah, the official taxi of good food."
+    },
+    {
+     "to": "banjara_hills",
+     "pickup": "Fancy episode today. Banjara Hills, a fusion place. Biryani sushi. Pray for me.",
+     "ride": [
+      "My grandfather ran a tiny biryani stall near the station for forty years. No name board. Everyone just knew.",
+      "Sometimes I feel I'm only filming what he built. Every plate is his recipe, somewhere.||Then you're keeping it alive. That counts.",
+      "Arre, stop being so wise. I'll cry on camera and my editor will use it."
+     ],
+     "drop": "Biryani sushi. If I don't post tonight, tell my mother I was brave."
+    },
+    {
+     "to": "dilsukhnagar",
+     "pickup": "Big news! I'm opening a stall, a real one, with a name board. Dilsukhnagar, let's see the spot.",
+     "ride": [
+      "I'm calling it 'Dada's Degh'. Same recipe, same copper pot, and finally a name.",
+      "First plate is yours, free, for life. Don't tell anyone, they'll all become taxi drivers.||My lips are sealed. Mostly with biryani.",
+      "That line's going in the video too. Bhai, you need your own channel."
+     ],
+     "drop": "Opening day is Friday. Bring Ayesha, bring Rafiq chacha, bring the whole Old City."
+    }
+   ]
   },
   {
    "id": "inspector_naidu",
    "name": "Inspector Naidu",
    "type": "business",
    "home": "banjara_hills",
-   "story": "Off duty, he rides in silence. He knows the 2007 crash was never investigated."
+   "story": "Off duty, he rides in silence. He knows the 2007 crash was never investigated.",
+   "after_fares": 10,
+   "rides": [
+    {
+     "to": "secunderabad",
+     "pickup": "Secunderabad. And not too much talking.",
+     "ride": [
+      "Hm.",
+      "You drive like someone taught you properly. Most young fellows think the horn is a brake.||My father taught me. And Ustad Rafiq.",
+      "Hm. I know."
+     ],
+     "drop": "Keep the change. Drive safe, Khan."
+    },
+    {
+     "to": "tank_bund",
+     "pickup": "Tank Bund. Slowly. I want to look at the lake.",
+     "ride": [
+      "Twenty years in uniform. What I remember most isn't the big cases. It's the ones I couldn't finish.",
+      "Every monsoon I come and look at that bend near the Buddha. Don't ask me why.||I think I know why, sir.",
+      "Hm. Then you know more than my bosses."
+     ],
+     "drop": "Same time next week, maybe. If I can't sleep again."
+    },
+    {
+     "to": "abids_koti",
+     "pickup": "Abids. My daughter's college function. I'm in uniform under this jacket, so behave.",
+     "ride": [
+      "My daughter wants to join the police. I told her, be a doctor, like your sister.||Ayesha says the hospital is worse than any police station.",
+      "Ha! Smart girl. Khan, whatever happens with that old file, you keep driving clean. Promise me.||Promise, sir.",
+      "Good. A clean driver is a hard man to blame."
+     ],
+     "drop": "Thank you, Khan. You're a good boy. Don't tell anyone I said that."
+    }
+   ]
   }
  ],
  "safety_lines": {
@@ -786,5 +918,6 @@
    "Some minister, must be. We wait, what else.",
    "Every week a convoy. The traffic police must be tired."
   ]
- }
+ },
+ "_note_regulars": "Regulars are people Sameer gets to know ride by ride. Each turns up waving (violet beam) in their home area once they unlock (after_fares) and at most once a day. Their rides go in order: a pickup line, ride lines said one after another, and a drop line. '||' splits a line into theirs and Sameer's answer."
 }

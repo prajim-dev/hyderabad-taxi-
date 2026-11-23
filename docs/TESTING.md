@@ -113,6 +113,13 @@ Get the build from the `fix/clear-stop-exits` pull request's Actions run.
 - [ ] Pull into a fuel station, then drive back out onto the road, straight and at an angle in both directions. Nothing stops the taxi: no yellow and black bollards, poles, trees, stalls or cones stand in the way.
 - [ ] Do the same at a few other stops (food stall, garage, home). In Uppal, the stadium tiffin stop now sits on a road clear of the stadium wall.
 - [ ] Kerbs elsewhere still have their lamp posts, bollards and trees.
+### Phase 5a: city stories and regulars
+Get the build from the `phase5a/anecdotes` pull request's Actions run.
+- [ ] On a few rides in different areas, listen to the chat: now and then Sameer or the passenger tells a short story about the area (Charminar's plague, the Golconda clap, the sunken Buddha). The stories fit where you are, and none repeats soon.
+- [ ] On a long ride, the passenger doesn't say the same line twice.
+- [ ] After a couple of fares, drive around the Old City: Nawab Saab waves with a violet beam and a toast says he's up ahead. Pick him up: his lines come in order and tell a story about Sameer's father. At the drop, a toast says "ride 1 of 3".
+- [ ] He doesn't wave again the same day. On a later day his second ride continues the story. Deepa (HITEC City), Chef Yusuf (Secunderabad) and Inspector Naidu (Banjara Hills) turn up later in the same way.
+- [ ] Save, load, and the regulars carry on where they left off.
 
 ### Phase 4f: light trails, speed streaks and the flow state
 Get the build from the `phase4f/trails` pull request's Actions run.

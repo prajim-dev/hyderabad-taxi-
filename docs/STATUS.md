@@ -13,6 +13,26 @@ Newest first. Each entry says what was done and what comes next, so work can res
 - Stops no longer land against a landmark: `_pad_spot` tries the next nearest road points (left kerb first, then the other kerb) when a pad or driveway would run into a landmark's footprint. This moved Uppal's stadium tiffin stop off the stadium wall.
 - New test: from every stop's pad, a taxi-sized box sweeps to the lane and 12 m up and down the road. Any solid in the way fails the run. Main had 3 blocked exits (Uppal Stadium Tiffins, Uppal Fuels, Highway Fuels LB Nagar); now 0.
 - Next: Phase 5 (deeper characters, natural speech, city anecdotes, finer details, load-time and freeze checks).
+## Phase 5a: city stories and regulars (branch `phase5a/anecdotes`, 2026-11-22)
+- Prajim asked for more natural speech, fun cultural anecdotes and more depth in the characters.
+- `data/city/anecdotes.json`: two to five short, true stories for every area, 23 areas in all, including the four from the districts PR. Some are told by Sameer, with the passenger reacting ("Wah, I didn't know that!"). Others are a passenger's question with Sameer's answer. Examples: the Golconda clap, the Buddha that sank in Hussain Sagar, the Residency love story in Koti, Falaknuma's 101-seat table.
+  - On a ride, about a third of the chat is a story about where the taxi is. A story isn't retold until about 40 others have been told.
+- Ride chat no longer repeats: the last 12 lines said are skipped when picking the next one.
+- Regulars: Nawab Saab (Old City), Deepa (HITEC City), Chef Yusuf (Secunderabad) and Inspector Naidu (Banjara Hills).
+  - The four regulars were in the data but never appeared. Each one now waves with a violet beam in their home area, once a day at most. They unlock after 2, 4, 6 and 10 fares.
+  - Each has three rides in order, each with its own pickup, a few lines said one after another, and a drop line. Their stories run as follows:
+    - Nawab Saab remembers Sameer's father.
+    - Deepa quits her job to build a fair-fare app.
+    - Chef Yusuf opens his grandfather's biryani stall.
+    - Naidu talks about the case he never closed.
+  - Each ride gives +2 street cred, and a toast shows "ride 2 of 3". Progress is saved in `GameState.regulars`.
+- Tests:
+  - Every area has stories.
+  - Each story is told once, never twice, and spoken cleanly.
+  - Chat doesn't repeat.
+  - A regular is due at home, waves, boards for ride one, says their lines in order, is remembered, doesn't come back the same day, and picks up at ride two the next day.
+  - Every regular's rides use real places.
+- Next: finer details in the surroundings, then load-time and freeze checks.
 
 ## Phase 4f: light trails, speed streaks and the flow state (branch `phase4f/trails`, 2026-11-22)
 - `scripts/fx/light_trails.gd` (`LightTrails`): long-exposure light trails in one mesh and one draw call.
