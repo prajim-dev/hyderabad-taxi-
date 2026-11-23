@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Fix: clear ways out of every stop (branch `fix/clear-stop-exits`, 2026-11-22)
+- Prajim's report: coming back onto the road from a fuel station, the yellow and black bollards stopped the taxi dead.
+- Cause: kerbside furniture (bollards, junction boxes, lamp posts, stalls, cones, street trees) was placed without knowing where the stops' driveways run.
+- Each stop's driveway is now a reserved strip. Nothing solid is placed on it or on the pad (`_at_stop` in `city_builder.gd`). Bollards are checked one by one, so a row keeps the posts that are clear.
+- Stops no longer land against a landmark: `_pad_spot` tries the next nearest road points (left kerb first, then the other kerb) when a pad or driveway would run into a landmark's footprint. This moved Uppal's stadium tiffin stop off the stadium wall.
+- New test: from every stop's pad, a taxi-sized box sweeps to the lane and 12 m up and down the road. Any solid in the way fails the run. Main had 3 blocked exits (Uppal Stadium Tiffins, Uppal Fuels, Highway Fuels LB Nagar); now 0.
+- Next: Phase 5 (deeper characters, natural speech, city anecdotes, finer details, load-time and freeze checks).
 ## Phase 5b: smooth loading (branch `phase5b/smooth-loading`, 2026-11-22)
 - Prajim asked that the place renders fast and the screen never freezes.
 - Measured the loading screen frame by frame. Laying the footpaths blocked a single frame for about 2 s, so the bar froze. The outskirts, the street lattices and the world setup after the city added 300 to 450 ms each.
