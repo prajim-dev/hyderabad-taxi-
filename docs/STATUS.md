@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 6c: clearer daylight and city lights (branch `phase6c/render-quality`, 2026-11-23)
+- Prajim asked for better graphics and rendering quality. Renders with the Vulkan Mobile renderer (the one the game uses) showed washed-out, greyish daylight and noisy checkerboard windows at dusk.
+- Daylight: a stronger sun (1.5 at noon), slightly lower fill light so lit walls and shade read apart, a bluer sky and a pale blue horizon instead of grey-beige, thinner fog by day (0.0009, back to 0.0016 at dusk and night), a little more saturation and contrast.
+- The post-process distance haze is lighter (12 % instead of 20 %), starts further out and is tinted sky blue, so the skyline stays crisp.
+- City lights: lit windows now come on floor by floor (an office floor working late, a family home with every room on), and far away they blend into an even glow instead of flickering pixel noise.
+- Visual only: no gameplay, collider or performance change (same draw calls, a few more ALU ops in the building shader).
+- Next: Prajim's review of Phase 6, then the next phase in PLAN.md.
+
 ## Fix: knocked-over traffic always gets back up (2026-11-23)
 - The map audit sometimes found one traffic car on its side (Osmania, Financial District). A car tipped by a knock is set back on its wheels after 2 s, but two cases skipped that: a car at a dead end (no lane to return to), and a car that had come to rest, because a resting body skips the physics step that applies the reset.
 - `traffic_car.gd` now rights a dead-end car where it lies and wakes the body for the reset. The audit gives a just-knocked car the same 2 s grace before counting it as flipped.

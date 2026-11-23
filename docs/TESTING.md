@@ -108,6 +108,13 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
+### Phase 6c: clearer daylight and city lights
+Get the build from the `phase6c/render-quality` pull request's Actions run.
+- [ ] At midday the sky is blue, the far skyline is crisp, and sunlit walls stand out clearly from shade. Nothing looks washed out or grey.
+- [ ] At dusk and night, lit windows come on in whole floors in the towers and homes. From far away they glow evenly, with no flickering speckles as the camera moves.
+- [ ] Rain still greys the light and thickens the fog.
+- [ ] The fps at each place is the same as before.
+
 ### Fix: clear ways out of every stop
 Get the build from the `fix/clear-stop-exits` pull request's Actions run.
 - [ ] Pull into a fuel station, then drive back out onto the road, straight and at an angle in both directions. Nothing stops the taxi: no yellow and black bollards, poles, trees, stalls or cones stand in the way.

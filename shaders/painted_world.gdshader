@@ -124,7 +124,7 @@ void fragment() {
 		col = mix(vec3(lum), col, saturation);
 		col = (col - 0.5) * contrast + 0.5;
 		// aerial perspective: distant things soften toward the haze
-		col = mix(col, vec3(0.84, 0.84, 0.82), smoothstep(180.0, 700.0, dc) * 0.2 + haze * 0.35);
+		col = mix(col, vec3(0.76, 0.83, 0.9), smoothstep(220.0, 800.0, dc) * 0.12 + haze * 0.35);
 		if (dream > 0.01) {
 			// dreamlike grade: cool violet shadows, rose-gold highlights, and a
 			// slow wash of colour drifting round the edges of the view

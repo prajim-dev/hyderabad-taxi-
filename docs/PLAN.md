@@ -65,6 +65,8 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] Prajim, 2026-11-22: a reggae vibe in the background music; more natural, varied sounds for characters and pedestrians; simpler, more authentic language (Phase 4d: a reggae riddim under seven area tunes, formant-voiced gasps, calls, laughs, cheers and crowd murmur, 26 more street lines; story lines simplified in 4b).
 - [x] Richer sound effects. Hyderabadi music for each place: qawwali and dholak in the Old City, Deccani folk at Golconda, lounge in the hills, electronic in HITEC City.
 
+- [ ] Prajim, 2026-11-23: no invisible collisions anywhere (audit the map); better graphics, detail and rendering quality; no latency or freezing; menus, intro and story screens with more imagery and graphic style; check everything for errors and inconsistencies, then continue to the next phase. Done so far: Phase 6c (clearer daylight and city lights).
+
 ## Delivery
 - [x] A small download, easy install and fast loading (a progress bar, and the city built in steps).
 - [ ] Every phase is tested with docs/TESTING.md (functionality, gameplay, performance) before it is called done.
