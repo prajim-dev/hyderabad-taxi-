@@ -39,24 +39,36 @@ static func button(text: String, size := 22) -> Button:
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = Vector2(220, 48)
+	# dark lacquer buttons with a saffron hairline; the one under the finger
+	# or the pad's focus lights up saffron
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var sb := StyleBoxFlat.new()
 		sb.set_corner_radius_all(10)
 		sb.set_content_margin_all(10)
+		sb.border_color = Color(SAFFRON, 0.45)
+		sb.set_border_width_all(1)
+		sb.shadow_color = Color(0, 0, 0, 0.25)
+		sb.shadow_size = 3
 		match state:
-			"normal": sb.bg_color = Color(PAPER, 0.92)
-			"hover": sb.bg_color = SAFFRON
+			"normal": sb.bg_color = Color(INK.lightened(0.12), 0.88)
+			"hover":
+				sb.bg_color = SAFFRON
+				sb.border_color = Color(1, 1, 1, 0.6)
 			"pressed": sb.bg_color = SAFFRON.darkened(0.2)
 			"focus":
-				sb.bg_color = Color(SAFFRON, 0.9)
-				sb.border_color = INK
+				sb.bg_color = Color(SAFFRON, 0.92)
+				sb.border_color = PAPER
 				sb.set_border_width_all(2)
-			"disabled": sb.bg_color = Color(PAPER, 0.35)
+			"disabled":
+				sb.bg_color = Color(INK, 0.5)
+				sb.border_color = Color(SAFFRON, 0.15)
 		b.add_theme_stylebox_override(state, sb)
-	b.add_theme_color_override("font_color", INK)
+	b.add_theme_color_override("font_color", PAPER)
 	b.add_theme_color_override("font_hover_color", INK)
 	b.add_theme_color_override("font_pressed_color", INK)
 	b.add_theme_color_override("font_focus_color", INK)
+	b.add_theme_color_override("font_hover_pressed_color", INK)
+	b.add_theme_color_override("font_disabled_color", Color(PAPER, 0.35))
 	b.pressed.connect(func(): Audio.play("click", -8.0))
 	return b
 
