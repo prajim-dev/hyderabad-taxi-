@@ -231,6 +231,21 @@ func _blocked(p: Vector3, r: float) -> bool:
 	return false
 
 
+## True when p (with radius r) is on a stop's pad or the driveway out of it,
+## where nothing solid may stand.
+func _at_stop(p: Vector3, r: float) -> bool:
+	var key := _bkey(p.x, p.z)
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var k := Vector2i(key.x + dx, key.y + dz)
+			if not _blockers.has(k):
+				continue
+			for it in _blockers[k]:
+				if (it.k == "driveway" or it.k == "service") and _dist_seg_xz(p, it.a, it.b) < float(it.r) + r:
+					return true
+	return false
+
+
 static func _dist_seg_xz(p: Vector3, a: Vector3, b: Vector3) -> float:
 	var ap := Vector2(p.x - a.x, p.z - a.z)
 	var ab := Vector2(b.x - a.x, b.z - a.z)
@@ -773,15 +788,13 @@ func _place_services() -> void:
 		var facing := Vector3.FORWARD
 		var on_road := raw
 		if id >= 0:
+			var pick := _pad_spot(id, raw)
+			id = pick[0]
 			var p := net.points[id]
-			var nbs := net.neighbours(id)
-			var t := Vector3.FORWARD
-			if nbs.size() > 0:
-				t = (net.points[nbs[0]] - p)
-				t.y = 0
-				t = t.normalized()
-			var left := Vector3(t.z, 0, -t.x)
-			# Hyderabad drives on the left: pads sit on the left kerb
+			var t: Vector3 = pick[1]
+			var left: Vector3 = Vector3(t.z, 0, -t.x) * float(pick[2])
+			# Hyderabad drives on the left: pads sit on the left kerb (the
+			# other kerb only when a landmark fills the left one)
 			pos = p + left * (net.widths[id] * 0.5 + 7.0)
 			pos.y = 0
 			facing = t
@@ -792,6 +805,9 @@ func _place_services() -> void:
 			var dw := PackedVector3Array([p + left * net.widths[id] * 0.4, pos])
 			ribbon(drive, dw, 9.0, 0.055)
 			_hash_seg(_street_segs, dw[0], dw[1], 9.0, 5000 + services.size())
+			# keep the way in and out of the stop clear of street furniture,
+			# stalls and poles, both straight out and at an angle
+			_add_blocker("driveway", p, pos, 9.0)
 		var entry := {"type": s.type, "name": s.name, "district": s.district, "pos": pos, "facing": facing, "road": on_road, "food": s.get("food", "")}
 		services.append(entry)
 		_add_blocker("service", pos, pos, 21.0)
@@ -801,6 +817,48 @@ func _place_services() -> void:
 	mi.material_override = _street_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## Where a stop's pad goes: the road point nearest the asked-for spot, on its
+## left kerb, unless the pad or its driveway would run into a landmark. Then
+## the next nearest road points are tried, left kerb first, so no stop is
+## ever boxed in by a palace wall. Returns [point id, road direction, side].
+func _pad_spot(first: int, raw: Vector3) -> Array:
+	var ids: Array = [first]
+	var near: Array = net.near_ids(raw, 90.0)
+	near.sort_custom(func(a, b): return net.points[a].distance_squared_to(raw) < net.points[b].distance_squared_to(raw))
+	for n in near:
+		if n != first and net.points[n].y < 1.0:
+			ids.append(n)
+	for side: float in [1.0, -1.0]:
+		for id: int in ids:
+			var p := net.points[id]
+			var nbs := net.neighbours(id)
+			var t := Vector3.FORWARD
+			if nbs.size() > 0:
+				t = net.points[nbs[0]] - p
+				t.y = 0
+				t = t.normalized()
+			var left := Vector3(t.z, 0, -t.x) * side
+			var pad := p + left * (net.widths[id] * 0.5 + 7.0)
+			if not _landmark_hits(pad, 13.0) and not _landmark_hits(p + left * net.widths[id] * 0.5, 6.0):
+				return [id, t, side]
+	var t0 := Vector3.FORWARD
+	var nb0 := net.neighbours(first)
+	if nb0.size() > 0:
+		t0 = net.points[nb0[0]] - net.points[first]
+		t0.y = 0
+		t0 = t0.normalized()
+	return [first, t0, 1.0]
+
+
+## True when a circle of radius r at p reaches into a landmark's footprint.
+func _landmark_hits(p: Vector3, r: float) -> bool:
+	for lm in landmarks:
+		var fp: float = Landmarks.FOOTPRINT.get(lm, 0.0)
+		if fp > 0.0 and Vector2(p.x - landmarks[lm].x, p.z - landmarks[lm].z).length() < fp * 0.85 + r:
+			return true
+	return false
 
 
 func _district_by_id(id: String) -> Dictionary:
@@ -968,7 +1026,7 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 				list.append([Transform3D(basis.scaled_local(size), pos), Color(palette[rng.randi() % palette.size()]), size, basis, -left * side])
 				# stalls back onto the shopfronts, leaving the kerb side of the footpath for people
 				var kerb: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.5)
-				if style.stalls and rng.randf() < 0.55:
+				if style.stalls and rng.randf() < 0.55 and not _at_stop(kerb, 2.0):
 					stalls.append([kerb, basis, rng.randi()])
 					# crates of fruit and a clay water pot beside the stall
 					if rng.randf() < 0.5:
@@ -998,9 +1056,13 @@ func _line_street(e: Dictionary, d: Dictionary, style: Dictionary, palette: Arra
 				elif roll < 0.42:
 					prop_spots.append(["tyres", basis, along])
 			elif rng.randf() < float(style.trees):
-				trees.append(a + t * (s + width * 0.5) + left * side * (w * 0.5 + 4.0))
+				var tp: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 4.0)
+				if not _at_stop(tp, 1.0):
+					trees.append(tp)
 			if rng.randf() < float(style.trees) * 0.4:
-				trees.append(a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.2))
+				var tp2: Vector3 = a + t * (s + width * 0.5) + left * side * (w * 0.5 + 1.2)
+				if not _at_stop(tp2, 1.0):
+					trees.append(tp2)
 			s += width + rng.randf_range(gap[0], gap[1])
 
 
@@ -1457,7 +1519,7 @@ func _build_lamps() -> void:
 			# a pole (or bench) beside one road can land on another one at a
 			# junction: leave those out so nothing stands in a lane
 			var pole_at := pts[i] + left * side * (w * 0.5 + 1.0)
-			if pts[i].y > 1.0 or not _near_road(pole_at, 0.4):
+			if pts[i].y > 1.0 or (not _near_road(pole_at, 0.4) and not _at_stop(pole_at, 0.5)):
 				poles.append([pole_at, -left * side])
 			# solid street furniture: bus shelters, junction boxes, bollards
 			if pts[i].y < 1.0 and not _near_road(pts[i] + left * side * (w * 0.5 + 2.2) + t * 9.0, 0.6):
@@ -1466,12 +1528,18 @@ func _build_lamps() -> void:
 				if i % 11 == 6 and not _blocked(at, 3.0):
 					_shelter(furniture, at, face)
 				elif i % 6 == 2:
-					furniture.append([Vector3(0.8, 1.3, 0.5), face, at + Vector3(0, 0.65, 0), Color("#7d8288")])
+					if not _at_stop(at, 1.0):
+						furniture.append([Vector3(0.8, 1.3, 0.5), face, at + Vector3(0, 0.65, 0), Color("#7d8288")])
 				elif i % 9 == 4:
+					# yellow-and-black bollards at the kerb: each one checked on its own
+					# spot, so none stands in a stop's driveway or another road
 					for b in 4:
-						furniture.append([Vector3(0.22, 0.9, 0.22), Basis(), pts[i] + left * side * (w * 0.5 + 0.6) + t * (b * 1.6 - 2.4) + Vector3(0, 0.45, 0), Color("#f2c230") if b % 2 == 0 else Color("#26232e")])
+						var bp := pts[i] + left * side * (w * 0.5 + 0.6) + t * (b * 1.6 - 2.4)
+						if _at_stop(bp, 0.6) or _near_road(bp, 0.4):
+							continue
+						furniture.append([Vector3(0.22, 0.9, 0.22), Basis(), bp + Vector3(0, 0.45, 0), Color("#f2c230") if b % 2 == 0 else Color("#26232e")])
 			# now and then the traffic police leave cones or a barricade by the kerb
-			if i % 7 == 3 and pts[i].y < 1.0 and not _near_road(pts[i] + left * side * (w * 0.5 + 1.2) + t * 4.0, 0.0):
+			if i % 7 == 3 and pts[i].y < 1.0 and not _near_road(pts[i] + left * side * (w * 0.5 + 1.2) + t * 4.0, 0.0) and not _at_stop(pts[i] + left * side * (w * 0.5) + t * 6.0, 3.0):
 				var kb := pts[i] + left * side * (w * 0.5 - 0.3) + t * 4.0
 				if rng.randf() < 0.5:
 					prop_spots.append(["barricade", Basis.looking_at(left, Vector3.UP), kb])
