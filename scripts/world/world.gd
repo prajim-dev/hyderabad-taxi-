@@ -93,6 +93,8 @@ func _ready() -> void:
 	garage.closed.connect(_on_menu_closed)
 	if Settings.touch_ui():
 		add_child(TouchControls.new())
+	_load_step.text = "Calling the traffic"
+	await get_tree().process_frame
 	traffic = TrafficManager.new()
 	add_child(traffic)
 	TrafficCar.hazards = city.hazards
@@ -103,6 +105,8 @@ func _ready() -> void:
 	peds.setup(city, car, int(Settings.preset.get("pedestrians", 16)))
 	peds.hit.connect(_on_ped_hit)
 	TrafficCar.peds = peds
+	_load_step.text = "Waking up the police"
+	await get_tree().process_frame
 	police = PoliceManager.new()
 	police.name = "Police"
 	add_child(police)
@@ -137,6 +141,8 @@ func _ready() -> void:
 	add_child(props)
 	props.setup(car, city.prop_spots)
 	props.knocked.connect(_on_prop_knocked)
+	_load_step.text = "Filling the streets"
+	await get_tree().process_frame
 	ambient = AmbientLife.new()
 	ambient.name = "AmbientLife"
 	add_child(ambient)
@@ -169,6 +175,8 @@ func _ready() -> void:
 	life.setup(city, car, hud)
 	life.bumped.connect(func(kind, kmh, _at): fares.on_hazard(kind, kmh))
 	life.commotion.connect(func(at): peds.alarm(at, 26.0))
+	_load_step.text = "Hanging the lights"
+	await get_tree().process_frame
 	ramzan = RamzanLights.new()
 	ramzan.name = "RamzanLights"
 	add_child(ramzan)

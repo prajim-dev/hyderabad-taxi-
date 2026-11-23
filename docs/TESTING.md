@@ -120,6 +120,11 @@ Get the build from the `phase5a/anecdotes` pull request's Actions run.
 - [ ] After a couple of fares, drive around the Old City: Nawab Saab waves with a violet beam and a toast says he's up ahead. Pick him up: his lines come in order and tell a story about Sameer's father. At the drop, a toast says "ride 1 of 3".
 - [ ] He doesn't wave again the same day. On a later day his second ride continues the story. Deepa (HITEC City), Chef Yusuf (Secunderabad) and Inspector Naidu (Banjara Hills) turn up later in the same way.
 - [ ] Save, load, and the regulars carry on where they left off.
+### Phase 5b: smooth loading
+Get the build from the `phase5b/smooth-loading` pull request's Actions run.
+- [ ] Start a game and watch the loading screen: the bar keeps moving the whole way, with captions such as "Paving the footpaths", "Calling the traffic" and "Hanging the lights". It never sticks for a second or more.
+- [ ] Time it: loading takes about as long as before, or less, on the laptop and the phone.
+- [ ] The city looks the same as before (kerbs, footpaths and the rocky outskirts are all there).
 
 ### Phase 4f: light trails, speed streaks and the flow state
 Get the build from the `phase4f/trails` pull request's Actions run.
