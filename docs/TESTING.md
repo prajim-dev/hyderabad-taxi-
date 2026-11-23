@@ -108,6 +108,11 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
+### Fix: clear ways out of every stop
+Get the build from the `fix/clear-stop-exits` pull request's Actions run.
+- [ ] Pull into a fuel station, then drive back out onto the road, straight and at an angle in both directions. Nothing stops the taxi: no yellow and black bollards, poles, trees, stalls or cones stand in the way.
+- [ ] Do the same at a few other stops (food stall, garage, home). In Uppal, the stadium tiffin stop now sits on a road clear of the stadium wall.
+- [ ] Kerbs elsewhere still have their lamp posts, bollards and trees.
 ### Phase 5c: lived-in street fronts
 Get the build from the `phase5c/facades` pull request's Actions run.
 - [ ] Drive slowly through the Old City and Abids: shop fronts have colourful cloth awnings, walls have AC units, and some houses have balconies with potted plants and signs sticking out from the wall.
