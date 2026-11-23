@@ -2,6 +2,10 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Fix: knocked-over traffic always gets back up (2026-11-23)
+- The map audit sometimes found one traffic car on its side (Osmania, Financial District). A car tipped by a knock is set back on its wheels after 2 s, but two cases skipped that: a car at a dead end (no lane to return to), and a car that had come to rest, because a resting body skips the physics step that applies the reset.
+- `traffic_car.gd` now rights a dead-end car where it lies and wakes the body for the reset. The audit gives a just-knocked car the same 2 s grace before counting it as flipped.
+
 ## Fix: clear ways out of every stop (branch `fix/clear-stop-exits`, 2026-11-22)
 - Prajim's report: coming back onto the road from a fuel station, the yellow and black bollards stopped the taxi dead.
 - Cause: kerbside furniture (bollards, junction boxes, lamp posts, stalls, cones, street trees) was placed without knowing where the stops' driveways run.
