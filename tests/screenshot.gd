@@ -7,6 +7,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("user://shots")
 	var intro: Node = load("res://scenes/menus/intro.tscn").instantiate()
 	add_child(intro)
+	intro.set("_frames", 10)   # past the intro's warm-up frames, so the clock is live
 	intro.set("_t", 3.0)
 	await _wait(0.3)
 	await _shot("01_studio_card")
@@ -18,6 +19,13 @@ func _ready() -> void:
 	await _shot("03_title")
 	intro.set("_done", true)
 	intro.queue_free()
+	# the main menu over the Charminar street
+	var menu: Node = load("res://scenes/menus/main_menu.tscn").instantiate()
+	add_child(menu)
+	await _wait(1.0)
+	await _shot("03b_main_menu")
+	menu.queue_free()
+	await _wait(0.2)
 	var world: Node = load("res://scenes/city/world.tscn").instantiate()
 	add_child(world)
 	while not world.get("ready_to_play"):

@@ -108,6 +108,15 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
+### Phase 6b: story screens, menus and intro
+Get the build from the `phase6b/story-screens` pull request's Actions run.
+- [ ] Start a new game. Each story scene opens with the place's name big in the middle, with a saffron rule and diamond. It fades after about two seconds and stays small in the top-left corner.
+- [ ] The backdrops are now illustrated scenes of the place: a floodlit Charminar at night, the Buddha on Hussain Sagar with Tank Bund's lamps, glass towers and the cable bridge, Golconda on its rock, Rafiq's garage with tools and a swinging bulb, the ORR flyover with streaming lights, and Falaknuma on its hill. They drift a little, like a slow camera move, and are framed by cinema bars.
+- [ ] The dialogue box has a painted Deccani arch frame, and the speaker's name sits on a saffron tag. Text is easy to read on the laptop and the phone.
+- [ ] The main menu shows the title on the left and the menu on the right, with the Charminar street in view behind them. Buttons are dark with a saffron edge and light up saffron under the mouse, finger or gamepad focus.
+- [ ] The pause menu, stop menus, settings and garage use the same frame and buttons.
+- [ ] Intro: cinema bars slide in for the flight over the Old City, then open for the title, which now has the saffron rule under the tagline.
+
 ### Fix: clear ways out of every stop
 Get the build from the `fix/clear-stop-exits` pull request's Actions run.
 - [ ] Pull into a fuel station, then drive back out onto the road, straight and at an angle in both directions. Nothing stops the taxi: no yellow and black bollards, poles, trees, stalls or cones stand in the way.
