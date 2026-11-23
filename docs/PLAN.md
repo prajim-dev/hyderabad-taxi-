@@ -24,13 +24,14 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] Serious accidents. If you crash hard with a passenger aboard, they jump out and run off without paying.
 - [x] Passenger variety: newcomers to the city from across India and abroad (a Malayali nurse, a Bengali student, a Punjabi trucker's son, a Nigerian student, a Korean engineer, a Gulf-returned uncle), each with their own lines.
 - [x] Food stops with a real menu (Irani chai, Osmania biscuits, biryani, haleem, mirchi bajji, kebabs). Each has an icon and a price, and fills energy by a different amount.
+- [x] Prajim, 2026-11-22: the garage reachable from the menu, as an interactive shop whose upgrades unlock only after spending cash (Phase 4c: turntable preview, stat bars, Rafiq's trust levels, three new add-ons).
 - [x] Garage with performance upgrades, add-ons (bull bar, roof carrier, fog lamps, horns) and paint.
 
 ## Living city
 - [x] Pedestrians of varied types (office goers, students, vendors, burqa-clad shoppers, labourers, kids, elderly) who cross the road and dive out of the way. In races, a hit leaves a gouache paint splat with no gore. In taxi mode, it brings cops and a safety hit.
 - [x] Indian police: Hyderabad-style patrol jeeps and Interceptor cars in khaki uniforms. Heat builds from speeding, crashes and hitting people. Escape by breaking line of sight, or get caught and pay a challan.
 - [x] Lifelike passengers and police: each passenger has a gender, an age and a mood that change how they talk, tip and sound; four named officers with their own manner; voices matched by gender and age, in Indian English where the device has it.
-- [x] The rest of Hyderabad. Done: Ameerpet · Punjagutta, Kukatpally · KPHB, Begumpet, Abids · Koti, Dilsukhnagar, Airport Road · Shamshabad, Uppal, LB Nagar and Mehdipatnam, with their landmarks, roads, stops and hotspots (19 districts), and the Old City's real streets from OpenStreetMap.
+- [x] The rest of Hyderabad. Done: Ameerpet · Punjagutta, Kukatpally · KPHB, Begumpet, Abids · Koti, Dilsukhnagar, Airport Road · Shamshabad, Uppal, LB Nagar, Mehdipatnam, and (Phase 4e) Falaknuma, Osmania University, Kondapur and Attapur, with their landmarks, roads, stops and hotspots (23 districts), and the Old City's real streets from OpenStreetMap.
 - [x] Variety in road decor (autos, buses, bikes, hand carts, cows), shop fronts, signboards, buildings and cars for each district. Done: shop signboards, hoardings, rooftop tanks, tower crowns, knockable crates, matkas, drums, bins, cones and barricades. SUVs, vans, pickups, motorbikes with riders, varied bus and truck paint, 13 outfits on the pavements, cows that cross and move off for a honk, fruit carts pushed along the kerb.
 - [x] Prajim, 2026-11-21 evening: breakable carts with flying pieces and a complaining vendor; people react to hits; cows moo, more animals (stray dogs, goats); musical background per place; remove the stray lines on the car; higher render quality and a more 3D style everywhere with the same gameplay. Done in Phase 2b.
 - [x] Prajim, 2026-11-21 night: Hinglish lines (mostly English with local slang) and more natural voices; more detail across the world, cars, people and animals; a slightly faster reverse. Done in Phase 2c.
@@ -39,6 +40,10 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 ## Story
 - [x] 30 rivals, each with a backstory and a beef with Sameer. Each beaten rival reveals a fragment of Sameer's father's taxi years, building to the 2007 crash.
 - [x] Character profiles with painted portraits (Phase 4a: a painted bust, role and bio for all 20 characters, a People page).
+- [x] Richer scenes with more characterisation (Phase 4b: living portraits that blink, talk and show moods, two-person staging, nine new character scenes, simpler everyday lines).
+- [ ] Prajim, 2026-11-22: continue building the rest of the world, with finer detail that makes the game stand out. Test everything. Deep characterisation. Better in-game elements, effects and visual trails for a surreal feel.
+- [ ] Prajim, 2026-11-22: background music with a reggae vibe. More natural, varied sounds for characters, pedestrians and others. Simpler, more authentic language.
+- [ ] Prajim, 2026-11-22: the garage reachable from the menu, as an interactive shop whose upgrades unlock only after spending cash.
 - [ ] Richer scenes with more characterisation.
 - [x] Prajim, 2026-11-22: more natural speech, fun cultural anecdotes, more depth in the characters. Done in Phase 5a: true stories about every area told on rides, chat that doesn't repeat, and four regulars (Nawab Saab, Deepa, Chef Yusuf, Inspector Naidu) whose stories unfold over three rides each.
 - [ ] Prajim, 2026-11-22: finer detail in the surroundings, fast rendering with no freezes, no surprise blockers anywhere.
@@ -58,6 +63,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] Prajim, 2026-11-22: visual trails and effects for a surreal experience. Done in Phase 4f: night light trails on the taxi and traffic, glowing drift and nitro ribbons, speed streaks, and a dreamlike flow state, with one setting to turn them off.
 - [x] Sharper, more modern car models in the same painted style, and livelier pedestrian animation.
 - [x] Better lighting, shadows, fog and 3D depth. Particles for dust, splashes, sparks and smoke. Skid marks and camera shake. (Particles, glows and beams now draw over the painted filter.)
+- [x] Prajim, 2026-11-22: a reggae vibe in the background music; more natural, varied sounds for characters and pedestrians; simpler, more authentic language (Phase 4d: a reggae riddim under seven area tunes, formant-voiced gasps, calls, laughs, cheers and crowd murmur, 26 more street lines; story lines simplified in 4b).
 - [x] Richer sound effects. Hyderabadi music for each place: qawwali and dholak in the Old City, Deccani folk at Golconda, lounge in the hills, electronic in HITEC City.
 
 ## Delivery

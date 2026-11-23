@@ -21,10 +21,11 @@ const FOOTPRINT := {
 	"ameerpet_metro": 44.0, "kphb_metro": 44.0, "begumpet_airport": 70.0, "abids_gpo": 34.0,
 	"koti_residency": 46.0, "dsnr_bus_station": 50.0, "rgia_terminal": 110.0,
 	"uppal_stadium": 95.0, "lbnagar_metro": 44.0, "rythu_bazaar": 36.0,
+	"falaknuma_palace": 80.0, "osmania_arts": 58.0, "botanical_garden": 80.0, "mir_alam_tank": 0.0,
 }
 
 ## Lakes: landmark id -> radius in metres (before city scale).
-const LAKES := {"hussain_sagar": 120.0, "durgam_cheruvu": 55.0}
+const LAKES := {"hussain_sagar": 120.0, "durgam_cheruvu": 55.0, "mir_alam_tank": 55.0}
 
 
 static func build(id: String) -> Node3D:
@@ -59,6 +60,10 @@ static func build(id: String) -> Node3D:
 		"koti_residency": _residency(n)
 		"dsnr_bus_station": _bus_station(n)
 		"rgia_terminal": _terminal(n)
+		"falaknuma_palace": _falaknuma(n)
+		"osmania_arts": _osmania(n)
+		"botanical_garden": _botanical(n)
+		"mir_alam_tank": _mir_alam(n)
 	return n
 
 
@@ -563,3 +568,114 @@ static func _rythu_bazaar(n: Node3D) -> void:
 	Paint.part(n, Paint.box(Vector3(14, 2.2, 0.3)), Paint.world(Color("#2f7a4a"), 0.7), Vector3(0, 5.4, 21))
 	Paint.part(n, Paint.box(Vector3(0.3, 5.4, 0.3)), post, Vector3(-6.5, 2.7, 21))
 	Paint.part(n, Paint.box(Vector3(0.3, 5.4, 0.3)), post, Vector3(6.5, 2.7, 21))
+
+
+## Falaknuma Palace: a white Palladian front on a raised terrace, two long
+## wings curving back like a scorpion's claws, domed corner pavilions and a
+## marble fountain on the lawn in front.
+static func _falaknuma(n: Node3D) -> void:
+	var w := Paint.world(Color("#f4efe4"), 0.6)
+	var cream := Paint.world(Color("#eadbb8"), 0.75)
+	var trim := Paint.world(Color("#c9a86a"), 0.5, 0.3)
+	var lawn := Paint.world(Color("#6f9a5a"))
+	Paint.part(n, Paint.cyl(58, 58, 0.2, 28), lawn, Vector3(0, 0.1, 0))
+	# terrace and the main block
+	Paint.part(n, Paint.box(Vector3(48, 2.4, 26)), cream, Vector3(0, 1.2, -14))
+	Paint.part(n, Paint.box(Vector3(36, 14, 18)), w, Vector3(0, 9.4, -16))
+	for i in 8:
+		Paint.part(n, Paint.cyl(0.8, 0.9, 11, 12), w, Vector3(-14 + i * 4, 7.9, -6))
+	Paint.part(n, Paint.box(Vector3(34, 1.2, 4)), trim, Vector3(0, 13.9, -6))
+	Paint.part(n, Paint.prism(Vector3(20, 5, 4)), w, Vector3(0, 17, -6))
+	# the curved wings, each a chain of turned blocks along an arc
+	for side: float in [-1.0, 1.0]:
+		for k in 7:
+			var a := 0.25 + k * 0.2
+			var c := Vector3(side * (18 + sin(a) * 20), 0, -16 - (1.0 - cos(a)) * 30 - k * 2.5)
+			Paint.part(n, Paint.box(Vector3(9, 9, 8)), w, c + Vector3(0, 4.5, 0), Vector3(0, -side * a, 0))
+			Paint.part(n, Paint.box(Vector3(9.4, 0.6, 8.4)), trim, c + Vector3(0, 9.2, 0), Vector3(0, -side * a, 0))
+		var tip := Vector3(side * 36, 0, -52)
+		Paint.part(n, Paint.cyl(4, 4, 12, 14), w, tip + Vector3(0, 6, 0))
+		Paint.part(n, Paint.sphere(4.2, 4.2, 14), cream, tip + Vector3(0, 13, 0))
+	# fountain and a path up to the porch
+	Paint.part(n, Paint.box(Vector3(6, 0.05, 30)), Paint.world(Color("#d8cbb0")), Vector3(0, 0.25, 18))
+	Paint.part(n, Paint.cyl(6, 6.4, 0.8, 20), Paint.world(Color("#e9e4da"), 0.4), Vector3(0, 0.4, 22))
+	Paint.part(n, Paint.cyl(0.6, 0.9, 3.2, 10), w, Vector3(0, 1.6, 22))
+	Paint.part(n, Paint.sphere(1.4, 0.8, 12), Paint.world(Color("#9fc6d8"), 0.1, 0.2), Vector3(0, 3.4, 22))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 91
+	for i in 14:
+		var x := -48.0 + i * 7.4
+		if absf(x) < 8.0:
+			continue
+		_tree(n, Vector3(x, 0, 40 + rng.randf_range(-3, 3)), rng.randf_range(7, 11), rng)
+
+
+## Osmania University Arts College: grey granite in the Qutb Shahi style, a
+## tall central block with one great pointed arch, and long arcaded wings.
+static func _osmania(n: Node3D) -> void:
+	var g := Paint.world(Color("#b9b4aa"), 0.9)
+	var dark := Paint.world(Color("#6e6a64"), 0.9)
+	var lawn := Paint.world(Color("#6f9a5a"))
+	Paint.part(n, Paint.box(Vector3(110, 0.2, 60)), lawn, Vector3(0, 0.1, 12))
+	# central block and its arch
+	Paint.part(n, Paint.box(Vector3(26, 26, 16)), g, Vector3(0, 13, -10))
+	Paint.part(n, Paint.box(Vector3(10, 14, 0.4)), dark, Vector3(0, 7, -1.9))
+	Paint.part(n, Paint.prism(Vector3(10, 6, 0.4)), dark, Vector3(0, 17, -1.9))
+	for x in [-11.0, 11.0]:
+		Paint.part(n, Paint.cyl(1.4, 1.6, 30, 10), g, Vector3(x, 15, -2))
+		Paint.part(n, Paint.sphere(1.8, 2.4, 10), g, Vector3(x, 31, -2))
+	# wings with a row of arches each
+	for side: float in [-1.0, 1.0]:
+		Paint.part(n, Paint.box(Vector3(38, 14, 14)), g, Vector3(side * 32, 7, -10))
+		for i in 7:
+			var x := side * (16 + i * 5)
+			Paint.part(n, Paint.box(Vector3(2.6, 6, 0.3)), dark, Vector3(x, 4, -2.9))
+			Paint.part(n, Paint.prism(Vector3(2.6, 1.6, 0.3)), dark, Vector3(x, 7.8, -2.9))
+		Paint.part(n, Paint.box(Vector3(38, 1.0, 14.6)), dark, Vector3(side * 32, 14.2, -10))
+	Paint.part(n, Paint.box(Vector3(6, 0.05, 32)), Paint.world(Color("#cfc4ae")), Vector3(0, 0.25, 22))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 47
+	for i in 16:
+		var z := 6.0 + (i / 2) * 5.0
+		_tree(n, Vector3(-8.0 if i % 2 == 0 else 8.0, 0, z), rng.randf_range(6, 10), rng)
+
+
+## Botanical Garden (Kondapur): lawns and dense trees, a glasshouse with a
+## domed roof, flower beds in rows and a curved walking path.
+static func _botanical(n: Node3D) -> void:
+	var lawn := Paint.world(Color("#5f8f4a"))
+	var glass := Paint.world(Color("#a9d3d8"), 0.1, 0.3)
+	var frame := Paint.world(Color("#e8e6e0"), 0.5, 0.4)
+	Paint.part(n, Paint.cyl(80, 80, 0.25, 28), lawn, Vector3(0, 0.12, 0))
+	Paint.part(n, Paint.box(Vector3(26, 7, 14)), glass, Vector3(-20, 3.5, -10))
+	Paint.part(n, Paint.sphere(8, 8, 16), glass, Vector3(-20, 7, -10))
+	for x in [-32.5, -26.0, -20.0, -14.0, -7.5]:
+		Paint.part(n, Paint.box(Vector3(0.3, 7.2, 14.2)), frame, Vector3(x, 3.6, -10))
+	var beds := [Color("#d8455a"), Color("#f2c230"), Color("#e07a3a"), Color("#a25ec2"), Color("#f4f0e8")]
+	for i in 10:
+		var c: Color = beds[i % beds.size()]
+		Paint.part(n, Paint.box(Vector3(10, 0.45, 2.6)), Paint.world(c, 0.8), Vector3(12 + (i % 2) * 13, 0.22, -26 + (i / 2) * 6))
+	for i in 24:
+		var a := TAU * i / 24.0
+		Paint.part(n, Paint.box(Vector3(9, 0.04, 3)), Paint.world(Color("#c9b892")), Vector3(cos(a) * 46, 0.27, sin(a) * 46), Vector3(0, -a, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 123
+	for i in 70:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(28, 76)
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
+		if absf(r - 46.0) < 4.0:
+			continue
+		_tree(n, p, rng.randf_range(6, 14), rng)
+
+
+## Mir Alam Tank's old bund: a long curved wall of round arches on the far
+## shore, set just outside the water. The water itself is a city lake.
+static func _mir_alam(n: Node3D) -> void:
+	var stone := Paint.world(Color("#cdbb98"), 0.9)
+	var r := float(LAKES.mir_alam_tank) * 2.0 + 6.0
+	for i in 15:
+		var a := PI * 0.15 + i * PI * 0.05
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
+		Paint.part(n, Paint.cyl(3.4, 3.4, 2.2, 14), stone, p + Vector3(0, 0, 0), Vector3(PI / 2, 0, 0) + Vector3(0, -a + PI / 2, 0))
+		Paint.part(n, Paint.box(Vector3(1.2, 3.6, 2.4)), stone, p + Vector3(0, 1.8, 0), Vector3(0, -a + PI / 2, 0))

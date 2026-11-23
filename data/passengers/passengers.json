@@ -14,7 +14,8 @@
     "hitec_city",
     "madhapur",
     "financial_district",
-    "gachibowli"
+    "gachibowli",
+    "kondapur"
    ],
    "lines": {
     "pickup": [
@@ -48,14 +49,16 @@
    "districts": [
     "old_city",
     "golconda",
-    "tank_bund"
+    "tank_bund",
+    "falaknuma"
    ],
    "lines": {
     "pickup": [
      "Is it far to the Charminar? I want to see it at sunset.",
      "Golconda Fort please. Is it true about the clapping echo?",
      "I saw this place on a travel reel. Can you take me to the Charminar lanes?",
-     "Salar Jung Museum first, then the best Irani chai you know. Deal?"
+     "Salar Jung Museum first, then the best Irani chai you know. Deal?",
+     "Falaknuma Palace, please. They say the dining table seats a hundred guests!"
     ],
     "ride": [
      "What is that smell? It's amazing.",
@@ -83,14 +86,16 @@
     "gachibowli",
     "secunderabad",
     "old_city",
-    "madhapur"
+    "madhapur",
+    "osmania"
    ],
    "lines": {
     "pickup": [
      "Bro, Gachibowli campus. Student discount na?",
      "Quick, the exam starts at ten!",
      "Bhai, Ameerpet. My coaching batch starts at seven and I'm already late.",
-     "Campus, bro. I'll pay by UPI, I've got exactly three hundred rupees."
+     "Campus, bro. I'll pay by UPI, I've got exactly three hundred rupees.",
+     "OU Arts College, bhai. Exam in twenty minutes. Fast but safe, okay?"
     ],
     "ride": [
      "Put on some music, bhai.",
@@ -152,7 +157,8 @@
    "districts": [
     "old_city",
     "secunderabad",
-    "tank_bund"
+    "tank_bund",
+    "osmania"
    ],
    "lines": {
     "pickup": [
@@ -187,7 +193,9 @@
     "old_city",
     "tank_bund",
     "banjara_hills",
-    "secunderabad"
+    "secunderabad",
+    "attapur",
+    "kondapur"
    ],
    "lines": {
     "pickup": [
@@ -201,7 +209,8 @@
      "Are we there yet? Are we there yet?",
      "Beta, no screens in the car. Look outside, this is our city.",
      "Arre, did anyone lock the gate? Ammi, call the neighbour.",
-     "Kids, do you know Charminar is more than four hundred years old?"
+     "Kids, do you know Charminar is more than four hundred years old?",
+     "Kids, look! That's Mir Alam Tank. Abba used to bring us here."
     ],
     "drop": [
      "Say thank you to uncle.",
@@ -255,14 +264,17 @@
    "districts": [
     "old_city",
     "secunderabad",
-    "banjara_hills"
+    "banjara_hills",
+    "attapur",
+    "falaknuma"
    ],
    "lines": {
     "pickup": [
      "Hey guys, we're in a real Hyderabadi taxi! Take us to the best biryani.",
      "Irani chai spot, the famous one. Go go go!",
      "We're going on a midnight biryani crawl. Three places, one night!",
-     "Take us to the famous haleem street, my audience voted for it."
+     "Take us to the famous haleem street, my audience voted for it.",
+     "Attapur, anna. There's a mandi place there my followers keep asking about."
     ],
     "ride": [
      "Say hi to my followers!",
@@ -434,7 +446,8 @@
    "districts": [
     "hitec_city",
     "financial_district",
-    "gachibowli"
+    "gachibowli",
+    "kondapur"
    ],
    "lines": {
     "pickup": [
@@ -470,7 +483,8 @@
     "campus",
     "gachibowli",
     "madhapur",
-    "old_city"
+    "old_city",
+    "osmania"
    ],
    "lines": {
     "pickup": [
@@ -505,7 +519,8 @@
    "districts": [
     "old_city",
     "tolichowki",
-    "banjara_hills"
+    "banjara_hills",
+    "attapur"
    ],
    "lines": {
     "pickup": [

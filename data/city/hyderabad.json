@@ -573,6 +573,126 @@
    "unlocked": true,
    "blurb": "Bus depot crowds, the morning Rythu Bazaar and the road out to Golconda and the IT corridor.",
    "music": "qawwali"
+  },
+  {
+   "id": "falaknuma",
+   "name": "Falaknuma",
+   "center": [
+    380,
+    700
+   ],
+   "radius": 120,
+   "style": "heritage",
+   "grid": 40,
+   "heights": [
+    6,
+    14
+   ],
+   "palette": [
+    "#f0e2c8",
+    "#e6cfae",
+    "#d9c3a0",
+    "#efd7b8",
+    "#e2d6c2"
+   ],
+   "landmarks": [
+    "falaknuma_palace"
+   ],
+   "ambience": "fort",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "The palace up on the hill, old havelis on the slope and chai stalls that never close.",
+   "music": "shehnai"
+  },
+  {
+   "id": "osmania",
+   "name": "Osmania University",
+   "center": [
+    480,
+    0
+   ],
+   "radius": 130,
+   "style": "campus",
+   "grid": 44,
+   "heights": [
+    8,
+    18
+   ],
+   "palette": [
+    "#d9d4c8",
+    "#cfc8b8",
+    "#c9d2cc",
+    "#e0cdb4",
+    "#d6d0c2"
+   ],
+   "landmarks": [
+    "osmania_arts"
+   ],
+   "ambience": "open_roads",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "Granite arches, tree-lined campus roads, students on scooters and exam-day traffic.",
+   "music": "campus"
+  },
+  {
+   "id": "kondapur",
+   "name": "Kondapur",
+   "center": [
+    -1440,
+    -200
+   ],
+   "radius": 150,
+   "style": "tech",
+   "grid": 46,
+   "heights": [
+    14,
+    48
+   ],
+   "palette": [
+    "#dfe3e6",
+    "#c9d3da",
+    "#e8e2d6",
+    "#bcc8d2",
+    "#d8dcd8"
+   ],
+   "landmarks": [
+    "botanical_garden"
+   ],
+   "ambience": "tech",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "New towers, gated flats and the Botanical Garden, where the city comes to breathe.",
+   "music": "electro"
+  },
+  {
+   "id": "attapur",
+   "name": "Attapur",
+   "center": [
+    -420,
+    700
+   ],
+   "radius": 130,
+   "style": "market",
+   "grid": 40,
+   "heights": [
+    8,
+    20
+   ],
+   "palette": [
+    "#ecd8bd",
+    "#d9c6ae",
+    "#cfd8d2",
+    "#e5bc9e",
+    "#ddd0b8"
+   ],
+   "landmarks": [
+    "mir_alam_tank"
+   ],
+   "ambience": "bazaar",
+   "crew": null,
+   "unlocked": true,
+   "blurb": "Expressway pillars, wedding halls by the dozen and the old arched bund of Mir Alam Tank.",
+   "music": "lake"
   }
  ],
  "roads": [
@@ -1115,6 +1235,132 @@
      360
     ]
    ]
+  },
+  {
+   "id": "falaknuma_road",
+   "name": "Falaknuma · Chandrayangutta Road",
+   "width": 14,
+   "points": [
+    [
+     150,
+     450
+    ],
+    [
+     260,
+     600
+    ],
+    [
+     380,
+     700
+    ],
+    [
+     680,
+     620
+    ]
+   ]
+  },
+  {
+   "id": "ou_road",
+   "name": "Amberpet · OU Road",
+   "width": 16,
+   "points": [
+    [
+     230,
+     -110
+    ],
+    [
+     480,
+     0
+    ],
+    [
+     780,
+     60
+    ]
+   ]
+  },
+  {
+   "id": "vidyanagar_road",
+   "name": "Vidyanagar Road",
+   "width": 12,
+   "points": [
+    [
+     480,
+     0
+    ],
+    [
+     450,
+     150
+    ],
+    [
+     420,
+     300
+    ]
+   ]
+  },
+  {
+   "id": "kondapur_road",
+   "name": "Kondapur Main Road",
+   "width": 16,
+   "points": [
+    [
+     -1250,
+     -150
+    ],
+    [
+     -1440,
+     -200
+    ],
+    [
+     -1560,
+     -480
+    ],
+    [
+     -1600,
+     -800
+    ]
+   ]
+  },
+  {
+   "id": "lingampally_road",
+   "name": "Lingampally Road",
+   "width": 14,
+   "points": [
+    [
+     -1440,
+     -200
+    ],
+    [
+     -1700,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "attapur_road",
+   "name": "Attapur · Rajendranagar Road",
+   "width": 14,
+   "points": [
+    [
+     -460,
+     380
+    ],
+    [
+     -430,
+     560
+    ],
+    [
+     -420,
+     700
+    ],
+    [
+     -200,
+     700
+    ],
+    [
+     0,
+     600
+    ]
+   ]
   }
  ],
  "services": [
@@ -1475,6 +1721,91 @@
     -50,
     50
    ]
+  },
+  {
+   "type": "food",
+   "name": "Falaknuma Chai Adda",
+   "district": "falaknuma",
+   "offset": [
+    -50,
+    -40
+   ],
+   "food": "irani_chai"
+  },
+  {
+   "type": "fuel",
+   "name": "Chandrayangutta Fuels",
+   "district": "falaknuma",
+   "offset": [
+    70,
+    -50
+   ]
+  },
+  {
+   "type": "food",
+   "name": "OU Canteen Tiffins",
+   "district": "osmania",
+   "offset": [
+    -60,
+    50
+   ],
+   "food": "tiffin"
+  },
+  {
+   "type": "fuel",
+   "name": "Amberpet Fuels",
+   "district": "osmania",
+   "offset": [
+    70,
+    60
+   ]
+  },
+  {
+   "type": "food",
+   "name": "Kondapur Coffee House",
+   "district": "kondapur",
+   "offset": [
+    -70,
+    -60
+   ],
+   "food": "cafe"
+  },
+  {
+   "type": "fuel",
+   "name": "Kondapur Fuels",
+   "district": "kondapur",
+   "offset": [
+    80,
+    -70
+   ]
+  },
+  {
+   "type": "garage",
+   "name": "Kondapur Car Care",
+   "district": "kondapur",
+   "offset": [
+    -80,
+    60
+   ]
+  },
+  {
+   "type": "food",
+   "name": "Attapur Mandi House",
+   "district": "attapur",
+   "offset": [
+    60,
+    -50
+   ],
+   "food": "biryani"
+  },
+  {
+   "type": "fuel",
+   "name": "Attapur Fuels",
+   "district": "attapur",
+   "offset": [
+    60,
+    60
+   ]
   }
  ],
  "foods": {
@@ -1789,6 +2120,34 @@
    "to": 9,
    "label": "Early shoppers at Mehdipatnam Rythu Bazaar",
    "pay": 1.2
+  },
+  {
+   "district": "falaknuma",
+   "from": 18,
+   "to": 23,
+   "label": "Dinner guests heading up to Falaknuma",
+   "pay": 1.3
+  },
+  {
+   "district": "osmania",
+   "from": 8,
+   "to": 11,
+   "label": "Students rushing to morning exams at OU",
+   "pay": 1.15
+  },
+  {
+   "district": "kondapur",
+   "from": 17,
+   "to": 20,
+   "label": "Office crowd going home to Kondapur",
+   "pay": 1.25
+  },
+  {
+   "district": "attapur",
+   "from": 19,
+   "to": 23,
+   "label": "Wedding season at the Attapur function halls",
+   "pay": 1.3
   }
  ],
  "_note_hotspots": "Busy places by time of day. More passengers wave there and fares picked up there pay x pay. Hours are game hours, from inclusive, to exclusive."
