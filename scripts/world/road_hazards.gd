@@ -122,45 +122,45 @@ func _build_visuals(draw_distance: float) -> void:
 			"puddle": puddles.append(it)
 	# potholes: dark, broken-edged dips (two overlapping discs)
 	if not pots.is_empty():
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = Paint.cyl(1.0, 1.0, 0.02, 9)
-		mm.instance_count = pots.size() * 2
+		var mm := ChunkedMM.new(Paint.cyl(1.0, 1.0, 0.02, 9), Paint.vertex_colored(1.0), draw_distance * 0.5)
+		mm.shadows = false
 		for i in pots.size():
 			var it: Dictionary = pots[i]
 			var r: float = it.r
 			var rot := Basis(Vector3.UP, rng.randf() * TAU)
-			mm.set_instance_transform(i * 2, Transform3D(rot.scaled_local(Vector3(r * 1.25, 1, r)), it.pos + Vector3(0, 0.1, 0)))
-			mm.set_instance_color(i * 2, Color(0.42, 0.38, 0.34))
-			mm.set_instance_transform(i * 2 + 1, Transform3D(rot.scaled_local(Vector3(r * 0.9, 1, r * 0.75)), it.pos + Vector3(0, 0.11, 0)))
-			mm.set_instance_color(i * 2 + 1, Color(0.12, 0.11, 0.1))
-		_mm(mm, Paint.vertex_colored(1.0), draw_distance * 0.5)
+			mm.add(Transform3D(rot.scaled_local(Vector3(r * 1.25, 1, r)), it.pos + Vector3(0, 0.1, 0)), Color(0.42, 0.38, 0.34))
+			mm.add(Transform3D(rot.scaled_local(Vector3(r * 0.9, 1, r * 0.75)), it.pos + Vector3(0, 0.11, 0)), Color(0.12, 0.11, 0.1))
+		mm.commit(self, "Potholes")
 	# puddles: glossy, sky-reflecting water
 	if not puddles.is_empty():
-		var mm2 := MultiMesh.new()
-		mm2.transform_format = MultiMesh.TRANSFORM_3D
-		mm2.mesh = Paint.cyl(1.0, 1.0, 0.01, 14)
-		mm2.instance_count = puddles.size()
-		for i in puddles.size():
-			var it2: Dictionary = puddles[i]
-			var r2: float = it2.r
-			mm2.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(r2 * 1.4, 1, r2)), it2.pos + Vector3(0, 0.105, 0)))
 		var water := StandardMaterial3D.new()
 		water.albedo_color = Color(0.2, 0.24, 0.27, 0.85)
 		water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		water.roughness = 0.04
 		water.metallic = 0.6
-		_mm(mm2, water, draw_distance * 0.5)
+		var mm2 := ChunkedMM.new(Paint.cyl(1.0, 1.0, 0.01, 14), water, draw_distance * 0.5)
+		mm2.shadows = false
+		for i in puddles.size():
+			var it2: Dictionary = puddles[i]
+			var r2: float = it2.r
+			mm2.add(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(r2 * 1.4, 1, r2)), it2.pos + Vector3(0, 0.105, 0)))
+		mm2.commit(self, "Puddles")
 	# speed breakers: yellow-and-black striped humps with real collision
 	if not breakers.is_empty():
 		breaker_body = StaticBody3D.new()
 		breaker_body.name = "SpeedBreakers"
 		add_child(breaker_body)
-		var mm3 := MultiMesh.new()
-		mm3.transform_format = MultiMesh.TRANSFORM_3D
-		mm3.mesh = Paint.cyl(1.0, 1.0, 1.0, 14)
-		mm3.instance_count = breakers.size()
+		var stripes := StandardMaterial3D.new()
+		var img := Image.create(1, 8, false, Image.FORMAT_RGB8)
+		for y in 8:
+			img.set_pixel(0, y, Color("#f2c230") if y % 2 == 0 else Color("#1d1a24"))
+		stripes.albedo_texture = ImageTexture.create_from_image(img)
+		stripes.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		stripes.uv1_scale = Vector3(1, 3, 1)
+		stripes.roughness = 0.8
+		# speed breakers are solid, so they must always draw where you can reach them
+		var mm3 := ChunkedMM.new(Paint.cyl(1.0, 1.0, 1.0, 14), stripes, draw_distance * 0.6)
+		mm3.shadows = false
 		for i in breakers.size():
 			var b: Dictionary = breakers[i]
 			var t: Vector3 = b.t
@@ -170,7 +170,7 @@ func _build_visuals(draw_distance: float) -> void:
 			var cyl_basis := Basis(t, across, t.cross(across)).orthonormalized()
 			var centre: Vector3 = b.pos + Vector3(0, 0.12 - radius, 0)
 			var scaled := Basis(cyl_basis.x * radius, cyl_basis.y * float(b.r) * 2.0, cyl_basis.z * radius)
-			mm3.set_instance_transform(i, Transform3D(scaled, centre))
+			mm3.add(Transform3D(scaled, centre))
 			var cs := CollisionShape3D.new()
 			var shape := CylinderShape3D.new()
 			shape.radius = radius
@@ -178,21 +178,5 @@ func _build_visuals(draw_distance: float) -> void:
 			cs.shape = shape
 			cs.transform = Transform3D(cyl_basis, centre)
 			breaker_body.add_child(cs)
-		var stripes := StandardMaterial3D.new()
-		var img := Image.create(1, 8, false, Image.FORMAT_RGB8)
-		for y in 8:
-			img.set_pixel(0, y, Color("#f2c230") if y % 2 == 0 else Color("#1d1a24"))
-		stripes.albedo_texture = ImageTexture.create_from_image(img)
-		stripes.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		stripes.uv1_scale = Vector3(1, 3, 1)
-		stripes.roughness = 0.8
-		_mm(mm3, stripes, draw_distance * 0.6)
+		mm3.commit(self, "SpeedBreakerMesh")
 
-
-func _mm(mm: MultiMesh, mat: Material, range_end: float) -> void:
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.visibility_range_end = range_end
-	add_child(mmi)
