@@ -128,6 +128,15 @@ Functionality
 Performance
 - [ ] Driving at night through traffic, and in flow, holds 30–45 fps on the laptop and 60 on the phone.
 
+### Phase 4b: richer story scenes (current build)
+Get the build from the `phase4b/scenes` pull request's Actions run. Start a new game.
+
+- [ ] In the opening scenes the speaker's face moves: the mouth moves while the line types out, and the eyes blink now and then.
+- [ ] Faces change with the line: Iqbal laughs at "Haarne ka sawaal nakko", Rafiq looks worried, Ayesha smiles at "dheere chalana".
+- [ ] When two people talk, the one who spoke last shows dimmed on the right.
+- [ ] Lines read short and natural: everyday English with Hyderabadi words, never stiff.
+- [ ] New scenes play after: beating Pappu (chai), the third Old City race (Imran's rooftop), Deepa's shuttle mission, and Naidu's ride to the bend.
+- [ ] Skipping (Esc) still works and the game unpauses afterwards.
 ### Phase 4c: the garage shop (current build)
 Get the build from the `phase4c/garage` pull request's Actions run.
 

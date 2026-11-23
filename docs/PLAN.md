@@ -40,7 +40,10 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 ## Story
 - [x] 30 rivals, each with a backstory and a beef with Sameer. Each beaten rival reveals a fragment of Sameer's father's taxi years, building to the 2007 crash.
 - [x] Character profiles with painted portraits (Phase 4a: a painted bust, role and bio for all 20 characters, a People page).
-- [ ] Richer scenes with more characterisation.
+- [x] Richer scenes with more characterisation (Phase 4b: living portraits that blink, talk and show moods, two-person staging, nine new character scenes, simpler everyday lines).
+- [ ] Prajim, 2026-11-22: continue building the rest of the world, with finer detail that makes the game stand out. Test everything. Deep characterisation. Better in-game elements, effects and visual trails for a surreal feel.
+- [ ] Prajim, 2026-11-22: background music with a reggae vibe. More natural, varied sounds for characters, pedestrians and others. Simpler, more authentic language.
+- [ ] Prajim, 2026-11-22: the garage reachable from the menu, as an interactive shop whose upgrades unlock only after spending cash.
 
 ## Guidance and UX
 - [x] A GPS line on the road, waypoints, and markers for hotspots, passengers and challenges, with a legend on the map.

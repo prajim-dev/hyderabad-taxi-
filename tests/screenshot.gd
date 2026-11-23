@@ -24,6 +24,11 @@ func _ready() -> void:
 		await get_tree().process_frame
 	await _wait(0.8)
 	await _shot("04_story_scene")
+	# two people talking: Rafiq answers, Iqbal listens on the right
+	for i in 6:
+		world.dialogue._advance()
+	await _wait(0.4)
+	await _shot("04b_story_two_people")
 	while Story.is_busy():
 		world.dialogue._end()
 		await get_tree().process_frame
