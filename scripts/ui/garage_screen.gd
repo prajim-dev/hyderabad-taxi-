@@ -112,6 +112,9 @@ func _ready() -> void:
 	for t in TABS:
 		var tb := UIKit.button(t[1], 15)
 		tb.toggle_mode = true
+		# one word per tab: shrink with an ellipsis on narrow screens, never wrap
+		tb.autowrap_mode = TextServer.AUTOWRAP_OFF
+		tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		tb.clip_text = true
 		tb.custom_minimum_size.x = 0
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -261,7 +264,7 @@ func _add_row(r: Dictionary) -> void:
 	var item: Dictionary = r.item
 	var b := UIKit.button("", 17)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.clip_text = true
+	# the whole line shows: long part names and lock reasons wrap in the row
 	b.custom_minimum_size.x = 0
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tag := ""

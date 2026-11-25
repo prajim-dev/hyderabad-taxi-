@@ -73,8 +73,11 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/screenshot.tscn 2>&1 | tail -20 || true
           mkdir -p shots && cp -r ~/.local/share/godot/app_userdata/*/shots/* shots/ 2>/dev/null || true
 
+      # the logs and screenshots are kept only when something failed, and a
+      # full storage quota never turns a green test run red
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
+        continue-on-error: true
         with:
           name: test-report
           path: |
@@ -82,7 +85,7 @@ jobs:
             smoke.log
             perf.log
             shots/
-          retention-days: 7
+          retention-days: 3
 
   export:
     name: Export Windows and Android
@@ -171,10 +174,10 @@ jobs:
         with:
           name: HyderabadTaxi-windows
           path: build/windows/
-          retention-days: 14
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         with:
           name: HyderabadTaxi-android
           path: build/android/HyderabadTaxi.apk
-          retention-days: 14
+          retention-days: 7

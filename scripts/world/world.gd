@@ -1238,6 +1238,7 @@ func _menu_gps() -> void:
 
 
 func _set_waypoint(p: Vector3, label: String) -> void:
+	p = _road_spot(p)
 	_waypoint = p
 	_waypoint_name = label
 	hud.bigmap.map.pin = p
@@ -1353,7 +1354,17 @@ func _clear_gps() -> void:
 
 
 ## A waypoint dropped on the city map: the GPS leads there until you arrive.
+## A waypoint picked on the map or from a list is moved onto the nearest
+## road, so the GPS arrows never cut through buildings for the last stretch
+## and "You've arrived" fires where the taxi can actually get to.
+func _road_spot(p: Vector3) -> Vector3:
+	var id := city.net.nearest(p, 600.0)
+	return city.net.points[id] if id >= 0 else p
+
+
 func _on_map_waypoint(p: Vector3, label: String) -> void:
+	p = _road_spot(p)
+	hud.bigmap.map.pin = p
 	_waypoint = p
 	_waypoint_name = label
 	_route_timer = 0.0

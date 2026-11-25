@@ -478,7 +478,11 @@ func _lap_eliminate() -> void:
 		_eliminated.append(worst)
 		worst.visible = false
 		worst.set_physics_process(false)
+		# out of the race and out of sight: it must not be solid either. A pair
+		# touches when either one's mask has the other's layer, so clear both
 		worst.collision_layer = 0
+		worst.collision_mask = 0
+		worst.freeze = true
 		GameState.message.emit("A rival is eliminated!", "race")
 
 

@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Phase 7a: no invisible blockers, steady road arrows, soft markers, text that fits (branch `phase7a/blockers-ui`, 2026-11-25)
+- Prajim's report: invisible blockades still, glitches on the road and with the waypoint, lighting inconsistencies, and menu text that doesn't fit its tiles at every aspect ratio.
+- `tests/collider_audit.gd` now checks each solid shape against what is actually drawn: it builds a separate physics space of every drawn triangle (meshes and multimesh copies) and samples each collider's surface between 0.08 and 2.4 m. A point counts as seen if a drawn triangle is within 0.3 m or the point is inside a drawn solid. It also flags hidden bodies that can still stop the taxi. It found landmark colliders that were boxes or cylinders round rounder or smaller shapes (Birla Mandir's hill, the Buddha's island ring, Paradise, fountains, RGIA's vault) and outskirts boulder hulls that ignored the rock's scale.
+- `Landmarks.solidify` gives each part its drawn shape: an exact box or cylinder where that fits, otherwise a hull of the part's corners (round meshes coarsened to at most 12 sides so physics stays cheap), and triangles for anything else. The four hand-made landmark colliders that didn't match are gone. Boulder hulls use the drawn rock's corners, scaled and turned the same way.
+- A race rival who drops out is now frozen with no collision mask too, so it can't block the road.
+- GPS arrows sit at fixed spots along the route and are laid on the road surface under them (a ray on the world layer), so they don't slide or float on flyovers and bumps. The car's place on the route is searched near the last match, so a route that doubles back doesn't jump. Map waypoints snap to the nearest road.
+- Passenger and drop-off markers are soft additive beams with a glowing ground ring (`Paint.beam`, `Paint.ground_ring`, warmed up with the other shaders) instead of flat glowing pillars and discs that looked like lighting glitches at night.
+- UI: `UIKit.button` wraps long labels inside the tile, garage rows wrap instead of being cut off, garage tabs shrink with an ellipsis, and the HUD's top-left money, rank and clock sit on a soft dark backing. Checked at 1280x720 (16:9), 1600x720 (20:9 phone), 1280x800 (16:10) and 1024x768 (4:3).
+- Checks: run_tests, collider audit (0 problems, including the drive through 23 districts) and vehicle bench pass. perf_check is at the 8 ms line on this container both before and after (median 8.0 ms on main, 7.5 to 9.7 ms here); CI ran main at 4.1 ms.
+- CI: the PR run passed every check but failed to upload its test report: the repository's Actions artifact storage is full (about 2.6 GB of old builds and reports). The test report is now uploaded only when a check fails and can't fail the job; builds are kept 7 days instead of 14.
+- Next: Phase 5 (multiplayer by district rooms) and Phase 6 (polish and launch: signed Play Store build, itch.io, crash reports, store listing) from the roadmap.
+
 ## CI: fewer GitHub Actions minutes (branch `ci/save-actions-minutes`, 2026-11-23)
 - Prajim is close to the free GitHub Actions allowance for a private repository. Each push used to run the full checks twice (once for the branch push, once for its pull request), about 15 minutes each.
 - The workflow now runs once per pull request and once per change to main. Docs-only changes don't run, a newer push cancels the older run, and "[skip ci]" in a commit message skips it. Test reports are kept 7 days and builds 14 days, to save storage.

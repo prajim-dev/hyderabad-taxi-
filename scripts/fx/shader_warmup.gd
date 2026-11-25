@@ -51,7 +51,8 @@ static func run(root: Node, cam: Camera3D, frames := 3) -> int:
 	var found := {}
 	_collect(root, found)
 	for m in [Paint.world(Color.WHITE), Paint.world(Color.WHITE, 0.2, 0.4), Paint.vertex_colored(),
-			Paint.glow(Color.WHITE), Paint.glass(), Paint.gouache(Color.WHITE)]:
+			Paint.glow(Color.WHITE), Paint.glass(), Paint.gouache(Color.WHITE),
+			Paint.beam(Color.WHITE), Paint.ground_ring(Color.WHITE)]:
 		if not found.has(_key(m)):
 			found[_key(m)] = m
 	var dir := DirAccess.open("res://shaders")
