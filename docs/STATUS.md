@@ -11,6 +11,7 @@ Newest first. Each entry says what was done and what comes next, so work can res
 - Passenger and drop-off markers are soft additive beams with a glowing ground ring (`Paint.beam`, `Paint.ground_ring`, warmed up with the other shaders) instead of flat glowing pillars and discs that looked like lighting glitches at night.
 - UI: `UIKit.button` wraps long labels inside the tile, garage rows wrap instead of being cut off, garage tabs shrink with an ellipsis, and the HUD's top-left money, rank and clock sit on a soft dark backing. Checked at 1280x720 (16:9), 1600x720 (20:9 phone), 1280x800 (16:10) and 1024x768 (4:3).
 - Checks: run_tests, collider audit (0 problems, including the drive through 23 districts) and vehicle bench pass. perf_check is at the 8 ms line on this container both before and after (median 8.0 ms on main, 7.5 to 9.7 ms here); CI ran main at 4.1 ms.
+- CI: the PR run passed every check but failed to upload its test report: the repository's Actions artifact storage is full (about 2.6 GB of old builds and reports). The test report is now uploaded only when a check fails and can't fail the job; builds are kept 7 days instead of 14.
 - Next: Phase 5 (multiplayer by district rooms) and Phase 6 (polish and launch: signed Play Store build, itch.io, crash reports, store listing) from the roadmap.
 
 ## CI: fewer GitHub Actions minutes (branch `ci/save-actions-minutes`, 2026-11-23)
