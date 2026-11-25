@@ -108,6 +108,16 @@ Write the fps you see at each place. Test with quality on **auto**: it picks the
 
 The later phases follow the roadmap in the requirements doc. Each phase gets a full checklist like Phase 0's when it starts. The outline below says what each phase must prove.
 
+### Phase 7a: blockers, road arrows, markers and UI fit
+Get the build from the `phase7a/blockers-ui` pull request's Actions run.
+- [ ] Drive round Birla Mandir's hill, the Buddha on Hussain Sagar, Paradise and the fountains: the taxi stops only where you can see the wall, hill or base, never a car length before it.
+- [ ] Drive along the rocky edge past the Outer Ring Road: the taxi touches a boulder only where the boulder is drawn.
+- [ ] In a street race, a rival who drops out no longer blocks the road.
+- [ ] Follow a GPS route: the blue arrows stay put on the road as you drive over them (they no longer slide with the taxi), and sit on flyovers, ramps and speed breakers instead of floating or sinking.
+- [ ] Set a waypoint on the city map off the road (on a park or a lake): the pin and route go to the nearest road.
+- [ ] At night, passenger and drop-off markers are soft light beams with a glowing ring on the ground, not flat bright pillars and discs.
+- [ ] On the laptop and the phone, every menu button shows its whole label (long ones wrap onto two lines): pause menu, Challenges and GPS, food and fuel stops, settings, garage rows and tabs.
+- [ ] Money, rank and the clock in the top-left sit on a soft dark backing and read clearly over a bright sky.
 ### Phase 6c: clearer daylight and city lights
 Get the build from the `phase6c/render-quality` pull request's Actions run.
 - [ ] At midday the sky is blue, the far skyline is crisp, and sunlit walls stand out clearly from shade. Nothing looks washed out or grey.

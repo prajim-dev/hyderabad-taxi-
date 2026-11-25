@@ -54,6 +54,7 @@ Before calling a phase done, walk its checklist in `docs/TESTING.md` (functional
 - Use explicit types where the right-hand side is a Variant (`var x: float = d.get(...)`). Inference fails at parse time.
 - Size a turned box with `basis.scaled_local(size)`, never `basis.scaled(size)`: `scaled` stretches along world axes, so the drawn box comes out skewed and no longer matches its collider. `tests/collider_audit.tscn` catches any mismatch.
 - A landmark part removed for a road must lose its collider too (`_clear_roads`), whatever the collider's shape.
+- Give a collider the drawn part's own shape (`Landmarks.solidify`), never a bounding box round a dome, hill or cone: the gap is an invisible wall. Keep hulls to a few dozen points, since many-point hulls cost physics time every frame.
 
 ## Git workflow
 One branch and PR per chunk of work. Commit small and often so an interrupted session loses little.

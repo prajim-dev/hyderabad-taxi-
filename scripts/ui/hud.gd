@@ -69,9 +69,23 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	# top-left: money, rank, clock
+	# on a soft dark backing, so it reads the same over a bright noon sky
+	# and a dark night street
+	var tl_bg := PanelContainer.new()
+	var tl_sb := StyleBoxFlat.new()
+	tl_sb.bg_color = Color(UIKit.INK, 0.42)
+	tl_sb.set_corner_radius_all(12)
+	tl_sb.content_margin_left = 12
+	tl_sb.content_margin_right = 14
+	tl_sb.content_margin_top = 4
+	tl_sb.content_margin_bottom = 6
+	tl_bg.add_theme_stylebox_override("panel", tl_sb)
+	tl_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tl_bg.position = Vector2(10, 10)
+	root.add_child(tl_bg)
 	var tl := VBoxContainer.new()
-	tl.position = Vector2(20, 14)
-	root.add_child(tl)
+	tl.add_theme_constant_override("separation", 0)
+	tl_bg.add_child(tl)
 	_cash = UIKit.label("₹0", 30, UIKit.SAFFRON)
 	_rank = UIKit.label("", 17)
 	_clock = UIKit.label("", 17)

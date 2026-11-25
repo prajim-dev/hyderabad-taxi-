@@ -39,6 +39,9 @@ static func button(text: String, size := 22) -> Button:
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = Vector2(220, 48)
+	# long labels wrap onto a second line inside their tile instead of
+	# spilling past the edge or being cut off, at any aspect ratio
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# dark lacquer buttons with a saffron hairline; the one under the finger
 	# or the pad's focus lights up saffron
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:

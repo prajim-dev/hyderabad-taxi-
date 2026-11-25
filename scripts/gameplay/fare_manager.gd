@@ -46,10 +46,14 @@ func setup(c: CityBuilder, player: Vehicle) -> void:
 
 func _beam(col: Color, h: float) -> Node3D:
 	var n := Node3D.new()
-	var m := Paint.part(n, Paint.cyl(1.6, 1.6, h, 12), Paint.glow(col, 1.2), Vector3(0, h * 0.5, 0))
-	m.transparency = 0.45
+	# a soft additive beam and a glowing ring on the ground: they read as
+	# light at night instead of a flat coloured pillar and disc
+	var m := Paint.part(n, Paint.cyl(1.4, 1.4, h, 16), Paint.beam(col), Vector3(0, h * 0.5, 0))
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Paint.part(n, Paint.cyl(7.0, 7.0, 0.05, 28), Paint.glow(col, 0.8), Vector3(0, 0.08, 0)).transparency = 0.3
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(12.0, 12.0)
+	var ring := Paint.part(n, plane, Paint.ground_ring(col), Vector3(0, 0.12, 0))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
 

@@ -1302,19 +1302,8 @@ func _build_lakes() -> void:
 ## The land between and around the districts: Deccan granite boulders and
 ## scrub, so open ground reads as "not road" at a glance. Past the Outer Ring
 ## Road a ridge of big rocks with a solid wall behind it marks the city's edge.
-## Points on a unit sphere (poles plus three rings of eight) for rock hulls.
-static var _UNIT_SPHERE: PackedVector3Array = _make_unit_sphere()
-
-
-static func _make_unit_sphere() -> PackedVector3Array:
-	var out := PackedVector3Array([Vector3.UP, Vector3.DOWN])
-	for lat in [-0.6, 0.0, 0.6]:
-		var y: float = sin(lat)
-		var rr: float = cos(lat)
-		for i in 8:
-			var a: float = TAU * i / 8.0 + lat
-			out.append(Vector3(cos(a) * rr, y, sin(a) * rr))
-	return out
+## The drawn boulder mesh (a squashed sphere), shared by every rock hull.
+static var _ROCK: Mesh = Paint.sphere(1.0, 2.0, 7)
 
 
 func _build_outskirts(stepped := false) -> void:
@@ -1362,13 +1351,15 @@ func _build_outskirts(stepped := false) -> void:
 			var at := p + off + Vector3(0, sc.y * 0.35, 0)
 			rocks.append([Transform3D(basis.scaled_local(sc), at), greys[rng.randi() % greys.size()]])
 			if k == 0 or r > 1.8:
-				# the drawn rock is a squashed, turned sphere: give it the same
-				# shape, so there is no invisible bump above or beside it
+				# the drawn rock is a squashed, turned sphere: its hull is built
+				# from the drawn mesh's own corners, scaled and turned the same,
+				# so there is no invisible bump above or beside it
 				var cs := CollisionShape3D.new()
 				var hull := ConvexPolygonShape3D.new()
 				var hp := PackedVector3Array()
-				for u in _UNIT_SPHERE:
-					hp.append(basis * u)
+				var shaped := basis.scaled_local(sc)
+				for u in Landmarks.corners(_ROCK):
+					hp.append(shaped * u)
 				hull.points = hp
 				cs.shape = hull
 				cs.position = at

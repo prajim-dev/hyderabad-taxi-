@@ -14,15 +14,18 @@ const LIFT := 0.14
 var route := PackedVector3Array()
 var color := Color("#7fd0ff")
 var _mat: ShaderMaterial
+var _hint := -1                 # the route segment the car was last on
+var _cum := PackedFloat32Array()   # distance along the route at each point
 
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 tint : source_color = vec4(0.5, 0.82, 1.0, 1.0);
 varying float along;
-void vertex() { along = UV.x; }
+varying float route_s;
+void vertex() { along = UV.x; route_s = UV.y; }
 void fragment() {
-	float wave = fract(along / 30.0 - TIME * 0.9);
+	float wave = fract(route_s / 30.0 - TIME * 0.9);
 	float pulse = 0.55 + 0.45 * smoothstep(0.75, 1.0, wave);
 	float fade = 1.0 - smoothstep(0.55, 1.0, along / 210.0);
 	float near = smoothstep(2.0, 9.0, along);
@@ -44,6 +47,14 @@ func _ready() -> void:
 
 
 func set_route(pts: PackedVector3Array, col: Color) -> void:
+	if pts != route:
+		_hint = -1
+		_cum.resize(pts.size())
+		var s := 0.0
+		for i in pts.size():
+			if i > 0:
+				s += pts[i].distance_to(pts[i - 1])
+			_cum[i] = s
 	route = pts
 	color = col
 	if _mat:
@@ -52,6 +63,7 @@ func set_route(pts: PackedVector3Array, col: Color) -> void:
 
 func clear() -> void:
 	route = PackedVector3Array()
+	_hint = -1
 	mesh = null
 
 
@@ -123,17 +135,47 @@ func refresh(from: Vector3) -> Dictionary:
 		mesh = null
 		ahead = PackedVector3Array()
 		return {}
-	var pts := trim(route, from)
+	# where the car is on the route. Search near the last match first, so a
+	# route that doubles back past itself doesn't make the arrows jump ahead
+	var lo := 0
+	var hi := route.size() - 1
+	if _hint >= 0:
+		lo = maxi(0, _hint - 3)
+		hi = mini(route.size() - 1, _hint + 30)
+	var best := INF
+	var best_i := 0
+	var best_p := route[0]
+	for i in range(lo, hi):
+		var q := Geometry3D.get_closest_point_to_segment(from, route[i], route[i + 1])
+		var d := q.distance_squared_to(from)
+		if d < best:
+			best = d
+			best_i = i
+			best_p = q
+	if _hint >= 0 and best > 25.0 * 25.0:
+		_hint = -1          # off the route: look along all of it next time
+		return refresh(from)
+	_hint = best_i
+	var pts := PackedVector3Array([best_p])
+	for i in range(best_i + 1, route.size()):
+		pts.append(route[i])
 	ahead = pts
-	_build(pts)
+	var s0: float = _cum[best_i] + route[best_i].distance_to(best_p) if _cum.size() == route.size() else 0.0
+	_build(pts, s0)
 	return next_turn(pts)
 
 
-func _build(pts: PackedVector3Array) -> void:
+## Chevrons sit at fixed spots along the route (every SPACING metres from its
+## start), so they stay put on the road as the car drives over them instead
+## of sliding along with it, and each one is laid on the road surface under
+## it: on a ramp, a flyover or a speed breaker as much as on flat ground.
+func _build(pts: PackedVector3Array, s0 := 0.0) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	var along := 0.0
-	var next := SPACING * 0.5
+	var next := SPACING - fmod(s0, SPACING)
+	var laid := 0
 	for i in pts.size() - 1:
 		var a := pts[i]
 		var b := pts[i + 1]
@@ -143,23 +185,36 @@ func _build(pts: PackedVector3Array) -> void:
 		var t := (b - a) / seg
 		t.y = 0
 		if t.length() < 0.01:
+			along += seg
 			continue
 		t = t.normalized()
 		while next <= along + seg and next < AHEAD:
-			var p := a.lerp(b, (next - along) / seg) + Vector3(0, LIFT, 0)
-			_chevron(st, p, t, next)
+			var p := a.lerp(b, (next - along) / seg)
+			p.y = _surface_y(space, p) + LIFT
+			_chevron(st, p, t, next, s0 + next)
+			laid += 1
 			next += SPACING
 		along += seg
 		if along >= AHEAD:
 			break
-	if next <= SPACING:
+	if laid == 0:
 		mesh = null
 		return
 	mesh = st.commit()
 
 
+## The height of the drivable surface at p (ground, road, deck or bump).
+func _surface_y(space: PhysicsDirectSpaceState3D, p: Vector3) -> float:
+	if space == null:
+		return p.y
+	# layer 1 is the world only: the taxi and traffic (layer 2) are skipped
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p - Vector3(0, 1.5, 0), 1)
+	var hit := space.intersect_ray(q)
+	return float(hit.position.y) if not hit.is_empty() else p.y
+
+
 ## A ">" shape pointing along t: two slanted bars meeting at the tip.
-func _chevron(st: SurfaceTool, p: Vector3, t: Vector3, dist: float) -> void:
+func _chevron(st: SurfaceTool, p: Vector3, t: Vector3, dist: float, route_s := 0.0) -> void:
 	var side := Vector3(-t.z, 0, t.x)
 	var tip := p + t * 1.1
 	for s: float in [-1.0, 1.0]:
@@ -168,5 +223,5 @@ func _chevron(st: SurfaceTool, p: Vector3, t: Vector3, dist: float) -> void:
 		var n := Vector3(-d.z, 0, d.x) * 0.28
 		var q := [back - n, back + n, tip + n, tip - n]
 		for idx in [0, 1, 2, 0, 2, 3]:
-			st.set_uv(Vector2(dist, 0))
+			st.set_uv(Vector2(dist, route_s))
 			st.add_vertex(q[idx])

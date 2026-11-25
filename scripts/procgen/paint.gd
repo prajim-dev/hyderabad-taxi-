@@ -139,3 +139,69 @@ static func prism(size: Vector3) -> PrismMesh:
 	var p := PrismMesh.new()
 	p.size = size
 	return p
+
+
+## A soft light beam for markers: glows brightest at its edges, fades out
+## upward and blends additively, so at night it reads as light, not as a
+## flat coloured pillar.
+static func beam(color: Color) -> ShaderMaterial:
+	var key := "beam_%s" % color.to_html()
+	if _world.has(key):
+		return _world[key]
+	if not _world.has("beam_shader"):
+		var bs := Shader.new()
+		bs.code = _BEAM
+		_world["beam_shader"] = bs
+	var m := ShaderMaterial.new()
+	m.shader = _world["beam_shader"]
+	m.set_shader_parameter("tint", color)
+	_world[key] = m
+	return m
+
+
+const _BEAM := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec4 tint : source_color;
+void fragment() {
+	float rim = 1.0 - abs(dot(NORMAL, VIEW));
+	float up = 1.0 - UV.y;
+	float fade = smoothstep(0.0, 0.15, UV.y) * (1.0 - smoothstep(0.35, 1.0, up));
+	ALBEDO = tint.rgb * (0.25 + 0.75 * rim * rim) * 0.9;
+	ALPHA = fade;
+	ALBEDO *= fade;
+}
+"""
+
+
+## A glowing ring on the ground (for a flat PlaneMesh): a bright pulsing rim
+## and a faint wash inside, instead of a solid coloured disc.
+static func ground_ring(color: Color) -> ShaderMaterial:
+	var key := "ring_%s" % color.to_html()
+	if _world.has(key):
+		return _world[key]
+	if not _world.has("ring_shader"):
+		var rs := Shader.new()
+		rs.code = _RING
+		_world["ring_shader"] = rs
+	var m := ShaderMaterial.new()
+	m.shader = _world["ring_shader"]
+	m.set_shader_parameter("tint", color)
+	_world[key] = m
+	return m
+
+
+const _RING := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec4 tint : source_color;
+void fragment() {
+	float r = length(UV - 0.5) * 2.0;
+	float rim = smoothstep(0.80, 0.92, r) * (1.0 - smoothstep(0.94, 1.0, r));
+	float pulse = 0.75 + 0.25 * sin(TIME * 3.0);
+	float wash = (1.0 - smoothstep(0.0, 0.95, r)) * 0.12;
+	vec3 c = tint.rgb * (rim * pulse + wash);
+	ALBEDO = c;
+	ALPHA = clamp(rim + wash, 0.0, 1.0);
+}
+"""

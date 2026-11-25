@@ -71,7 +71,10 @@ static func build(id: String) -> Node3D:
 ## can't drive through minarets, pillars, walls, trees or bridge rails.
 ## Flat parts (plazas, water, paving) and parts high in the air are skipped.
 ## ground_y is the root's height above the real ground (the cable bridge sits
-## lower). Pillar-like parts get a cylinder, the rest an oriented box.
+## lower). Each collider is the drawn part's own shape: a hull of its corners
+## for the simple solids (boxes, cylinders, domes, prisms), and its triangles
+## for anything else. A bounding box would leave invisible corners round a
+## dome, a hill or an octagonal fountain.
 static func solidify(root: Node3D, ground_y := 0.0) -> int:
 	var body := StaticBody3D.new()
 	body.name = "Solid"
@@ -85,25 +88,10 @@ static func solidify(root: Node3D, ground_y := 0.0) -> int:
 		var top := world_ab.end.y + ground_y
 		if bottom > 1.4 or top < 0.5 or world_ab.size.y < 0.35:
 			continue
-		if world_ab.size.x * world_ab.size.z > 3000.0:
-			continue
-		var scl := xf.basis.get_scale()
-		var size := ab.size * scl
+		var size := ab.size * xf.basis.get_scale()
 		if size.x < 0.08 or size.z < 0.08:
 			continue
-		var cs := CollisionShape3D.new()
-		var centre := xf * ab.get_center()
-		var basis := xf.basis.orthonormalized()
-		if absf(size.x - size.z) < 0.08 * maxf(size.x, size.z) and size.y > size.x:
-			var cy := CylinderShape3D.new()
-			cy.radius = size.x * 0.5
-			cy.height = size.y
-			cs.shape = cy
-		else:
-			var bx := BoxShape3D.new()
-			bx.size = size
-			cs.shape = bx
-		cs.transform = Transform3D(basis, centre)
+		var cs := _shape_for(m.mesh, xf)
 		body.add_child(cs)
 		added += 1
 	if added > 0:
@@ -111,6 +99,87 @@ static func solidify(root: Node3D, ground_y := 0.0) -> int:
 	else:
 		body.free()
 	return added
+
+
+## The collider for one drawn part: a plain box or cylinder where that is
+## exact (cheapest for physics), else a hull of the part's corners, using a
+## coarser copy of a round mesh so the hull stays a few dozen points.
+static func _shape_for(mesh: Mesh, xf: Transform3D) -> CollisionShape3D:
+	var cs := CollisionShape3D.new()
+	var b := xf.basis
+	var sc := b.get_scale()
+	var square := absf(b.x.dot(b.y)) < 1e-3 * sc.x * sc.y and absf(b.x.dot(b.z)) < 1e-3 * sc.x * sc.z and absf(b.y.dot(b.z)) < 1e-3 * sc.y * sc.z
+	var centre := xf * mesh.get_aabb().get_center()
+	if square and mesh is BoxMesh:
+		var bx := BoxShape3D.new()
+		bx.size = (mesh as BoxMesh).size * sc
+		cs.shape = bx
+		cs.transform = Transform3D(b.orthonormalized(), centre)
+		return cs
+	if square and mesh is CylinderMesh:
+		var c := mesh as CylinderMesh
+		if is_equal_approx(c.top_radius, c.bottom_radius) and absf(sc.x - sc.z) < 0.01 * sc.x and c.radial_segments >= 12:
+			var cy := CylinderShape3D.new()
+			cy.radius = c.top_radius * sc.x
+			cy.height = c.height * sc.y
+			cs.shape = cy
+			cs.transform = Transform3D(b.orthonormalized(), centre)
+			return cs
+	if mesh is BoxMesh or mesh is CylinderMesh or mesh is SphereMesh or mesh is PrismMesh:
+		var hull := ConvexPolygonShape3D.new()
+		var pts := PackedVector3Array()
+		for v in corners(_coarse(mesh)):
+			pts.append(xf * v)
+		hull.points = pts
+		cs.shape = hull
+		return cs
+	var tri := ConcavePolygonShape3D.new()
+	var faces := mesh.get_faces()
+	for i in faces.size():
+		faces[i] = xf * faces[i]
+	tri.set_faces(faces)
+	tri.backface_collision = true
+	cs.shape = tri
+	return cs
+
+
+static var _coarse_cache := {}
+
+
+## A round mesh with at most 12 sides and 6 rings, for its collision hull.
+static func _coarse(mesh: Mesh) -> Mesh:
+	if mesh is CylinderMesh and ((mesh as CylinderMesh).radial_segments > 12 or (mesh as CylinderMesh).rings > 0):
+		if not _coarse_cache.has(mesh):
+			var c: CylinderMesh = mesh.duplicate()
+			c.radial_segments = mini(c.radial_segments, 12)
+			c.rings = 0
+			_coarse_cache[mesh] = c
+		return _coarse_cache[mesh]
+	if mesh is SphereMesh and ((mesh as SphereMesh).radial_segments > 12 or (mesh as SphereMesh).rings > 6):
+		if not _coarse_cache.has(mesh):
+			var s: SphereMesh = mesh.duplicate()
+			s.radial_segments = mini(s.radial_segments, 12)
+			s.rings = mini(s.rings, 6)
+			_coarse_cache[mesh] = s
+		return _coarse_cache[mesh]
+	return mesh
+
+
+static var _corners := {}
+
+
+## The distinct corners of a mesh (cached per mesh).
+static func corners(mesh: Mesh) -> PackedVector3Array:
+	if not _corners.has(mesh):
+		var seen := {}
+		var out := PackedVector3Array()
+		for v in mesh.get_faces():
+			var k := v.snapped(Vector3(0.001, 0.001, 0.001))
+			if not seen.has(k):
+				seen[k] = true
+				out.append(v)
+		_corners[mesh] = out
+	return _corners[mesh]
 
 
 static func _meshes(n: Node, xf: Transform3D) -> Array:
@@ -230,7 +299,6 @@ static func _fountain(n: Node3D) -> void:
 	Paint.part(n, Paint.cyl(8, 8, 1.0, 8), s, Vector3(0, 0.5, 0))
 	Paint.part(n, Paint.cyl(7, 7, 0.2, 8), Paint.world(Color("#5c8fa0"), 0.1), Vector3(0, 1.0, 0))
 	Paint.part(n, Paint.cyl(1.2, 1.6, 4.0, 8), s, Vector3(0, 2.5, 0))
-	_static_cyl(n, 8, 1.2, Vector3(0, 0.6, 0))
 
 
 static func _buddha(n: Node3D) -> void:
@@ -243,7 +311,6 @@ static func _buddha(n: Node3D) -> void:
 	Paint.part(n, Paint.sphere(2.6, 4.5), g, Vector3(0, 15.5, 0))
 	Paint.part(n, Paint.sphere(1.6), g, Vector3(0, 18.6, 0))
 	Paint.part(n, Paint.sphere(0.7), g, Vector3(0, 20.2, 0))
-	_static_cyl(n, 16, 6, Vector3(0, 1, 0))
 
 
 static func _temple(n: Node3D) -> void:
@@ -251,7 +318,6 @@ static func _temple(n: Node3D) -> void:
 	var m := Paint.world(MARBLE, 0.4)
 	var hill := Paint.world(Color("#8e8a6a"), 1.0)
 	Paint.part(n, Paint.cyl(22, 36, 12, 12), hill, Vector3(0, 6, 0))
-	_static_cyl(n, 30, 12, Vector3(0, 6, 0))
 	Paint.part(n, Paint.box(Vector3(22, 6, 26)), m, Vector3(0, 15, 0))
 	for i in 5:
 		var r := 7.0 - i * 1.2
@@ -289,7 +355,6 @@ static func _station(n: Node3D) -> void:
 static func _paradise(n: Node3D) -> void:
 	var s := Paint.world(Color("#f1e3c6"))
 	Paint.part(n, Paint.cyl(14, 14, 12, 18), s, Vector3(0, 6, 0))
-	_static_cyl(n, 14, 12, Vector3(0, 6, 0))
 	Paint.part(n, Paint.cyl(15, 15, 1.2, 18), Paint.world(Color("#2f8f8a")), Vector3(0, 12.6, 0))
 	Paint.part(n, Paint.box(Vector3(10, 2.5, 0.4)), Paint.glow(Color("#f2c230"), 1.0), Vector3(0, 10, 14.3))
 

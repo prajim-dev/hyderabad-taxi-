@@ -66,6 +66,7 @@ This is the single checklist of what Prajim has asked for. Build against it, tic
 - [x] Richer sound effects. Hyderabadi music for each place: qawwali and dholak in the Old City, Deccani folk at Golconda, lounge in the hills, electronic in HITEC City.
 
 - [ ] Prajim, 2026-11-23: no invisible collisions anywhere (audit the map); better graphics, detail and rendering quality; no latency or freezing; menus, intro and story screens with more imagery and graphic style; check everything for errors and inconsistencies, then continue to the next phase. Done so far: Phase 6a (no invisible blockers), Phase 6b (illustrated story screens, menus and intro), Phase 6c (clearer daylight and city lights).
+- [ ] Prajim, 2026-11-25: still some invisible blockades; glitches on the road and waypoint; lighting inconsistencies; better UI and experience with text that fits its tiles; fit every aspect ratio; remove glitches and errors; scan the code for improvements; continue to the next phase; then merge everything and share the builds. Done so far: Phase 7a (drawn-shape colliders and a stricter audit, steady GPS arrows on the road surface, road-snapped waypoints, soft marker beams, wrapping buttons and a HUD backing, checked at 16:9, 20:9, 16:10 and 4:3).
 
 ## Delivery
 - [x] A small download, easy install and fast loading (a progress bar, and the city built in steps).
