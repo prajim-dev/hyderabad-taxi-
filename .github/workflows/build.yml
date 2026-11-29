@@ -91,6 +91,8 @@ jobs:
     name: Export Windows and Android
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -170,14 +172,35 @@ jobs:
           ./godot --headless --path . --export-release "Android" build/android/HyderabadTaxi.apk 2>&1 | grep -vE "savepack|^\s*$" | tail -30
           test -s build/android/HyderabadTaxi.apk
 
+      # main's builds go to the "latest" pre-release, which doesn't use the
+      # repository's small Actions artifact storage and keeps one fixed link
+      - name: Publish main's builds to the "latest" release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build && zip -qr HyderabadTaxi-windows.zip windows && cp android/HyderabadTaxi.apk HyderabadTaxi-android.apk
+          notes="Built from ${GITHUB_SHA::7} on $(date -u +'%Y-%m-%d %H:%M UTC'). Windows: unzip and run HyderabadTaxi.exe. Android: install the .apk."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest --prerelease --title "Latest build (${GITHUB_SHA::7})" --notes "$notes" --target "$GITHUB_SHA"
+          else
+            gh release create latest --prerelease --title "Latest build (${GITHUB_SHA::7})" --notes "$notes" --target "$GITHUB_SHA"
+          fi
+          gh release upload latest HyderabadTaxi-windows.zip HyderabadTaxi-android.apk --clobber
+
+      # pull requests still get short-lived artifacts when there is room
       - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
         with:
           name: HyderabadTaxi-windows
           path: build/windows/
-          retention-days: 7
+          retention-days: 3
 
       - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
         with:
           name: HyderabadTaxi-android
           path: build/android/HyderabadTaxi.apk
-          retention-days: 7
+          retention-days: 3
