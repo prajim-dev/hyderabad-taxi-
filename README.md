@@ -10,7 +10,7 @@
   <a href="https://github.com/prajim-dev/hyderabad-taxi-/discussions">Discussions</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://github.com/prajim-dev/hyderabad-taxi-/issues/new/choose">Report a bug</a> ·
-  <a href="https://github.com/sponsors/prajim-dev">♥ Sponsor</a>
+  <a href="https://www.qdynamics.in/contact-our-expert-software-developers">♥ Support or sponsor</a>
 </p>
 
 <p align="center">
@@ -62,7 +62,7 @@ Download the newest build from **[Releases → latest](https://github.com/prajim
 - 🐞 **[Issues](https://github.com/prajim-dev/hyderabad-taxi-/issues/new/choose):** report a bug (an invisible wall, a glitch, a crash) or propose a feature.
 - 🛠️ **[Contribute](CONTRIBUTING.md):** code, city data, passenger lines, true anecdotes, translations and testing on your device are all welcome. Look for [`good first issue`](https://github.com/prajim-dev/hyderabad-taxi-/labels/good%20first%20issue) and [`help wanted`](https://github.com/prajim-dev/hyderabad-taxi-/labels/help%20wanted).
 - ⭐ **Star and watch** the repository (Releases only) to hear about new builds.
-- ♥ **[Sponsor](https://github.com/sponsors/prajim-dev)** to keep the game free and growing.
+- ♥ **[Support or sponsor](https://www.qdynamics.in/contact-our-expert-software-developers)** to keep the game free and growing.
 
 ### Where we would love help
 
