@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Open source and community (branch `claude/open-source-community`, 2026-12-08)
+- Prajim made the repository public and asked for a community setup: sponsor button, templates, Discussions, and docs that tell the game's story and intent.
+- Added: README (story, intent, what makes it different, how to play, help wanted), CONTRIBUTING, Code of Conduct, SECURITY, MIT LICENSE for code and data with TRADEMARKS.md reserving the QDynamics brand, game name and cast, FUNDING.yml, issue forms (bug, feature, city content), PR template and an Ideas discussion form.
+- No game code changed. A scan of the files and full git history found no keys, tokens or keystores.
+- Next: a screenshot or short clip at the top of the README, and `good first issue` labels on a few starter tasks.
+
 ## Phase 7a: no invisible blockers, steady road arrows, soft markers, text that fits (branch `phase7a/blockers-ui`, 2026-11-25)
 - Prajim's report: invisible blockades still, glitches on the road and with the waypoint, lighting inconsistencies, and menu text that doesn't fit its tiles at every aspect ratio.
 - `tests/collider_audit.gd` now checks each solid shape against what is actually drawn: it builds a separate physics space of every drawn triangle (meshes and multimesh copies) and samples each collider's surface between 0.08 and 2.4 m. A point counts as seen if a drawn triangle is within 0.3 m or the point is inside a drawn solid. It also flags hidden bodies that can still stop the taxi. It found landmark colliders that were boxes or cylinders round rounder or smaller shapes (Birla Mandir's hill, the Buddha's island ring, Paradise, fountains, RGIA's vault) and outskirts boulder hulls that ignored the rock's scale.
