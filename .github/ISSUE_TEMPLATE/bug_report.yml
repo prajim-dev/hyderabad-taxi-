@@ -1,0 +1,44 @@
+name: Bug report
+description: A crash, glitch, invisible wall or something that feels wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping keep Hyderabad's roads smooth. Please fill in what you can.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where and how?
+      description: District or landmark, time of day, weather, what you were doing (fare, race, mission), and steps to see it again.
+      placeholder: Old City near Charminar, night, rain. Driving north on Pathergatti at speed, the taxi stopped dead at a bus shelter.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Windows, Android, Godot editor, Other]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and build
+      description: Laptop or phone model, and the build date or commit from the Releases page.
+      placeholder: ASUS laptop, Intel UHD, build from 2026-12-01
+  - type: input
+    id: fps
+    attributes:
+      label: Frame rate, if it was slow
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshot, clip or log
+      description: On Windows, HyderabadTaxi.console.exe shows any error text.

@@ -1,0 +1,30 @@
+name: City content
+description: Add a true story, landmark, food stop, festival or passenger to the city
+labels: [content, good first issue]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What are you adding?
+      options: [True anecdote, Landmark, Food or fuel stop, Festival or city event, Passenger type or lines, District or street data]
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Area
+      placeholder: Koti, Begumpet, Golconda...
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: The content
+      description: The story or details, in simple English. Hinglish, Telugu or Dakhni lines are welcome too.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: For anecdotes, a link or reference that shows it is true.
