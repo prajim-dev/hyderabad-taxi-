@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was done and what comes next, so work can resume cleanly.
 
+## Download page and Windows installer (branch `claude/project-thread-0fjrm2`, 2026-12-08)
+- Prajim asked for a quick, light install file linked from the QDynamics Games page, with a short write-up and screenshots on a download page.
+- `tools/installer/hyderabad_taxi.nsi`: an NSIS per-user installer (no admin prompt, LZMA). It installs to `%LOCALAPPDATA%\Programs\Hyderabad Taxi` with Start menu and desktop shortcuts and an uninstaller, and keeps saved games on uninstall. It is 27 MB, against 39 MB for the zip. CI builds it on main and publishes `HyderabadTaxi-Setup.exe` to the `latest` release next to the zip and the APK.
+- README: screenshot gallery (`docs/screenshots/`, with a `.gdignore` so Godot doesn't import them) and download links pointing to https://www.qdynamics.in/games/hyderabad-taxi/.
+- Checks on main before this change: run_tests pass (521 checks) and the 900-frame smoke run is clean. perf_check is over the 8 ms line on this container (median 9.1 ms), as before; CI is the reference.
+- Next: code-sign the installer to remove the SmartScreen warning, and add `good first issue` labels.
+
 ## Open source and community (branch `claude/open-source-community`, 2026-12-08)
 - Prajim made the repository public and asked for a community setup: sponsor button, templates, Discussions, and docs that tell the game's story and intent.
 - Added: README (story, intent, what makes it different, how to play, help wanted), CONTRIBUTING, Code of Conduct, SECURITY, MIT LICENSE for code and data with TRADEMARKS.md reserving the QDynamics brand, game name and cast, FUNDING.yml, issue forms (bug, feature, city content), PR template and an Ideas discussion form.

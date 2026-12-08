@@ -14,9 +14,9 @@ name: Build and test
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "**.md"]
+    paths-ignore: ["docs/**", "**.md", "site/**"]
   pull_request:
-    paths-ignore: ["docs/**", "**.md"]
+    paths-ignore: ["docs/**", "**.md", "site/**"]
   workflow_dispatch:
 
 concurrency:
@@ -172,6 +172,15 @@ jobs:
           ./godot --headless --path . --export-release "Android" build/android/HyderabadTaxi.apk 2>&1 | grep -vE "savepack|^\s*$" | tail -30
           test -s build/android/HyderabadTaxi.apk
 
+      # a small per-user Windows installer (NSIS, LZMA): about 27 MB against 39 MB for the zip
+      - name: Build the Windows installer
+        if: github.ref == 'refs/heads/main'
+        run: |
+          sudo apt-get install -y -q nsis > /dev/null
+          ver=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          makensis -V2 -DVERSION="${ver:-0.1.0}" -DSRC="$PWD/build/windows" -DOUT="$PWD/build/HyderabadTaxi-Setup.exe" tools/installer/hyderabad_taxi.nsi
+          test -s build/HyderabadTaxi-Setup.exe
+
       # main's builds go to the "latest" pre-release, which doesn't use the
       # repository's small Actions artifact storage and keeps one fixed link
       - name: Publish main's builds to the "latest" release
@@ -180,13 +189,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd build && zip -qr HyderabadTaxi-windows.zip windows && cp android/HyderabadTaxi.apk HyderabadTaxi-android.apk
-          notes="Built from ${GITHUB_SHA::7} on $(date -u +'%Y-%m-%d %H:%M UTC'). Windows: unzip and run HyderabadTaxi.exe. Android: install the .apk."
+          notes="Built from ${GITHUB_SHA::7} on $(date -u +'%Y-%m-%d %H:%M UTC'). Windows: run HyderabadTaxi-Setup.exe (or unzip the portable zip and run HyderabadTaxi.exe). Android: install the .apk. Guide: https://www.qdynamics.in/games/hyderabad-taxi/"
           if gh release view latest >/dev/null 2>&1; then
             gh release edit latest --prerelease --title "Latest build (${GITHUB_SHA::7})" --notes "$notes" --target "$GITHUB_SHA"
           else
             gh release create latest --prerelease --title "Latest build (${GITHUB_SHA::7})" --notes "$notes" --target "$GITHUB_SHA"
           fi
-          gh release upload latest HyderabadTaxi-windows.zip HyderabadTaxi-android.apk --clobber
+          gh release upload latest HyderabadTaxi-Setup.exe HyderabadTaxi-windows.zip HyderabadTaxi-android.apk --clobber
 
       # pull requests still get short-lived artifacts when there is room
       - uses: actions/upload-artifact@v4

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/prajim-dev/hyderabad-taxi-/releases/tag/latest"><b>⬇ Download for Windows or Android</b></a> ·
+  <a href="https://www.qdynamics.in/games/hyderabad-taxi/"><b>⬇ Download for Windows or Android</b></a> ·
   <a href="https://github.com/prajim-dev/hyderabad-taxi-/discussions">Discussions</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://github.com/prajim-dev/hyderabad-taxi-/issues/new/choose">Report a bug</a> ·
@@ -18,6 +18,17 @@
   <img src="https://img.shields.io/badge/Godot-4.7-478cbf" alt="Godot 4.7">
   <img src="https://img.shields.io/badge/licence-MIT-2ed3c6" alt="MIT licence">
   <img src="https://img.shields.io/badge/PRs-welcome-5de033" alt="PRs welcome">
+</p>
+
+---
+
+<p align="center">
+  <img src="docs/screenshots/title.webp" width="49%" alt="Title screen: the taxi in an Old City lane at dusk">
+  <img src="docs/screenshots/golconda.webp" width="49%" alt="Driving towards Golconda with the GPS arrow and district card">
+  <img src="docs/screenshots/baraat.webp" width="49%" alt="A wedding baraat crossing the road in the Old City">
+  <img src="docs/screenshots/night-trails.webp" width="49%" alt="Light trails on Tank Bund at night">
+  <img src="docs/screenshots/city-map.webp" width="49%" alt="The city map with districts, hotspots and a waypoint">
+  <img src="docs/screenshots/garage.webp" width="49%" alt="Rafiq's garage with engine and suspension upgrades">
 </p>
 
 ---
@@ -49,10 +60,10 @@ Open-world driving games usually take you to Los Angeles, Tokyo or London. We wa
 
 ## Play
 
-Download the newest build from **[Releases → latest](https://github.com/prajim-dev/hyderabad-taxi-/releases/tag/latest)**:
+Get it from the **[download page](https://www.qdynamics.in/games/hyderabad-taxi/)**, or straight from **[Releases → latest](https://github.com/prajim-dev/hyderabad-taxi-/releases/tag/latest)**:
 
-- **Windows:** unzip `HyderabadTaxi-windows.zip` and run `HyderabadTaxi.exe`.
-- **Android:** install `HyderabadTaxi-android.apk` (allow installs from your browser when asked).
+- **Windows:** run `HyderabadTaxi-Setup.exe` (about 27 MB, no admin rights needed). Windows may say it "protected your PC" because the installer isn't code-signed yet: choose **More info → Run anyway**. Prefer no installer? Unzip `HyderabadTaxi-windows.zip` and run `HyderabadTaxi.exe`.
+- **Android:** install `HyderabadTaxi-android.apk` (about 27 MB; allow installs from your browser when asked).
 
 **Controls:** WASD or arrows to drive, Space handbrake, Shift nitro, H horn, E interact, C camera, Q look back, M map, R reset, Esc pause. Gamepads and on-screen touch controls work too.
 
