@@ -103,12 +103,12 @@ func spend(amount: int, reason: String) -> bool:
 
 func add_xp(amount: int) -> void:
 	xp += amount
-	var need := level * 400
+	var need := maxi(level, 1) * 400
 	while xp >= need:
 		xp -= need
 		level += 1
 		message.emit("Driver level %d" % level, "level")
-		need = level * 400
+		need = maxi(level, 1) * 400
 	stats_changed.emit()
 
 

@@ -24,7 +24,11 @@ func _physics_process(delta: float) -> void:
 		return
 	var pos := car.global_position
 	# advance along the path
-	while index < path.size() and Vector2(path[index].x - pos.x, path[index].z - pos.z).length() < 12.0:
+	# at most one lap of the path per frame: a looped path that fits inside
+	# 12 m would otherwise spin here forever and freeze the game
+	var steps := 0
+	while index < path.size() and steps < path.size() and Vector2(path[index].x - pos.x, path[index].z - pos.z).length() < 12.0:
+		steps += 1
 		index += 1
 		progress += 1.0
 		if index >= path.size():

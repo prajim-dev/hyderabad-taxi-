@@ -25,6 +25,7 @@ const CARD_MIN := 2.5   # the studio card can't be skipped before this
 
 
 func _ready() -> void:
+	BootGuard.mark("intro")
 	Settings.apply()
 	_set = Showcase.new()
 	add_child(_set)

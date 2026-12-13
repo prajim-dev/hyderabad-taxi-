@@ -8,6 +8,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	BootGuard.mark("menu")
 	get_tree().paused = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	_set = Showcase.new()
@@ -96,7 +97,7 @@ func _main() -> void:
 	opts.append(["Credits", _credits])
 	if OS.get_name() != "Android" and OS.get_name() != "iOS":
 		opts.append(["Quit", func(): get_tree().quit()])
-	_menu.open("Main menu", "", opts)
+	_menu.open("Main menu", BootGuard.take_notice(), opts)
 
 
 func _new_game() -> void:
@@ -141,6 +142,7 @@ func _settings() -> void:
 	var d := Settings.data
 	_menu.open("Settings", "Quality 'auto' picks low on Intel graphics and medium on phones.", [
 		["Quality: %s" % d.quality, func(): _cycle("quality", ["auto", "low", "medium", "high"])],
+		[Settings.graphics_label(), func(): Settings.toggle_safe_graphics(); _settings()],
 		["Music volume: %d%%" % int(d.music_volume * 100), func(): _step("music_volume")],
 		["Effects volume: %d%%" % int(d.sfx_volume * 100), func(): _step("sfx_volume")],
 		["Spoken story lines: %s" % ("on" if d.get("voice", true) else "off"), func(): _toggle("voice")],

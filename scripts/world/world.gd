@@ -61,6 +61,7 @@ const HOURS_PER_SECOND := 1.0 / 60.0   # one game hour per real minute
 
 
 func _ready() -> void:
+	BootGuard.mark("loading")
 	_show_loading()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -221,6 +222,7 @@ func _ready() -> void:
 	await ShaderWarmup.run(self, cam)
 	_loading.queue_free()
 	ready_to_play = true
+	BootGuard.mark("city")
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED if not Settings.touch_ui() else Input.MOUSE_MODE_VISIBLE)
 	if not GameState.has_flag("seen:new_game"):
 		Story.fire("new_game")
@@ -1267,6 +1269,7 @@ func _menu_settings() -> void:
 	var d := Settings.data
 	menu.open("Settings", "Quality changes apply when you next enter the city.", [
 		["Quality: %s" % d.quality, func(): _cycle_setting("quality", ["auto", "low", "medium", "high"])],
+		[Settings.graphics_label(), func(): Settings.toggle_safe_graphics(); _menu_settings()],
 		["Music volume: %d%%" % int(d.music_volume * 100), func(): _step_setting("music_volume")],
 		["Effects volume: %d%%" % int(d.sfx_volume * 100), func(): _step_setting("sfx_volume")],
 		["Mouse sensitivity: %.2f" % d.mouse_sensitivity, func(): _step_setting("mouse_sensitivity", 0.05, 0.05, 1.0)],

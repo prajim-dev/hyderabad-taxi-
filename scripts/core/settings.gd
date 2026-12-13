@@ -89,8 +89,14 @@ func _register_actions() -> void:
 			InputMap.action_add_event(action, ev)
 
 
+## `-- --phone` on the command line runs a desktop build the way a phone
+## does (touch controls, phone quality), for testing.
+static func emulate_phone() -> bool:
+	return "--phone" in OS.get_cmdline_user_args()
+
+
 func detect_quality() -> String:
-	if OS.has_feature("mobile"):
+	if OS.has_feature("mobile") or emulate_phone():
 		return "medium"
 	var adapter := RenderingServer.get_video_adapter_name().to_lower()
 	if adapter.contains("intel") or adapter.contains("uhd") or adapter.contains("llvmpipe"):
@@ -110,9 +116,11 @@ func apply() -> void:
 	if vp:
 		vp.scaling_3d_scale = preset.render_scale
 		# FSR upscaling keeps edges crisp when rendering below native resolution
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if preset.render_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		var fsr: bool = float(preset.render_scale) < 0.99 and RenderingServer.get_current_rendering_method() == "forward_plus"
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
 		vp.msaa_3d = preset.msaa
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if bool(preset.get("fxaa", false)) else Viewport.SCREEN_SPACE_AA_DISABLED
+		var fxaa := bool(preset.get("fxaa", false)) and RenderingServer.get_current_rendering_method() != "gl_compatibility"
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
 	_set_bus_volume("Master", data.master_volume)
 	changed.emit()
 
@@ -148,7 +156,18 @@ func save_settings() -> void:
 		f.store_string(JSON.stringify(data, "\t"))
 
 
+## Safe graphics (OpenGL) or the standard renderer. Takes effect next launch.
+func graphics_label() -> String:
+	var want := "safe (OpenGL)" if BootGuard.safe_mode() else "standard"
+	var now := "safe (OpenGL)" if RenderingServer.get_current_rendering_method() == "gl_compatibility" else "standard"
+	return "Graphics: %s%s" % [want, "" if want == now else " (after a restart)"]
+
+
+func toggle_safe_graphics() -> void:
+	BootGuard.set_safe_mode(not BootGuard.safe_mode())
+
+
 ## Phone-style controls (on-screen pedals, drag to look) only on phones and
 ## tablets. A Windows laptop with a touchscreen still gets mouse look.
 func touch_ui() -> bool:
-	return OS.has_feature("android") or OS.has_feature("ios")
+	return OS.has_feature("android") or OS.has_feature("ios") or emulate_phone()

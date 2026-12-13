@@ -32,7 +32,7 @@ jobs:
   test:
     name: Automated tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
@@ -56,6 +56,12 @@ jobs:
           done
           ! grep -E "SCRIPT ERROR|Parse Error" smoke.log
 
+      - name: Phone smoke run (touch controls and phone quality, 900 frames)
+        run: ./godot --headless --path . --quit-after 900 res://scenes/city/world.tscn -- --phone 2>&1 | tee phone.log; ! grep -E "SCRIPT ERROR|Parse Error" phone.log
+
+      - name: Long-drive soak (10 game minutes across town; no freeze, no leak)
+        run: ./godot --headless --path . res://tests/soak_check.tscn -- --minutes=10 2>&1 | tee soak.log; test "${PIPESTATUS[0]}" -eq 0; ! grep -E "SCRIPT ERROR|Parse Error" soak.log
+
       - name: Map audit (objects, people and cars in every district)
         run: ./godot --headless --path . res://tests/map_audit.tscn 2>&1 | tee audit.log; test "${PIPESTATUS[0]}" -eq 0; ! grep -E "SCRIPT ERROR|Parse Error" audit.log
 
@@ -66,6 +72,16 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils > /dev/null
           xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/collider_audit.tscn 2>&1 | tee colliders.log; test "${PIPESTATUS[0]}" -eq 0; ! grep -E "SCRIPT ERROR|Parse Error" colliders.log
+
+      # Windows and Android draw with Vulkan (the Mobile renderer); the other
+      # windowed checks use OpenGL, so start the city once on Vulkan as well,
+      # through Mesa's software Vulkan driver, the way a phone starts it
+      - name: Vulkan Mobile renderer run (the phone and laptop renderer)
+        run: |
+          sudo apt-get install -y -qq mesa-vulkan-drivers > /dev/null
+          xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --rendering-driver vulkan --rendering-method mobile --resolution 1280x720 --quit-after 900 res://scenes/city/world.tscn -- --phone 2>&1 | tee vulkan.log
+          grep -q "Forward Mobile" vulkan.log
+          ! grep -E "SCRIPT ERROR|Parse Error|Vulkan device lost|Segmentation fault|Program crashed" vulkan.log
 
       - name: Screenshots of key scenes
         run: |
@@ -83,6 +99,9 @@ jobs:
           path: |
             tests.log
             smoke.log
+            phone.log
+            soak.log
+            vulkan.log
             perf.log
             shots/
           retention-days: 3
