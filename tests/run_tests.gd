@@ -810,6 +810,7 @@ func _ready() -> void:
 	check(young.pitch > old.pitch and young.rate > old.rate, "older voices are lower and slower")
 	check(Voice.pitch_for(Voice.profile(true, 30), false) > Voice.pitch_for(Voice.profile(false, 30), false), "women and men differ even with one device voice")
 	check(Voice.speakable("Pay ₹500 by UPI... now!!") == "Pay 500 rupees by U P I, now!", "speech spells out rupees and initialisms (%s)" % Voice.speakable("Pay ₹500 by UPI... now!!"))
+	_test_voice_safety()
 	for o in DataDB.personas.police.officers:
 		check(not o.start.is_empty() and not o.caught.is_empty() and not o.lost.is_empty(), "officer %s has lines for chase, bust and escape" % o.name)
 	# monsoon: showers wet the roads, cut grip and dry out slowly
@@ -973,6 +974,34 @@ func _ready() -> void:
 ## patience, punish ploughing through, and tidy up after themselves.
 ## The flow state: fast, clean driving fills the meter, the dream starts when
 ## it is full, and slowing right down or a crash ends it.
+## The device voice is never cut off or stopped (that froze Windows and can
+## crash Android), and a new line waits for a quiet moment.
+func _test_voice_safety() -> void:
+	var bad := []
+	var stack := ["res://scripts"]
+	while not stack.is_empty():
+		var d: String = stack.pop_back()
+		for sub in DirAccess.get_directories_at(d):
+			stack.append(d + "/" + sub)
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".gd"):
+				continue
+			var src := FileAccess.get_file_as_string(d + "/" + f)
+			if src.contains("tts_stop(") or src.contains("tts_pause("):
+				bad.append(f)
+			for line in src.split("\n"):
+				if line.contains("tts_speak(") and not line.strip_edges().begins_with("#") and not line.strip_edges().ends_with(", false)"):
+					bad.append(f + ": " + line.strip_edges())
+	check(bad.is_empty(), "no script cuts off or stops the device voice %s" % str(bad))
+	Voice._busy = true
+	check(not Voice.ready_to_speak(), "no new line while the voice is talking")
+	Voice._busy = false
+	Voice._quiet_since = Time.get_ticks_msec()
+	check(not Voice.ready_to_speak(), "no new line right as the last one ends")
+	Voice._quiet_since = Time.get_ticks_msec() - Voice.QUIET_MS - 1
+	check(Voice.ready_to_speak(), "a new line once the voice has been quiet a moment")
+
+
 func _test_flow(car: Vehicle) -> void:
 	print("== flow state")
 	var fl := FlowState.new()

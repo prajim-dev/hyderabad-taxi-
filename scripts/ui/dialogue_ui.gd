@@ -244,7 +244,7 @@ func _show_line() -> void:
 	if who != "":
 		# each character speaks in their own voice: gender and age from the story data
 		var spoken: String = line.sub if line.get("sub", "") != "" else line.text
-		Voice.speak(spoken, Voice.from_tag(String(Story.character(who).get("voice", "male_mid")), hash(who)), 70)
+		Voice.speak(spoken, Voice.from_tag(String(Story.character(who).get("voice", "male_mid")), hash(who)), 70, true)
 
 
 func _process(delta: float) -> void:
@@ -275,8 +275,7 @@ func _advance() -> void:
 
 
 func _end() -> void:
-	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		DisplayServer.tts_stop()
+	Voice.stop()
 	visible = false
 	get_tree().paused = false
 	finished.emit()

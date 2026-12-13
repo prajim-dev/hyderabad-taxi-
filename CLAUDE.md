@@ -56,6 +56,9 @@ Before calling a phase done, walk its checklist in `docs/TESTING.md` (functional
 - A landmark part removed for a road must lose its collider too (`_clear_roads`), whatever the collider's shape.
 - Give a collider the drawn part's own shape (`Landmarks.solidify`), never a bounding box round a dome, hill or cone: the gap is an invisible wall. Keep hulls to a few dozen points, since many-point hulls cost physics time every frame.
 
+- Never cut off or stop the device voice (`tts_speak(..., true)`, `tts_stop()`): the Windows and Android voice drivers race their own "line ended" thread and froze or crashed the game. Speak only through `Voice.speak`, which waits for a quiet moment.
+- `user://override.cfg` holds safe graphics (OpenGL) after a start-up crash (`BootGuard`). If a test run looks like OpenGL unexpectedly, delete it.
+
 ## Git workflow
 One branch and PR per chunk of work. Commit small and often so an interrupted session loses little.
 Update `docs/STATUS.md` in the same commit as the work it describes.

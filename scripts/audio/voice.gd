@@ -7,6 +7,7 @@ class_name Voice
 
 static var _list := []
 static var _scanned := false
+static var _scan_ms := 0
 const QUALITY_HINTS := ["natural", "neural", "enhanced", "premium", "wavenet", "studio"]
 
 # Voice names that tell their gender on common devices (Windows, Android, macOS).
@@ -44,10 +45,13 @@ static func profile(female: bool, age: int, mood_rate := 1.0, seed := 0) -> Dict
 static func _voices() -> Array:
 	if _scanned:
 		return _list
-	_scanned = true
-	if not available():
+	if not available() or Time.get_ticks_msec() < _scan_ms:
 		return _list
+	_scan_ms = Time.get_ticks_msec() + 5000
 	var all: Array = DisplayServer.tts_get_voices()
+	if all.is_empty():
+		return _list   # the voice engine may still be starting: ask again later
+	_scanned = true
 	# Indian English reads Hinglish best; within a language the neural or
 	# "natural" voices (Windows Natural, Android enhanced) sound most human
 	var rank := func(v: Dictionary) -> int:
@@ -113,13 +117,53 @@ static func pitch_for(p: Dictionary, matched: bool) -> float:
 	return clampf(base, 0.5, 2.0)
 
 
-static func speak(text: String, p: Dictionary, volume := 62) -> void:
+## Lines are never cut off or stopped, on any device. Both the Windows voice
+## (OneCore) and the Android voice answer "line finished" on their own thread
+## while the game thread may be starting the next line, and the engine does
+## not guard that hand-over. Cutting in (interrupt or tts_stop) right as a
+## line ended froze the game window on Windows after a few minutes of bumps
+## and shouts (music still playing), and can corrupt memory on Android. So a
+## new line waits until the voice has been quiet for QUIET_MS; a line that
+## comes sooner is not spoken (its subtitle still shows).
+const QUIET_MS := 350
+static var _busy := false
+static var _quiet_since := 0
+static var _poll_ms := 0
+
+
+## Called every frame by Audio: notes when the device voice last went quiet.
+static func tick() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _poll_ms < 100 or not available():
+		return
+	_poll_ms = now
+	var busy := DisplayServer.tts_is_speaking()
+	if _busy and not busy:
+		_quiet_since = now
+	_busy = busy
+
+
+static func ready_to_speak() -> bool:
+	return not _busy and Time.get_ticks_msec() - _quiet_since >= QUIET_MS
+
+
+## `story` is kept for callers; story and street lines follow the same rule.
+static func speak(text: String, p: Dictionary, volume := 62, _story := false) -> void:
 	if not available() or not bool(Settings.data.get("voice", true)) or text.strip_edges() == "":
+		return
+	if not ready_to_speak() or DisplayServer.tts_is_speaking():
 		return
 	var v := pick(p)
 	if v.is_empty():
 		return
-	DisplayServer.tts_speak(speakable(text), v.id, volume, pitch_for(p, v.matched), float(p.rate), 0, true)
+	_busy = true
+	_poll_ms = Time.get_ticks_msec()
+	DisplayServer.tts_speak(speakable(text), v.id, volume, pitch_for(p, v.matched), float(p.rate), 0, false)
+
+
+## Kept for callers: the current line simply ends by itself (see above).
+static func stop() -> void:
+	pass
 
 
 ## Text as a person would say it: rupees and units spelled out, initialisms

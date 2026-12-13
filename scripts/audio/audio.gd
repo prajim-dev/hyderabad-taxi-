@@ -387,6 +387,7 @@ func ambience(kind: String) -> void:
 
 
 func _process(delta: float) -> void:
+	Voice.tick()
 	if _amb_wanted != "" and is_cached("amb_" + _amb_wanted):
 		ambience(_amb_wanted)
 	if _music_wanted != "" and is_cached(_music_key(_music_wanted)):

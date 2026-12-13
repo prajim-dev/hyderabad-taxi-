@@ -5,12 +5,13 @@ config_version=5
 
 config/name="Hyderabad Taxi"
 config/description="From Driver to Legend. An open-world taxi and street-racing game set in Hyderabad. A Q Dynamics game."
-config/version="0.1.0"
+config/version="0.1.1"
 run/main_scene="res://scenes/menus/intro.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.05, 0.04, 0.08, 1)
 boot_splash/show_image=false
 config/icon="res://icon.svg"
+config/project_settings_override="user://override.cfg"
 
 [audio]
 
@@ -19,12 +20,17 @@ general/text_to_speech=true
 [autoload]
 
 Settings="*res://scripts/core/settings.gd"
+BootGuard="*res://scripts/core/boot_guard.gd"
 DataDB="*res://scripts/core/data_db.gd"
 GameState="*res://scripts/core/game_state.gd"
 SaveSystem="*res://scripts/core/save_system.gd"
 SceneRouter="*res://scripts/core/scene_router.gd"
 Story="*res://scripts/core/story.gd"
 Audio="*res://scripts/audio/audio.gd"
+
+[debug]
+
+file_logging/enable_file_logging=true
 
 [display]
 
